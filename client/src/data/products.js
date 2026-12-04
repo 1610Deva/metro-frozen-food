@@ -1,0 +1,85 @@
+// Data dummy homepage. Ganti dengan respons API saat integrasi backend.
+export const products = [
+  {
+    id: "nugget-ayam",
+    name: "Nugget Ayam",
+    category: "nugget",
+    price: 45000,
+    image: "/images/nugget.svg",
+    imageAlt: "Ilustrasi nugget ayam di atas piring biru",
+    background: "#f9eac8",
+    stock: 15,
+    weight: "500 g",
+    description: "Nugget ayam dengan bagian luar yang renyah dan rasa gurih. Cocok untuk lauk atau camilan keluarga. Simpan beku dan masak hingga matang.",
+    featured: true,
+  },
+  {
+    id: "sosis-ayam",
+    name: "Sosis Ayam",
+    category: "sosis",
+    price: 38000,
+    image: "/images/sosis.svg",
+    imageAlt: "Ilustrasi sosis ayam di atas piring",
+    background: "#f6e5df",
+    stock: 20,
+    weight: "500 g",
+    description: "Sosis ayam praktis untuk sarapan, bekal, atau camilan. Simpan dalam freezer dan masak sebelum disajikan.",
+    featured: true,
+  },
+  {
+    id: "bakso-sapi",
+    name: "Bakso Sapi",
+    category: "bakso",
+    price: 52000,
+    image: "/images/bakso.svg",
+    imageAlt: "Ilustrasi bakso sapi di atas piring",
+    background: "#edf0e7",
+    stock: 12,
+    weight: "500 g",
+    description: "Bakso sapi lezat untuk pelengkap kuah hangat maupun menu keluarga. Simpan beku hingga siap dimasak.",
+    featured: true,
+  },
+  {
+    id: "seafood-mix",
+    name: "Seafood Mix",
+    category: "seafood",
+    price: 65000,
+    image: "/images/seafood.svg",
+    imageAlt: "Ilustrasi seafood di atas piring biru",
+    background: "#e8f1f6",
+    stock: 8,
+    weight: "500 g",
+    description: "Campuran olahan seafood untuk berbagai hidangan praktis di rumah. Simpan beku dan masak hingga matang.",
+    featured: true,
+  },
+  {
+    id: "kentang-goreng",
+    name: "Kentang Goreng",
+    category: "lainnya",
+    price: 35000,
+    image: "/images/kentang.svg",
+    imageAlt: "Ilustrasi kentang goreng di atas piring biru",
+    background: "#fff0c5",
+    stock: 16,
+    weight: "500 g",
+    description: "Kentang goreng beku yang praktis disiapkan sebagai camilan atau pelengkap hidangan. Goreng hingga keemasan sebelum dinikmati.",
+    featured: false,
+  },
+];
+
+export const categories = [
+  { id: "nugget", name: "Nugget", description: "Renyah di luar, gurih di dalam.", image: "/images/nugget.svg", className: "category-nugget", eyebrow: "Favorit keluarga" },
+  { id: "sosis", name: "Sosis", description: "Praktis untuk segala suasana.", image: "/images/sosis.svg", className: "category-sosis" },
+  { id: "seafood", name: "Seafood", description: "Pilihan boga bahari.", image: "/images/seafood.svg", className: "category-seafood" },
+  { id: "bakso", name: "Bakso", description: "Andalan buat kuah hangat.", image: "/images/bakso.svg", className: "category-bakso" },
+  { id: "lainnya", name: "Lainnya", description: "Temukan favorit lainnya.", image: null, className: "category-other" },
+];
+
+export function formatRupiah(amount) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}

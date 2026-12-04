@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-labelledby="title desc">
+<title>Seafood mix</title><desc>Ilustrasi udang dan seafood di atas piring.</desc>
+<defs>
+<linearGradient id="plate" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#345b78"/><stop offset=".5" stop-color="#173b59"/><stop offset="1" stop-color="#102c47"/></linearGradient>
+<linearGradient id="plateInner" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#326081"/><stop offset=".55" stop-color="#183e5f"/><stop offset="1" stop-color="#254e6b"/></linearGradient>
+<linearGradient id="gold" x1=".08" y1=".05" x2=".75" y2="1"><stop stop-color="#ffdf76"/><stop offset=".35" stop-color="#edb648"/><stop offset=".75" stop-color="#d98b27"/><stop offset="1" stop-color="#ba7028"/></linearGradient>
+<linearGradient id="sausage" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#e8a38b"/><stop offset=".45" stop-color="#cc6c58"/><stop offset="1" stop-color="#a94840"/></linearGradient>
+<radialGradient id="ball" cx=".3" cy=".23" r=".8"><stop stop-color="#c99b71"/><stop offset=".55" stop-color="#ad7650"/><stop offset="1" stop-color="#784832"/></radialGradient>
+<linearGradient id="shrimp" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#ffb28a"/><stop offset=".55" stop-color="#f48660"/><stop offset="1" stop-color="#ce5b49"/></linearGradient>
+<linearGradient id="creamPlate" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#fcf9e9"/><stop offset=".55" stop-color="#f0eace"/><stop offset="1" stop-color="#d9d4b7"/></linearGradient>
+<filter id="shadow" x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>
+<filter id="foodShadow" x="-20%" y="-30%" width="140%" height="180%"><feDropShadow dx="0" dy="9" stdDeviation="6" flood-color="#283b45" flood-opacity=".27"/></filter>
+</defs>
+<ellipse cx="329" cy="372" rx="231" ry="48" fill="#15344d" opacity=".18" filter="url(#shadow)"/>
+<g transform="rotate(-12 324 254)">
+<ellipse cx="324" cy="268" rx="255" ry="154" fill="#0c2a42"/>
+<ellipse cx="324" cy="249" rx="255" ry="154" fill="url(#plate)" stroke="#638198" stroke-width="5"/>
+<ellipse cx="324" cy="249" rx="231" ry="134" fill="none" stroke="#7893a4" stroke-width="2" opacity=".6"/>
+<ellipse cx="324" cy="249" rx="203" ry="111" fill="url(#plateInner)" stroke="#183950" stroke-width="7"/>
+<path d="M127 246c29-76 103-116 188-116" fill="none" stroke="#7ca2ad" stroke-width="5" opacity=".25"/>
+</g>
+<g fill="#65966d" opacity=".94">
+<path d="M167 293q-31-24-44-67q52 0 77 44z"/><path d="M177 306q-34-4-49 16q46 22 74 3z"/>
+<path d="M447 310q29-44 61-37q-10 47-51 55z"/><path d="M449 320q38-9 51 14q-38 19-64 5z"/>
+<path d="M234 352q-18 4-32 30q40 3 52-20z"/>
+</g><g filter="url(#foodShadow)"><g transform="translate(230 236) rotate(-25)"><path d="M-47-33C-3-83 67-49 67 7C66 55 6 72-17 36C-38 2-8-23 15-14" stroke="url(#shrimp)" stroke-width="37" fill="none" stroke-linecap="round"/><path d="M-41-28l15 22M-8-49L1-20M30-48l0 28M61-12l-25 5M50 30l-24-18" stroke="#ffd4b7" stroke-width="8" stroke-linecap="round" fill="none" opacity=".85"/><path d="M-55-38l-31-21l3 38l36 8" fill="#f69170"/><circle cx="-20" cy="15" r="4" fill="#8b483f"/></g><g transform="translate(348 207) rotate(15)"><path d="M-47-33C-3-83 67-49 67 7C66 55 6 72-17 36C-38 2-8-23 15-14" stroke="url(#shrimp)" stroke-width="37" fill="none" stroke-linecap="round"/><path d="M-41-28l15 22M-8-49L1-20M30-48l0 28M61-12l-25 5M50 30l-24-18" stroke="#ffd4b7" stroke-width="8" stroke-linecap="round" fill="none" opacity=".85"/><path d="M-55-38l-31-21l3 38l36 8" fill="#f69170"/><circle cx="-20" cy="15" r="4" fill="#8b483f"/></g><g transform="translate(418 283) rotate(37)"><path d="M-47-33C-3-83 67-49 67 7C66 55 6 72-17 36C-38 2-8-23 15-14" stroke="url(#shrimp)" stroke-width="37" fill="none" stroke-linecap="round"/><path d="M-41-28l15 22M-8-49L1-20M30-48l0 28M61-12l-25 5M50 30l-24-18" stroke="#ffd4b7" stroke-width="8" stroke-linecap="round" fill="none" opacity=".85"/><path d="M-55-38l-31-21l3 38l36 8" fill="#f69170"/><circle cx="-20" cy="15" r="4" fill="#8b483f"/></g><g transform="translate(292 319) rotate(-11)"><path d="M-47-33C-3-83 67-49 67 7C66 55 6 72-17 36C-38 2-8-23 15-14" stroke="url(#shrimp)" stroke-width="37" fill="none" stroke-linecap="round"/><path d="M-41-28l15 22M-8-49L1-20M30-48l0 28M61-12l-25 5M50 30l-24-18" stroke="#ffd4b7" stroke-width="8" stroke-linecap="round" fill="none" opacity=".85"/><path d="M-55-38l-31-21l3 38l36 8" fill="#f69170"/><circle cx="-20" cy="15" r="4" fill="#8b483f"/></g></g></svg>

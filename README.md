@@ -1,4 +1,3 @@
-
 # METRO
 
 Digital Ordering & Batch Delivery Platform for
@@ -30,15 +29,15 @@ platform developed as part of the Asah 2026 Capstone Project.
 
 ### Frontend
 
-cd client
-npm install
-npm run dev
+- cd client
+- npm install
+- npm run dev
 
 ### Backend
 
-cd server
-npm install
-npm run dev
+- cd server
+- npm install
+- npm run dev
 
 ## Project Status
 

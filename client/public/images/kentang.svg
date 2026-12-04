@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-labelledby="title desc">
+<title id="title">Kentang goreng</title><desc id="desc">Ilustrasi kentang goreng keemasan di atas piring biru gelap dengan saus tomat.</desc>
+<defs>
+  <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#345e7c"/><stop offset=".55" stop-color="#1b4363"/><stop offset="1" stop-color="#0d2943"/></linearGradient>
+  <linearGradient id="inner" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#345e7b"/><stop offset="1" stop-color="#153853"/></linearGradient>
+  <linearGradient id="fries" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#ffe18b"/><stop offset=".42" stop-color="#f2ba48"/><stop offset="1" stop-color="#cf811f"/></linearGradient>
+  <linearGradient id="friesEdge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fae6a0"/><stop offset="1" stop-color="#dca144"/></linearGradient>
+  <radialGradient id="sauce" cx=".38" cy=".3" r=".78"><stop stop-color="#df8162"/><stop offset=".65" stop-color="#c95642"/><stop offset="1" stop-color="#a73f3a"/></radialGradient>
+  <filter id="shadow"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<ellipse cx="310" cy="366" rx="214" ry="42" fill="#10283d" opacity=".14" filter="url(#shadow)"/>
+<g transform="rotate(-10 320 240)">
+<ellipse cx="320" cy="252" rx="245" ry="157" fill="#0d283e"/>
+<ellipse cx="320" cy="242" rx="247" ry="150" fill="url(#plate)" stroke="#597b91" stroke-width="5"/>
+<ellipse cx="320" cy="235" rx="217" ry="126" fill="url(#inner)" stroke="#406d8b" stroke-width="6"/>
+<ellipse cx="320" cy="234" rx="184" ry="106" fill="#0e2e48" opacity=".55"/>
+<g fill="#4d896e" opacity=".85">
+  <path d="M145 265q-30-36-49-18 14 31 49 18ZM158 275q-15 31-41 28 16-29 41-28ZM175 293q-19 37-35 35 8-27 35-35Z"/>
+  <path d="M473 215q18-31 44-24-12 27-44 24ZM467 230q27-9 44 5-24 13-44-5Z"/>
+</g>
+<g stroke-linejoin="round">
+  <g transform="translate(161 192) rotate(-14)"><rect width="245" height="28" rx="11" fill="url(#fries)"/><path d="M13 6h215" stroke="#ffe49a" stroke-width="4" stroke-linecap="round" opacity=".65"/></g>
+  <g transform="translate(185 244) rotate(-29)"><rect width="240" height="29" rx="11" fill="url(#friesEdge)"/><path d="M14 6h213" stroke="#fff1b7" stroke-width="4" opacity=".55"/></g>
+  <g transform="translate(172 292) rotate(-40)"><rect width="265" height="28" rx="10" fill="url(#fries)"/><path d="M13 6h230" stroke="#ffe49a" stroke-width="4" opacity=".55"/></g>
+  <g transform="translate(203 297) rotate(-16)"><rect width="237" height="27" rx="10" fill="url(#friesEdge)"/><path d="M12 6h213" stroke="#fff2b5" stroke-width="3" opacity=".55"/></g>
+  <g transform="translate(218 180) rotate(12)"><rect width="212" height="28" rx="11" fill="url(#fries)"/><path d="M13 6h180" stroke="#ffe49a" stroke-width="4" opacity=".65"/></g>
+  <g transform="translate(200 229) rotate(15)"><rect width="198" height="28" rx="10" fill="url(#friesEdge)"/><path d="M12 6h170" stroke="#fff1b7" stroke-width="4" opacity=".7"/></g>
+  <g transform="translate(215 276) rotate(-5)"><rect width="220" height="29" rx="10" fill="url(#fries)"/><path d="M13 7h192" stroke="#ffe49a" stroke-width="4" opacity=".55"/></g>
+</g>
+<g transform="translate(459 158)">
+  <ellipse cx="0" cy="3" rx="55" ry="47" fill="#132e42" opacity=".5"/>
+  <ellipse cx="0" cy="-3" rx="52" ry="44" fill="#fff6e0" stroke="#dacdaf" stroke-width="6"/>
+  <ellipse cx="0" cy="-3" rx="41" ry="33" fill="url(#sauce)"/>
+  <path d="M-30-3c20-24 49-21 60-3" stroke="#f39c7e" stroke-width="3" fill="none" opacity=".65"/>
+</g>
+</g>
+</svg>
