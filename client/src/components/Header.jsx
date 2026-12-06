@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useCart } from "../context/useCart";
+import { useAuth } from "../context/useAuth";
 import Icon from "./Icon";
 
 export default function Header({ onSearch = () => {} }) {
   const { cartCount, setCartOpen } = useCart();
+  const { user, loading, logout } = useAuth();
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const onHomePage = pathname === "/";
   const onProductPage = pathname === "/catalog" || pathname.startsWith("/products/");
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
   const [area, setArea] = useState("Surabaya");
   const [areaDraft, setAreaDraft] = useState(area);
 
@@ -19,13 +21,18 @@ export default function Header({ onSearch = () => {} }) {
     const handleEscape = (event) => {
       if (event.key === "Escape") {
         setLocationOpen(false);
-        setLoginOpen(false);
         setMenuOpen(false);
       }
     };
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, []);
+
+  const handleAuth = async () => {
+    setMenuOpen(false);
+    if (user) await logout();
+    else navigate("/masuk");
+  };
 
   const searchProducts = (event) => {
     event.preventDefault();
@@ -55,6 +62,7 @@ export default function Header({ onSearch = () => {} }) {
             <a className={onProductPage ? "active" : ""} aria-current={onProductPage ? "page" : undefined} href="/#produk" onClick={() => setMenuOpen(false)}>Produk</a>
             <a href="/#cara-pemesanan" onClick={() => setMenuOpen(false)}>Cara Pemesanan</a>
             <a href="/#tentang-kami" onClick={() => setMenuOpen(false)}>Tentang Kami</a>
+            <button type="button" className="min-[721px]:hidden min-h-[43px] text-left text-[11px] font-bold" disabled={loading} onClick={handleAuth}>{user ? "Keluar" : "Login"}</button>
           </nav>
           <form className="header-search" role="search" onSubmit={searchProducts}>
             <Icon name="search" size={19} />
@@ -66,7 +74,7 @@ export default function Header({ onSearch = () => {} }) {
               <Icon name="cart" size={23} />
               <span className="cart-badge">{cartCount}</span>
             </button>
-            <button type="button" className="header-login" onClick={() => setLoginOpen(true)}>Login</button>
+            <button type="button" className="header-login" disabled={loading} onClick={handleAuth}>{user ? "Keluar" : "Login"}</button>
             <button type="button" className="mobile-toggle" aria-label={menuOpen ? "Tutup menu" : "Buka menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><Icon name={menuOpen ? "close" : "menu"} size={24} /></button>
           </div>
         </div>
@@ -88,18 +96,6 @@ export default function Header({ onSearch = () => {} }) {
               <input id="delivery-area" maxLength={55} value={areaDraft} onChange={(event) => setAreaDraft(event.target.value)} placeholder="Contoh: Rungkut, Surabaya" required />
               <button type="submit" className="button button-primary button-wide">Simpan lokasi</button>
             </form>
-          </div>
-        </div>
-      )}
-      {loginOpen && (
-        <div className="modal-root" role="presentation">
-          <button type="button" className="modal-backdrop" aria-label="Tutup dialog login" onClick={() => setLoginOpen(false)} />
-          <div className="site-modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
-            <button type="button" className="icon-button modal-close" aria-label="Tutup" onClick={() => setLoginOpen(false)}><Icon name="close" /></button>
-            <div className="modal-illustration"><Icon name="lock" size={28} /></div>
-            <h2 id="login-title">Login segera hadir</h2>
-            <p>Halaman autentikasi belum diimplementasikan. Untuk sekarang, kamu bisa menjelajahi produk dan mencoba keranjang demo.</p>
-            <button type="button" className="button button-primary button-wide" onClick={() => setLoginOpen(false)}>Lanjut jelajahi Metro</button>
           </div>
         </div>
       )}

@@ -1,23 +1,36 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
-:root {
-  font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
-  color: #1c385d;
-  background: #fff;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+  --color-navy-900: #14284b;
+  --color-navy-800: #1c3558;
+  --color-navy-700: #25446d;
+  --color-navy-50: #e9f0f8;
+  --color-cream: #fcfbf7;
+  --color-gold-300: #fbe27a;
+  --color-gold-400: #f5c92b;
 }
 
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 102px; }
-body { margin: 0; min-width: 320px; }
-button, input { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: not-allowed; }
-a { color: inherit; text-decoration: none; }
-img, svg { display: block; }
-::selection { background: #f3c523; color: #1c385d; }
-:focus-visible { outline: 3px solid #d6aa19; outline-offset: 3px; }
+@layer base {
+  :root {
+    font-family: var(--font-sans);
+    color: #1c385d;
+    background: #fff;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 102px; }
+  body { margin: 0; min-width: 320px; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  a { color: inherit; text-decoration: none; }
+  img, svg { display: block; }
+  ::selection { background: #f3c523; color: #1c385d; }
+  :focus-visible { outline: 3px solid #d6aa19; outline-offset: 3px; }
+}

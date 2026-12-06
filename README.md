@@ -39,6 +39,19 @@ platform developed as part of the Asah 2026 Capstone Project.
 - npm install
 - npm run dev
 
+## Setup Autentikasi
+
+cd server
+cp .env.example .env        # isi DATABASE_URL dan JWT_SECRET
+npm install
+npx prisma migrate dev --name init
+npm run db:seed             # membuat akun admin (lihat ADMIN_EMAIL / ADMIN_PASSWORD di .env)
+npm run dev
+
+Endpoint: POST /api/auth/register, POST /api/auth/login,
+POST /api/auth/logout, GET /api/auth/me.
+Batasi rute dengan middleware: authenticate, authorize("ADMIN").
+
 ## Project Status
 
 Initial frontend and backend setup completed.
