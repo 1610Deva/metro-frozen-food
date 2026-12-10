@@ -7,14 +7,59 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ==========================================
+// ENUMS
+// ==========================================
+
 enum Role {
   CUSTOMER
   ADMIN
 }
 
-// Tabel User dipegang modul autentikasi (Bella).
-// Tabel lain (Product, Order, Branch, Batch) ditambahkan oleh anggota lain
-// di file ini dan boleh berelasi ke User lewat `userId`.
+enum FulfillmentMethod {
+  SELF_PICKUP
+  DIRECT_DELIVERY
+  BATCH_DELIVERY
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  READY_FOR_PICKUP
+  WAITING_FOR_BATCH
+  BATCH_ASSIGNED
+  OUT_FOR_DELIVERY
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+enum BatchStatus {
+  CREATED
+  PROCESSING
+  OUT_FOR_DELIVERY
+  COMPLETED
+  CANCELLED
+}
+
+enum StockMovementType {
+  RESTOCK
+  REDUCTION
+  SALE
+  CANCELLATION
+  ADJUSTMENT
+}
+
+enum ChatMessageRole {
+  USER
+  ASSISTANT
+}
+
+// ==========================================
+// AUTHENTICATION
+// ==========================================
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -24,5 +69,306 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  phone String? @db.VarChar(30)
+
+  updatedProducts Product[]     @relation("ProductUpdatedBy")
+  updatedStocks   BranchStock[] @relation("StockUpdatedBy")
+
+  orders             Order[]              @relation("CustomerOrders")
+  verifiedOrders     Order[]              @relation("OrderVerifiedBy")
+  managedBatches     DeliveryBatch[]      @relation("BatchManagedBy")
+  orderStatusChanges OrderStatusHistory[] @relation("OrderStatusChangedBy")
+
+  stockMovements StockMovement[] @relation("StockMovementChangedBy")
+  aiChatSessions AiChatSession[]
+
   @@map("users")
+}
+
+// ==========================================
+// PRODUCT CATEGORY
+// ==========================================
+
+model Category {
+  id   String @id @default(uuid()) @db.Uuid
+  name String @unique @db.VarChar(100)
+
+  products Product[]
+
+  @@map("categories")
+}
+
+// ==========================================
+// STORE BRANCH
+// ==========================================
+
+model Branch {
+  id        String  @id @default(uuid()) @db.Uuid
+  code      String  @unique @db.VarChar(30)
+  name      String  @db.VarChar(150)
+  address   String  @db.Text
+  latitude  Decimal @db.Decimal(10, 7)
+  longitude Decimal @db.Decimal(10, 7)
+
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  stocks BranchStock[]
+
+  orders          Order[]
+  deliveryBatches DeliveryBatch[]
+
+  @@map("branches")
+}
+
+// ==========================================
+// PRODUCT
+// ==========================================
+
+model Product {
+  id          String  @id @default(uuid()) @db.Uuid
+  categoryId  String  @map("category_id") @db.Uuid
+  updatedById String? @map("updated_by")
+
+  sku         String  @unique @db.VarChar(50)
+  name        String  @db.VarChar(150)
+  description String? @db.Text
+  price       Decimal @db.Decimal(12, 2)
+  imageUrl    String? @map("image_url") @db.Text
+
+  isActive          Boolean @default(true) @map("is_active")
+  weightGram        Int?    @map("weight_gram")
+  lowStockThreshold Int     @default(10) @map("low_stock_threshold")
+
+  // AI and Data Science integration metadata
+  servingsPerPack Int?      @map("servings_per_pack")
+  isLauk          Boolean?  @map("is_lauk")
+  aliases         String[]  @default([])
+  recipeType      String?   @map("recipe_type") @db.VarChar(100)
+  brand           String?   @db.VarChar(100)
+  cartonQty       Int?      @map("carton_qty")
+  pricePostedAt   DateTime? @map("price_posted_at") @db.Date
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category  Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  updatedBy User?    @relation("ProductUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  stocks BranchStock[]
+
+  orderItems OrderItem[]
+
+  @@index([categoryId, isActive])
+  @@map("products")
+}
+
+// ==========================================
+// BRANCH INVENTORY
+// ==========================================
+
+model BranchStock {
+  id          String  @id @default(uuid()) @db.Uuid
+  branchId    String  @map("branch_id") @db.Uuid
+  productId   String  @map("product_id") @db.Uuid
+  updatedById String? @map("updated_by")
+
+  stockQuantity Int @default(0) @map("stock_quantity")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  branch    Branch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  updatedBy User?   @relation("StockUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  movements StockMovement[]
+
+  @@unique([branchId, productId])
+  @@index([productId])
+  @@map("branch_stock")
+}
+
+model Order {
+  id           String  @id @default(uuid()) @db.Uuid
+  customerId   String  @map("customer_id")
+  branchId     String  @map("branch_id") @db.Uuid
+  batchId      String? @map("batch_id") @db.Uuid
+  verifiedById String? @map("verified_by")
+
+  orderCode   String @unique @map("order_code") @db.VarChar(30)
+  checkoutKey String @map("checkout_key") @db.Uuid
+
+  fulfillmentMethod FulfillmentMethod @map("fulfillment_method")
+  status            OrderStatus       @default(PENDING)
+
+  // Customer contact snapshot
+  recipientName  String @map("recipient_name") @db.VarChar(150)
+  recipientPhone String @map("recipient_phone") @db.VarChar(30)
+
+  // Delivery information
+  deliveryAddress   String?  @map("delivery_address") @db.Text
+  deliveryLatitude  Decimal? @map("delivery_latitude") @db.Decimal(10, 7)
+  deliveryLongitude Decimal? @map("delivery_longitude") @db.Decimal(10, 7)
+  deliveryZone      String?  @map("delivery_zone") @db.VarChar(80)
+
+  // Requested delivery schedule
+  requestedSlotStart DateTime? @map("requested_slot_start") @db.Timestamptz(3)
+  requestedSlotEnd   DateTime? @map("requested_slot_end") @db.Timestamptz(3)
+
+  // Transaction amounts
+  subtotal    Decimal @db.Decimal(12, 2)
+  shippingFee Decimal @default(0) @map("shipping_fee") @db.Decimal(12, 2)
+  totalAmount Decimal @map("total_amount") @db.Decimal(12, 2)
+
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Relationships
+  customer   User           @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
+  branch     Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  batch      DeliveryBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  verifiedBy User?          @relation("OrderVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  items         OrderItem[]
+  statusHistory OrderStatusHistory[]
+
+  stockMovements StockMovement[]
+
+  @@unique([customerId, checkoutKey])
+  @@index([customerId, createdAt])
+  @@index([branchId, status, createdAt])
+  @@index([batchId])
+  @@index([fulfillmentMethod, status, deliveryZone, requestedSlotStart])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String @id @default(uuid()) @db.Uuid
+  orderId   String @map("order_id") @db.Uuid
+  productId String @map("product_id") @db.Uuid
+
+  productNameSnapshot String @map("product_name_snapshot") @db.VarChar(150)
+
+  quantity  Int
+  unitPrice Decimal @map("unit_price") @db.Decimal(12, 2)
+  subtotal  Decimal @db.Decimal(12, 2)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, productId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model DeliveryBatch {
+  id          String  @id @default(uuid()) @db.Uuid
+  branchId    String  @map("branch_id") @db.Uuid
+  managedById String? @map("managed_by")
+
+  batchCode String @unique @map("batch_code") @db.VarChar(30)
+  zoneCode  String @map("zone_code") @db.VarChar(80)
+
+  // Delivery schedule
+  scheduledAt DateTime? @map("scheduled_at") @db.Timestamptz(3)
+  slotStart   DateTime  @map("slot_start") @db.Timestamptz(3)
+  slotEnd     DateTime  @map("slot_end") @db.Timestamptz(3)
+
+  status BatchStatus @default(CREATED)
+
+  // Data Science integration
+  estimatedCost         Decimal? @map("estimated_cost") @db.Decimal(12, 2)
+  separateEstimatedCost Decimal? @map("separate_estimated_cost") @db.Decimal(12, 2)
+  costBreakdown         Json?    @map("cost_breakdown") @db.JsonB
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  branch    Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  managedBy User?  @relation("BatchManagedBy", fields: [managedById], references: [id], onDelete: SetNull)
+
+  orders Order[]
+
+  @@index([branchId, status, slotStart])
+  @@map("delivery_batches")
+}
+
+model OrderStatusHistory {
+  id          String  @id @default(uuid()) @db.Uuid
+  orderId     String  @map("order_id") @db.Uuid
+  changedById String? @map("changed_by")
+
+  previousStatus OrderStatus? @map("previous_status")
+  newStatus      OrderStatus  @map("new_status")
+  changeNote     String?      @map("change_note") @db.Text
+
+  changedAt DateTime @default(now()) @map("changed_at") @db.Timestamptz(3)
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  changedBy User? @relation("OrderStatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId, changedAt])
+  @@map("order_status_history")
+}
+
+model StockMovement {
+  id            String  @id @default(uuid()) @db.Uuid
+  branchStockId String  @map("branch_stock_id") @db.Uuid
+  orderId       String? @map("order_id") @db.Uuid
+  changedById   String? @map("changed_by")
+
+  movementType   StockMovementType @map("movement_type")
+  quantityChange Int               @map("quantity_change")
+
+  stockBefore Int @map("stock_before")
+  stockAfter  Int @map("stock_after")
+
+  reason String? @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  branchStock BranchStock @relation(fields: [branchStockId], references: [id], onDelete: Restrict)
+  order       Order?      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  changedBy   User?       @relation("StockMovementChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([branchStockId, createdAt])
+  @@index([orderId])
+  @@index([movementType, createdAt])
+  @@map("stock_movements")
+}
+
+model AiChatSession {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id")
+
+  context Json? @db.JsonB
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  messages AiChatMessage[]
+
+  @@index([userId, updatedAt])
+  @@map("ai_chat_sessions")
+}
+
+model AiChatMessage {
+  id        String @id @default(uuid()) @db.Uuid
+  sessionId String @map("session_id") @db.Uuid
+
+  role    ChatMessageRole
+  content String          @db.Text
+
+  responsePayload Json? @map("response_payload") @db.JsonB
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session AiChatSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@index([sessionId, createdAt])
+  @@map("ai_chat_messages")
 }
