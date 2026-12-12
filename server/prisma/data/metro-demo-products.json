@@ -1,0 +1,616 @@
+{
+  "purpose": "Initial demonstration catalog; historical prices, not verified current retail prices.",
+  "sourceFile": "metrofrozen_clean.csv",
+  "sourceRecordDate": "2025-10-01",
+  "pricePolicy": "Lower median of observed prices in records labelled Sumber, preserving an actual observed price.",
+  "products": [
+    {
+      "sku": "nangka beku frozen 500gr",
+      "name": "Nangka Beku Frozen",
+      "category": "Buah",
+      "productType": "Nangka",
+      "price": 22000,
+      "weightGram": null,
+      "sourcePrices": [
+        22000
+      ]
+    },
+    {
+      "sku": "krupuk siomay mini 200gr",
+      "name": "Krupuk Siomay Mini 200gr",
+      "category": "Camilan kemasan",
+      "productType": "Kerupuk",
+      "price": 9000,
+      "weightGram": 200,
+      "sourcePrices": [
+        9000
+      ]
+    },
+    {
+      "sku": "siomay mini krupuk 1kg",
+      "name": "Siomay Mini Krupuk 1kg",
+      "category": "Camilan kemasan",
+      "productType": "Kerupuk",
+      "price": 25000,
+      "weightGram": 1000,
+      "sourcePrices": [
+        25000
+      ]
+    },
+    {
+      "sku": "BAKSO ACI KEMASAN",
+      "name": "BAKSO ACI KEMASAN",
+      "category": "Camilan siap masak",
+      "productType": "Bakso aci",
+      "price": 15000,
+      "weightGram": null,
+      "sourcePrices": [
+        15000
+      ]
+    },
+    {
+      "sku": "bicek utik pempek",
+      "name": "Bicek Utik Pempek",
+      "category": "Camilan siap masak",
+      "productType": "Pempek",
+      "price": 13000,
+      "weightGram": null,
+      "sourcePrices": [
+        13000
+      ]
+    },
+    {
+      "sku": "cilok polos gajih",
+      "name": "Cilok Polos Gajih",
+      "category": "Camilan siap masak",
+      "productType": "Cilok",
+      "price": 10000,
+      "weightGram": null,
+      "sourcePrices": [
+        10000,
+        11000
+      ]
+    },
+    {
+      "sku": "CILOR WARNA",
+      "name": "Cilor Warna",
+      "category": "Camilan siap masak",
+      "productType": "Cilor",
+      "price": 7500,
+      "weightGram": null,
+      "sourcePrices": [
+        6800,
+        7500,
+        8500
+      ]
+    },
+    {
+      "sku": "cireng bawang",
+      "name": "Cireng Bawang",
+      "category": "Camilan siap masak",
+      "productType": "Cireng",
+      "price": 5000,
+      "weightGram": null,
+      "sourcePrices": [
+        4500,
+        5000,
+        5500,
+        6500
+      ]
+    },
+    {
+      "sku": "PEMPEK CIKMINA",
+      "name": "Pempek Cikmina",
+      "category": "Camilan siap masak",
+      "productType": "Pempek",
+      "price": 17000,
+      "weightGram": null,
+      "sourcePrices": [
+        17000
+      ]
+    },
+    {
+      "sku": "BEST GO SIOMAY IKAN 24 pcs",
+      "name": "BEST GO SIOMAY IKAN 24 Pcs",
+      "category": "Dimsum & siomay",
+      "productType": "Siomay",
+      "price": 11500,
+      "weightGram": null,
+      "sourcePrices": [
+        10500,
+        11500,
+        12500,
+        14000
+      ]
+    },
+    {
+      "sku": "boska dimsum premium",
+      "name": "Boska Dimsum Premium",
+      "category": "Dimsum & siomay",
+      "productType": "Dimsum",
+      "price": 30000,
+      "weightGram": null,
+      "sourcePrices": [
+        30000
+      ]
+    },
+    {
+      "sku": "bu sipit dimsum ayam isi 20",
+      "name": "Bu Sipit Dimsum Ayam Isi 20",
+      "category": "Dimsum & siomay",
+      "productType": "Dimsum",
+      "price": 34000,
+      "weightGram": null,
+      "sourcePrices": [
+        34000,
+        38000
+      ]
+    },
+    {
+      "sku": "joyful siomay ayam 900",
+      "name": "Joyful Siomay Ayam 900",
+      "category": "Dimsum & siomay",
+      "productType": "Siomay",
+      "price": 39000,
+      "weightGram": null,
+      "sourcePrices": [
+        35500,
+        39000,
+        40000
+      ]
+    },
+    {
+      "sku": "JOYFULL SIOMAY AYAM 240GR",
+      "name": "JOYFULL SIOMAY AYAM 240GR",
+      "category": "Dimsum & siomay",
+      "productType": "Siomay",
+      "price": 17000,
+      "weightGram": 240,
+      "sourcePrices": [
+        17000
+      ]
+    },
+    {
+      "sku": "salam dumpling ayam",
+      "name": "Salam Dumpling Ayam",
+      "category": "Dimsum & siomay",
+      "productType": "Dumpling",
+      "price": 24000,
+      "weightGram": null,
+      "sourcePrices": [
+        24000,
+        28000
+      ]
+    },
+    {
+      "sku": "SIOMAY TUSUK MINI",
+      "name": "SIOMAY TUSUK MINI",
+      "category": "Dimsum & siomay",
+      "productType": "Siomay",
+      "price": 7500,
+      "weightGram": null,
+      "sourcePrices": [
+        7000,
+        7500,
+        8500
+      ]
+    },
+    {
+      "sku": "edamame 1kg",
+      "name": "Edamame 1kg",
+      "category": "Kentang & sayuran",
+      "productType": "Edamame",
+      "price": 33200,
+      "weightGram": 1000,
+      "sourcePrices": [
+        33200
+      ]
+    },
+    {
+      "sku": "hygreen edamame 500gr",
+      "name": "Hygreen Edamame 500gr",
+      "category": "Kentang & sayuran",
+      "productType": "Edamame",
+      "price": 20000,
+      "weightGram": 500,
+      "sourcePrices": [
+        20000
+      ]
+    },
+    {
+      "sku": "jagung pipil 1kg rinjani",
+      "name": "Jagung Pipil 1kg Rinjani",
+      "category": "Kentang & sayuran",
+      "productType": "Jagung pipil",
+      "price": 18000,
+      "weightGram": 1000,
+      "sourcePrices": [
+        16000,
+        17000,
+        18000,
+        20000,
+        22000
+      ]
+    },
+    {
+      "sku": "best go scallop",
+      "name": "Best Go Scallop",
+      "category": "Olahan seafood",
+      "productType": "Scallop olahan",
+      "price": 15000,
+      "weightGram": null,
+      "sourcePrices": [
+        13500,
+        15000,
+        17000
+      ]
+    },
+    {
+      "sku": "cedea otak otak singapure 500",
+      "name": "Cedea Otak Otak Singapure 500",
+      "category": "Olahan seafood",
+      "productType": "Otak-otak",
+      "price": 29000,
+      "weightGram": null,
+      "sourcePrices": [
+        29000
+      ]
+    },
+    {
+      "sku": "CEDEA SALMON FISH CAKE 500gr",
+      "name": "CEDEA SALMON FISH CAKE 500gr",
+      "category": "Olahan seafood",
+      "productType": "Fish cake",
+      "price": 28000,
+      "weightGram": 500,
+      "sourcePrices": [
+        28000
+      ]
+    },
+    {
+      "sku": "GAGA OTAK OTAK TOPLES",
+      "name": "GAGA OTAK OTAK TOPLES",
+      "category": "Olahan seafood",
+      "productType": "Otak-otak",
+      "price": 18500,
+      "weightGram": null,
+      "sourcePrices": [
+        18500,
+        21000
+      ]
+    },
+    {
+      "sku": "gizi plus  bakso mix",
+      "name": "Gizi Plus Bakso Mix",
+      "category": "Olahan seafood",
+      "productType": "Bakso seafood campur",
+      "price": 27000,
+      "weightGram": null,
+      "sourcePrices": [
+        25000,
+        27000,
+        28000,
+        30000
+      ]
+    },
+    {
+      "sku": "GO BAKSO IKAN 500GR",
+      "name": "GO BAKSO IKAN 500GR",
+      "category": "Olahan seafood",
+      "productType": "Bakso ikan",
+      "price": 12000,
+      "weightGram": 500,
+      "sourcePrices": [
+        11100,
+        12000,
+        12500
+      ]
+    },
+    {
+      "sku": "ILM ODENG 500",
+      "name": "ILM ODENG 500",
+      "category": "Olahan seafood",
+      "productType": "Odeng",
+      "price": 22000,
+      "weightGram": null,
+      "sourcePrices": [
+        22000,
+        23000
+      ]
+    },
+    {
+      "sku": "ILM TEMPURA BURGER",
+      "name": "ILM TEMPURA BURGER",
+      "category": "Olahan seafood",
+      "productType": "Tempura",
+      "price": 13500,
+      "weightGram": null,
+      "sourcePrices": [
+        13000,
+        13500,
+        14000,
+        16000
+      ]
+    },
+    {
+      "sku": "salam fish roll",
+      "name": "Salam Fish Roll",
+      "category": "Olahan seafood",
+      "productType": "Fish roll",
+      "price": 23000,
+      "weightGram": null,
+      "sourcePrices": [
+        23000
+      ]
+    },
+    {
+      "sku": "SHIFUDO CHIKUWA 500GR",
+      "name": "SHIFUDO CHIKUWA 500GR",
+      "category": "Olahan seafood",
+      "productType": "Chikuwa",
+      "price": 29000,
+      "weightGram": 500,
+      "sourcePrices": [
+        26500,
+        29000,
+        31000
+      ]
+    },
+    {
+      "sku": "chic chic naget 250gr",
+      "name": "Chic Chic Naget 250gr",
+      "category": "Olahan siap masak",
+      "productType": "Nugget",
+      "price": 10000,
+      "weightGram": 250,
+      "sourcePrices": [
+        8850,
+        9500,
+        10000,
+        10500,
+        12000
+      ]
+    },
+    {
+      "sku": "FR bakso naget",
+      "name": "FR bakso Naget",
+      "category": "Olahan siap masak",
+      "productType": "Bakso nugget",
+      "price": 6000,
+      "weightGram": null,
+      "sourcePrices": [
+        6000,
+        8000
+      ]
+    },
+    {
+      "sku": "gizi bakso jamur",
+      "name": "Gizi Bakso Jamhr",
+      "category": "Olahan siap masak",
+      "productType": "Bakso jamur",
+      "price": 27000,
+      "weightGram": null,
+      "sourcePrices": [
+        22500,
+        27000,
+        29000
+      ]
+    },
+    {
+      "sku": "GOLDSTAR KATSU",
+      "name": "GOLDSTAR KATSU",
+      "category": "Olahan siap masak",
+      "productType": "Katsu",
+      "price": 38800,
+      "weightGram": null,
+      "sourcePrices": [
+        38800,
+        45000
+      ]
+    },
+    {
+      "sku": "indomina sosis bambu",
+      "name": "Indomina Sosis Bambu",
+      "category": "Olahan siap masak",
+      "productType": "Sosis",
+      "price": 21000,
+      "weightGram": null,
+      "sourcePrices": [
+        20000,
+        21000,
+        22000
+      ]
+    },
+    {
+      "sku": "jj bakso hijau",
+      "name": "Jj Bakso Hijau",
+      "category": "Olahan siap masak",
+      "productType": "Bakso",
+      "price": 19500,
+      "weightGram": null,
+      "sourcePrices": [
+        19500,
+        25000
+      ]
+    },
+    {
+      "sku": "KAMIL BAKSO SAPI 500GR",
+      "name": "KAMIL BAKSO SAPI 500GR",
+      "category": "Olahan siap masak",
+      "productType": "Bakso",
+      "price": 31000,
+      "weightGram": 500,
+      "sourcePrices": [
+        31000,
+        33000
+      ]
+    },
+    {
+      "sku": "KANZLER NAGET ORI 500gr",
+      "name": "Kanzler Naget Ori 500gr",
+      "category": "Olahan siap masak",
+      "productType": "Nugget",
+      "price": 37500,
+      "weightGram": 500,
+      "sourcePrices": [
+        36750,
+        37500,
+        43000
+      ]
+    },
+    {
+      "sku": "lezza sosis lumer",
+      "name": "Lezza Sosis Lumer",
+      "category": "Olahan siap masak",
+      "productType": "Sosis",
+      "price": 53000,
+      "weightGram": null,
+      "sourcePrices": [
+        53000
+      ]
+    },
+    {
+      "sku": "mabel sosis 375",
+      "name": "Mabel Sosis 375",
+      "category": "Olahan siap masak",
+      "productType": "Sosis",
+      "price": 13000,
+      "weightGram": null,
+      "sourcePrices": [
+        13000,
+        15000
+      ]
+    },
+    {
+      "sku": "mak e bakso super  jumbo isi 25",
+      "name": "Mak e Bakso Super Jumbo Isi 25",
+      "category": "Olahan siap masak",
+      "productType": "Bakso",
+      "price": 67000,
+      "weightGram": null,
+      "sourcePrices": [
+        67000
+      ]
+    },
+    {
+      "sku": "MAK E TAHU BAKSO",
+      "name": "MAK E TAHU BAKSO",
+      "category": "Olahan siap masak",
+      "productType": "Tahu bakso",
+      "price": 35000,
+      "weightGram": null,
+      "sourcePrices": [
+        35000
+      ]
+    },
+    {
+      "sku": "NGEJOSS SOSIS 1 KG",
+      "name": "NGEJOSS SOSIS 1KG",
+      "category": "Olahan siap masak",
+      "productType": "Sosis",
+      "price": 33000,
+      "weightGram": 1000,
+      "sourcePrices": [
+        33000
+      ]
+    },
+    {
+      "sku": "ngetop sosis bakar jumbo",
+      "name": "Ngetop Sosis Bakar Jumbo",
+      "category": "Olahan siap masak",
+      "productType": "Sosis",
+      "price": 24500,
+      "weightGram": null,
+      "sourcePrices": [
+        24500,
+        29000
+      ]
+    },
+    {
+      "sku": "oye bakso prem 50",
+      "name": "Oye Bakso Prem 50",
+      "category": "Olahan siap masak",
+      "productType": "Bakso",
+      "price": 30000,
+      "weightGram": null,
+      "sourcePrices": [
+        30000
+      ]
+    },
+    {
+      "sku": "SALAM KORNET 450gr",
+      "name": "SALAM KORNET 450GR",
+      "category": "Olahan siap masak",
+      "productType": "Kornet",
+      "price": 16500,
+      "weightGram": 450,
+      "sourcePrices": [
+        14600,
+        16500,
+        17500
+      ]
+    },
+    {
+      "sku": "SALAM NUGET 250gr",
+      "name": "SALAM NUGET 250GR",
+      "category": "Olahan siap masak",
+      "productType": "Nugget",
+      "price": 11000,
+      "weightGram": 250,
+      "sourcePrices": [
+        9250,
+        10000,
+        11000,
+        11500,
+        12500
+      ]
+    },
+    {
+      "sku": "so good sosis siap mkn",
+      "name": "Sogood Sosis Siap Mkn",
+      "category": "Olahan siap masak",
+      "productType": "Sosis",
+      "price": 8500,
+      "weightGram": null,
+      "sourcePrices": [
+        8500
+      ]
+    },
+    {
+      "sku": "VENNO SOSIS SAPI 500GR",
+      "name": "VENNO SOSIS SAPI 500GR",
+      "category": "Olahan siap masak",
+      "productType": "Sosis",
+      "price": 22000,
+      "weightGram": 500,
+      "sourcePrices": [
+        22000,
+        23000
+      ]
+    },
+    {
+      "sku": "YIKKO BAKSO JUMBO 1kg",
+      "name": "YIKKO BAKSO JUMBO 1KG",
+      "category": "Olahan siap masak",
+      "productType": "Bakso",
+      "price": 45500,
+      "weightGram": 1000,
+      "sourcePrices": [
+        45500,
+        47000
+      ]
+    },
+    {
+      "sku": "zaitun karage 500gr",
+      "name": "Zaitun Karage 500gr",
+      "category": "Olahan siap masak",
+      "productType": "Karaage",
+      "price": 42200,
+      "weightGram": 500,
+      "sourcePrices": [
+        42200,
+        47000
+      ]
+    }
+  ]
+}
