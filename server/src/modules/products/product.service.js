@@ -12,7 +12,7 @@ const sortOptions = {
   newest: [{ createdAt: "desc" }, { id: "asc" }],
 };
 
-const productSelect = {
+export const productSelect = {
   id: true,
   sku: true,
   name: true,
@@ -116,7 +116,6 @@ export async function getAllProducts({
   };
 }
 
-
 export async function getProductById(id) {
   const product = await prisma.product.findFirst({
     where: {
@@ -134,5 +133,87 @@ export async function getProductById(id) {
   return {
     ...product,
     price: Number(product.price),
+  };
+}
+
+export async function getProductAvailability(id) {
+  const [product, branches] = await prisma.$transaction(
+    [
+      prisma.product.findFirst({
+        where: {
+          id,
+          isActive: true,
+        },
+        select: {
+          id: true,
+        },
+      }),
+
+      prisma.branch.findMany({
+        where: {
+          isActive: true,
+        },
+
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          address: true,
+          latitude: true,
+          longitude: true,
+
+          stocks: {
+            where: {
+              productId: id,
+            },
+            select: {
+              stockQuantity: true,
+            },
+          },
+        },
+
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+      }),
+    ],
+    {
+      isolationLevel: "RepeatableRead",
+    },
+  );
+
+  if (!product) {
+    return null;
+  }
+
+  const availability = branches.map((branch) => {
+    const { stocks, ...branchData } = branch;
+
+    const stockQuantity = stocks[0]?.stockQuantity ?? null;
+
+    let stockStatus;
+
+    if (stockQuantity === null) {
+      stockStatus = "NOT_CONFIGURED";
+    } else if (stockQuantity > 0) {
+      stockStatus = "IN_STOCK";
+    } else {
+      stockStatus = "OUT_OF_STOCK";
+    }
+
+    return {
+      branch: {
+        ...branchData,
+        latitude: Number(branchData.latitude),
+        longitude: Number(branchData.longitude),
+      },
+
+      stockQuantity,
+      stockStatus,
+      isAvailable: stockStatus === "IN_STOCK",
+    };
+  });
+
+  return {
+    productId: product.id,
+    branches: availability,
   };
 }
