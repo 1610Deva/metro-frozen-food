@@ -4,7 +4,7 @@ import { CartProvider } from "./context/CartProvider";
 import ProtectedRoute, { GuestRoute } from "./components/ProtectedRoute";
 import { useAuth } from "./context/useAuth";
 import HomePage from "./pages/HomePage";
-import CatalogPlaceholder from "./pages/CatalogPlaceholder";
+import CatalogPage from "./pages/CatalogPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -15,7 +15,11 @@ function ScrollToHash() {
   useEffect(() => {
     if (location.hash) {
       const id = decodeURIComponent(location.hash.slice(1));
-      const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 50);
+      const timer = window.setTimeout(
+        () =>
+          document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }),
+        50,
+      );
       return () => window.clearTimeout(timer);
     }
     window.scrollTo(0, 0);
@@ -36,7 +40,12 @@ function AdminHome() {
     <div className="mx-auto max-w-4xl px-6 py-20">
       <h1 className="text-3xl font-bold text-slate-900">Dashboard Admin</h1>
       <p className="mt-4 text-slate-600">Masuk sebagai {user.email}.</p>
-      <button onClick={logout} className="mt-6 font-semibold text-blue-600 hover:underline">Keluar</button>
+      <button
+        onClick={logout}
+        className="mt-6 font-semibold text-blue-600 hover:underline"
+      >
+        Keluar
+      </button>
     </div>
   );
 }
@@ -47,7 +56,7 @@ export default function App() {
       <ScrollToHash />
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/catalog" element={<CatalogPlaceholder />} />
+        <Route path="/catalog" element={<CatalogPage />} />
         <Route path="/products/:productId" element={<ProductDetailRoute />} />
 
         <Route element={<GuestRoute />}>
