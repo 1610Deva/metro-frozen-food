@@ -1,159 +1,339 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { Link } from "react-router";
 import CartDrawer from "../components/CartDrawer";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
-import ProductCard from "../components/ProductCard";
-import { categories, products } from "../data/products";
+import HomeProductGrid from "../components/HomeProductGrid";
+import CategoryGrid from "../components/CategoryGrid";
 
-function SectionHeading({ id, number, overline, title, subtitle, action, actionHref }) {
+function SectionHeading({
+  id,
+  number,
+  overline,
+  title,
+  subtitle,
+  action,
+  actionHref,
+}) {
   return (
     <div className="section-heading">
       <div>
-        <div className="eyebrow"><span>{number}</span> / {overline}</div>
+        <div className="eyebrow">
+          <span>{number}</span> / {overline}
+        </div>
         <h2 id={id}>{title}</h2>
         <p>{subtitle}</p>
       </div>
-      {action && <Link className="section-link" to={actionHref}>{action} <Icon name="diagonal" size={15} /></Link>}
+      {action && (
+        <Link className="section-link" to={actionHref}>
+          {action} <Icon name="diagonal" size={15} />
+        </Link>
+      )}
     </div>
   );
 }
 
 const benefits = [
-  { icon: "sparkle", title: "Produk Berkualitas", description: "Pilihan produk terpercaya" },
-  { icon: "home", title: "Cabang Terdekat", description: "Dekat dengan kebutuhanmu" },
-  { icon: "diagonal", title: "Pengiriman Fleksibel", description: "Sesuai jadwal pilihanmu" },
-  { icon: "check", title: "Belanja Praktis", description: "Mudah dalam beberapa klik" },
+  {
+    icon: "sparkle",
+    title: "Produk Berkualitas",
+    description: "Pilihan produk terpercaya",
+  },
+  {
+    icon: "home",
+    title: "Cabang Terdekat",
+    description: "Dekat dengan kebutuhanmu",
+  },
+  {
+    icon: "diagonal",
+    title: "Pengiriman Fleksibel",
+    description: "Sesuai jadwal pilihanmu",
+  },
+  {
+    icon: "check",
+    title: "Belanja Praktis",
+    description: "Mudah dalam beberapa klik",
+  },
 ];
 
 const shippingMethods = [
-  { icon: "truck", number: "01", title: "Pengiriman Langsung", description: "Pesanan dikirim langsung ke alamatmu tanpa menunggu pengiriman gabungan.", badge: "Dikirim langsung ke alamat", className: "shipping-direct" },
-  { icon: "box", number: "02", title: "Pengiriman Gabungan", description: "Pesananmu dikirim bersama pesanan lain dalam jadwal yang sama agar ongkir lebih hemat.", badge: "Ongkir lebih hemat", className: "shipping-batch" },
-  { icon: "store", number: "03", title: "Ambil Barang di Toko", description: "Pilih cabang saat checkout, lalu ambil pesanan setelah mendapat konfirmasi.", badge: "Tanpa ongkir", className: "shipping-pickup" },
+  {
+    icon: "truck",
+    number: "01",
+    title: "Pengiriman Langsung",
+    description:
+      "Pesanan dikirim langsung ke alamatmu tanpa menunggu pengiriman gabungan.",
+    badge: "Dikirim langsung ke alamat",
+    className: "shipping-direct",
+  },
+  {
+    icon: "box",
+    number: "02",
+    title: "Pengiriman Gabungan",
+    description:
+      "Pesananmu dikirim bersama pesanan lain dalam jadwal yang sama agar ongkir lebih hemat.",
+    badge: "Ongkir lebih hemat",
+    className: "shipping-batch",
+  },
+  {
+    icon: "store",
+    number: "03",
+    title: "Ambil Barang di Toko",
+    description:
+      "Pilih cabang saat checkout, lalu ambil pesanan setelah mendapat konfirmasi.",
+    badge: "Tanpa ongkir",
+    className: "shipping-pickup",
+  },
 ];
 
 const testimonials = [
-  { quote: "Pas freezer mulai kosong, tinggal pesan. Nggak perlu mampir ke toko.", type: "Pengiriman langsung", className: "quote-blue" },
-  { quote: "Kalau nggak buru-buru, saya pilih gabungan. Bisa sekalian hemat ongkir.", type: "Pengiriman gabungan", className: "quote-cream" },
-  { quote: "Pilih cabang dekat rumah, terus ambil pesanannya sekalian lewat.", type: "Ambil barang di toko", className: "quote-green" },
+  {
+    quote:
+      "Pas freezer mulai kosong, tinggal pesan. Nggak perlu mampir ke toko.",
+    type: "Pengiriman langsung",
+    className: "quote-blue",
+  },
+  {
+    quote:
+      "Kalau nggak buru-buru, saya pilih gabungan. Bisa sekalian hemat ongkir.",
+    type: "Pengiriman gabungan",
+    className: "quote-cream",
+  },
+  {
+    quote: "Pilih cabang dekat rumah, terus ambil pesanannya sekalian lewat.",
+    type: "Ambil barang di toko",
+    className: "quote-green",
+  },
 ];
 
 export default function HomePage() {
   const [params] = useSearchParams();
-  const [selectedCategory, setSelectedCategory] = useState("semua");
+  const [selectedCategory, setSelectedCategory] = useState(null);
   const [searchTerm, setSearchTerm] = useState(() => params.get("q") ?? "");
 
-  const visibleProducts = useMemo(
-    () => products.filter((product) =>
-      (Boolean(searchTerm) || selectedCategory !== "semua" || product.featured !== false) &&
-      (selectedCategory === "semua" || product.category === selectedCategory) &&
-      product.name.toLocaleLowerCase("id").includes(searchTerm.toLocaleLowerCase("id")),
-    ),
-    [selectedCategory, searchTerm],
-  );
+  const clearFilters = () => {
+    setSelectedCategory(null);
+    setSearchTerm("");
+  };
 
   const selectCategory = (category) => {
     setSelectedCategory(category);
     setSearchTerm("");
-    document.getElementById("produk")?.scrollIntoView({ behavior: "smooth" });
+
+    document.getElementById("produk")?.scrollIntoView({
+      behavior: "smooth",
+    });
   };
 
   return (
     <>
-      <Header onSearch={(term) => { setSelectedCategory("semua"); setSearchTerm(term); }} />
+      <Header
+        onSearch={(term) => {
+          setSelectedCategory(null);
+          setSearchTerm(term);
+        }}
+      />
+
       <main id="beranda">
         <section className="container hero" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <div className="hero-kicker"><span className="yellow-dot" /> Frozen food · Surabaya</div>
-            <h1 id="hero-title">Belanja Frozen Food<br />Jadi Lebih Mudah!</h1>
-            <p>Stok lauk dan camilan favorit tanpa ribet. Pilih frozen food berkualitas dan cara pengiriman yang cocok untukmu.</p>
+            <div className="hero-kicker">
+              <span className="yellow-dot" /> Frozen food · Surabaya
+            </div>
+            <h1 id="hero-title">
+              Belanja Frozen Food
+              <br />
+              Jadi Lebih Mudah!
+            </h1>
+            <p>
+              Stok lauk dan camilan favorit tanpa ribet. Pilih frozen food
+              berkualitas dan cara pengiriman yang cocok untukmu.
+            </p>
             <div className="hero-buttons">
-              <a className="button button-primary" href="#kategori">Belanja Sekarang <Icon name="arrow" size={19} /></a>
-              <a className="button button-secondary" href="#cara-pemesanan">Lihat Cara Pemesanan</a>
+              <a className="button button-primary" href="#kategori">
+                Belanja Sekarang <Icon name="arrow" size={19} />
+              </a>
+              <a className="button button-secondary" href="#cara-pemesanan">
+                Lihat Cara Pemesanan
+              </a>
             </div>
           </div>
           <div className="hero-art">
             <div className="hero-halo" />
-            <span className="hero-decor hero-decor-one">＋</span><span className="hero-decor hero-decor-two">✳</span><span className="hero-decor hero-decor-three">＋</span>
-            <img src="/images/nugget.svg" alt="Ilustrasi nugget ayam keemasan di atas piring biru" fetchPriority="high" />
-            <div className="hero-status"><span className="status-check"><Icon name="check" size={15} strokeWidth={3} /></span> Siap untuk stok di rumah</div>
+            <span className="hero-decor hero-decor-one">＋</span>
+            <span className="hero-decor hero-decor-two">✳</span>
+            <span className="hero-decor hero-decor-three">＋</span>
+            <img
+              src="/images/nugget.svg"
+              alt="Ilustrasi nugget ayam keemasan di atas piring biru"
+              fetchPriority="high"
+            />
+            <div className="hero-status">
+              <span className="status-check">
+                <Icon name="check" size={15} strokeWidth={3} />
+              </span>{" "}
+              Siap untuk stok di rumah
+            </div>
             <span className="hero-index">01 / Pilihan Metro</span>
           </div>
         </section>
 
-        <section className="container benefits" aria-label="Keunggulan Metro Frozen Food">
+        <section
+          className="container benefits"
+          aria-label="Keunggulan Metro Frozen Food"
+        >
           {benefits.map((benefit) => (
             <div className="benefit" key={benefit.title}>
-              <div className="benefit-icon"><Icon name={benefit.icon} size={21} /></div>
-              <div><h2>{benefit.title}</h2><p>{benefit.description}</p></div>
+              <div className="benefit-icon">
+                <Icon name={benefit.icon} size={21} />
+              </div>
+              <div>
+                <h2>{benefit.title}</h2>
+                <p>{benefit.description}</p>
+              </div>
             </div>
           ))}
         </section>
 
-        <section className="container categories-section" id="kategori" aria-labelledby="category-title">
-          <SectionHeading id="category-title" number="01" overline="Jelajahi kategori" title="Kategori Produk" subtitle="Dari lauk sehari-hari sampai camilan favorit." action="Semua kategori" actionHref="/catalog" />
-          <div className="category-grid">
-            {categories.map((category) => (
-              <button type="button" key={category.id} onClick={() => selectCategory(category.id)} className={`category-card ${category.className}`} aria-label={`Lihat produk ${category.name}`}>
-                <span className="category-content">
-                  {category.eyebrow && <span className="category-label">{category.eyebrow}</span>}
-                  <strong>{category.name}</strong>
-                  <span className="category-description">{category.description}</span>
-                </span>
-                {category.image ? <img src={category.image} alt="" loading="lazy" /> : <span className="other-art" aria-hidden="true"><i /><i /><i /><i /></span>}
-                <span className="category-arrow"><Icon name="diagonal" size={17} /></span>
-              </button>
-            ))}
-          </div>
+        <section
+          className="container categories-section"
+          id="kategori"
+          aria-labelledby="category-title"
+        >
+          <SectionHeading
+            id="category-title"
+            number="01"
+            overline="Jelajahi kategori"
+            title="Kategori Produk"
+            subtitle="Dari lauk sehari-hari sampai camilan favorit."
+            action="Semua kategori"
+            actionHref="/catalog"
+          />
+
+          <CategoryGrid
+            selectedCategoryId={selectedCategory?.id}
+            onSelect={selectCategory}
+          />
         </section>
 
-        <section className="container products-section" id="produk" aria-labelledby="products-title">
-          <SectionHeading id="products-title" number="02" overline="Pilihan Metro" title="Produk Pilihan" subtitle="Favorit praktis untuk isi freezer di rumah." action="Lihat semua produk" actionHref="/catalog" />
-          {(selectedCategory !== "semua" || searchTerm) && (
+        <section
+          className="container products-section"
+          id="produk"
+          aria-labelledby="products-title"
+        >
+          <SectionHeading
+            id="products-title"
+            number="02"
+            overline="Pilihan Metro"
+            title="Produk Pilihan"
+            subtitle="Favorit praktis untuk isi freezer di rumah."
+            action="Lihat semua produk"
+            actionHref="/catalog"
+          />
+
+          {(selectedCategory || searchTerm) && (
             <div className="products-filter">
-              <span>{searchTerm ? `Hasil pencarian: “${searchTerm}”` : `Kategori: ${categories.find((item) => item.id === selectedCategory)?.name ?? selectedCategory}`}</span>
-              <button type="button" onClick={() => { setSelectedCategory("semua"); setSearchTerm(""); }}>Hapus filter <Icon name="close" size={14} /></button>
+              <span>
+                {searchTerm
+                  ? `Hasil pencarian: “${searchTerm}”`
+                  : `Kategori: ${selectedCategory.name}`}
+              </span>
+
+              <button type="button" onClick={clearFilters}>
+                Hapus filter
+                <Icon name="close" size={14} />
+              </button>
             </div>
           )}
-          {visibleProducts.length > 0 ? (
-            <div className="product-grid">{visibleProducts.map((product) => <ProductCard product={product} key={product.id} />)}</div>
-          ) : (
-            <div className="empty-products"><Icon name="search" size={28} /><h3>Belum ada produk yang cocok</h3><p>Coba kata kunci atau kategori lainnya.</p><button type="button" className="button button-secondary" onClick={() => { setSelectedCategory("semua"); setSearchTerm(""); }}>Lihat semua pilihan</button></div>
-          )}
+
+          <HomeProductGrid
+            key={JSON.stringify([
+              selectedCategory?.id ?? null,
+              searchTerm.trim(),
+            ])}
+            categoryId={selectedCategory?.id}
+            search={searchTerm.trim()}
+            onClearFilters={clearFilters}
+          />
         </section>
 
-        <section className="container shipping-section" id="cara-pemesanan" aria-labelledby="shipping-title">
+        <section
+          className="container shipping-section"
+          id="cara-pemesanan"
+          aria-labelledby="shipping-title"
+        >
           <div className="shipping-heading">
-            <div><div className="eyebrow yellow-eyebrow">03 / Cara Belanja</div><h2 id="shipping-title">Tiga cara menerima pesanan.</h2><p>Pilih cara yang paling cocok dengan kebutuhanmu saat checkout.</p></div>
-            <div className="checkout-steps"><span>Alur checkout</span><p>Pilih produk <Icon name="arrow" size={15} /> Pilih metode <Icon name="arrow" size={15} /> Bayar</p></div>
+            <div>
+              <div className="eyebrow yellow-eyebrow">03 / Cara Belanja</div>
+              <h2 id="shipping-title">Tiga cara menerima pesanan.</h2>
+              <p>
+                Pilih cara yang paling cocok dengan kebutuhanmu saat checkout.
+              </p>
+            </div>
+            <div className="checkout-steps">
+              <span>Alur checkout</span>
+              <p>
+                Pilih produk <Icon name="arrow" size={15} /> Pilih metode{" "}
+                <Icon name="arrow" size={15} /> Bayar
+              </p>
+            </div>
           </div>
           <div className="shipping-grid">
             {shippingMethods.map((method) => (
-              <article className={`shipping-card ${method.className}`} key={method.number}>
-                <div className="shipping-card-top"><span className="shipping-card-icon"><Icon name={method.icon} size={25} /></span><span className="shipping-number">{method.number}</span></div>
-                <h3>{method.title}</h3><p>{method.description}</p><span className="shipping-badge">{method.badge}</span>
+              <article
+                className={`shipping-card ${method.className}`}
+                key={method.number}
+              >
+                <div className="shipping-card-top">
+                  <span className="shipping-card-icon">
+                    <Icon name={method.icon} size={25} />
+                  </span>
+                  <span className="shipping-number">{method.number}</span>
+                </div>
+                <h3>{method.title}</h3>
+                <p>{method.description}</p>
+                <span className="shipping-badge">{method.badge}</span>
               </article>
             ))}
           </div>
-          <p className="shipping-note">Ongkir, jadwal, dan ketersediaan metode menyesuaikan lokasi serta cabang pilihanmu.</p>
+          <p className="shipping-note">
+            Ongkir, jadwal, dan ketersediaan metode menyesuaikan lokasi serta
+            cabang pilihanmu.
+          </p>
         </section>
 
-        <section className="container testimonials-section" aria-labelledby="testimonials-title">
-          <div className="section-heading"><div><div className="eyebrow">04 / Testimoni</div><h2 id="testimonials-title">Cerita pelanggan Metro</h2><p>Pengalaman belanja untuk tiap cara menerima pesanan.</p></div><span className="example-badge">Contoh konten</span></div>
+        <section
+          className="container testimonials-section"
+          aria-labelledby="testimonials-title"
+        >
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">04 / Testimoni</div>
+              <h2 id="testimonials-title">Cerita pelanggan Metro</h2>
+              <p>Pengalaman belanja untuk tiap cara menerima pesanan.</p>
+            </div>
+            <span className="example-badge">Contoh konten</span>
+          </div>
           <div className="testimonials-grid">
             {testimonials.map((item) => (
-              <figure className={`testimonial-card ${item.className}`} key={item.type}>
+              <figure
+                className={`testimonial-card ${item.className}`}
+                key={item.type}
+              >
                 <span className="quote-icon">“</span>
                 <blockquote>“{item.quote}”</blockquote>
-                <figcaption><strong>Contoh ulasan</strong><span>{item.type}</span></figcaption>
+                <figcaption>
+                  <strong>Contoh ulasan</strong>
+                  <span>{item.type}</span>
+                </figcaption>
               </figure>
             ))}
           </div>
         </section>
       </main>
-      <Footer />
+      <Footer showBranchDirectory />
       <CartDrawer />
     </>
   );

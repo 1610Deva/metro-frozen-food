@@ -27,7 +27,6 @@
 //   return data;
 // }
 
-
 import axios from "axios";
 
 const apiClient = axios.create({
@@ -51,13 +50,7 @@ export class ApiError extends Error {
 
 export async function api(
   path,
-  {
-    method = "GET",
-    body,
-    params,
-    signal,
-    timeout,
-  } = {},
+  { method = "GET", body, params, signal, timeout } = {},
 ) {
   try {
     const response = await apiClient.request({
@@ -79,10 +72,7 @@ export async function api(
       throw error;
     }
 
-    if (
-      error.code === "ECONNABORTED" ||
-      error.code === "ETIMEDOUT"
-    ) {
+    if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
       throw new ApiError(
         "Waktu koneksi ke server habis. Silakan coba lagi.",
         0,
@@ -92,16 +82,22 @@ export async function api(
     if (error.response) {
       const { status, data } = error.response;
 
-      throw new ApiError(
-        data?.message || "Terjadi kesalahan.",
-        status,
-        data?.errors ?? {},
-      );
+      let message =
+        typeof data?.message === "string" && data.message.trim()
+          ? data.message
+          : "Terjadi kesalahan. Silakan coba lagi.";
+
+      if (status === 502 || status === 503) {
+        message = "Layanan sedang tidak tersedia. Silakan coba lagi.";
+      } else if (status === 504) {
+        message = "Waktu koneksi ke server habis. Silakan coba lagi.";
+      } else if (status >= 500) {
+        message = "Layanan sedang mengalami gangguan. Silakan coba lagi.";
+      }
+
+      throw new ApiError(message, status, data?.errors ?? {});
     }
 
-    throw new ApiError(
-      "Tidak dapat terhubung ke server.",
-      0,
-    );
+    throw new ApiError("Tidak dapat terhubung ke server.", 0);
   }
 }
