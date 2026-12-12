@@ -18,7 +18,7 @@ export default function Footer({ showBranchDirectory = false }) {
 
           <nav aria-label="Navigasi footer">
             <Link to="/">Beranda</Link>
-            <Link to="/#produk">Produk</Link>
+            <Link to="/catalog">Produk</Link>
             <Link to="/#cara-pemesanan">Cara Pemesanan</Link>
             <Link to="/#tentang-kami">Tentang Kami</Link>
           </nav>

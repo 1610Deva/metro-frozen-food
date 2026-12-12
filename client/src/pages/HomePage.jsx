@@ -7,6 +7,7 @@ import Header from "../components/Header";
 import Icon from "../components/Icon";
 import HomeProductGrid from "../components/HomeProductGrid";
 import CategoryGrid from "../components/CategoryGrid";
+import { buildCatalogPath } from "../utils/catalog-query";
 
 function SectionHeading({
   id,
@@ -129,12 +130,7 @@ export default function HomePage() {
 
   return (
     <>
-      <Header
-        onSearch={(term) => {
-          setSelectedCategory(null);
-          setSearchTerm(term);
-        }}
-      />
+      <Header />
 
       <main id="beranda">
         <section className="container hero" aria-labelledby="hero-title">
@@ -230,7 +226,10 @@ export default function HomePage() {
             title="Produk Pilihan"
             subtitle="Favorit praktis untuk isi freezer di rumah."
             action="Lihat semua produk"
-            actionHref="/catalog"
+            actionHref={buildCatalogPath({
+              categoryId: selectedCategory?.id,
+              search: searchTerm,
+            })}
           />
 
           {(selectedCategory || searchTerm) && (
