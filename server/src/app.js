@@ -5,6 +5,7 @@ import authRoutes from "./modules/auth/auth.routes.js";
 import { authenticate, authorize } from "./middleware/auth.js";
 import categoryRoutes from "./modules/categories/category.routes.js";
 import productRoutes from "./modules/products/product.routes.js";
+import branchRoutes from "./modules/branches/branch.routes.js";
 
 const app = express();
 
@@ -35,6 +36,9 @@ app.use("/api/categories", categoryRoutes);
 
 // Products
 app.use("/api/products", productRoutes);
+
+// Branches
+app.use("/api/branches", branchRoutes);
 
 // Contoh rute yang dibatasi role (dipakai tim untuk dashboard admin nanti):
 // app.use('/api/admin', authenticate, authorize('ADMIN'), adminRoutes)
