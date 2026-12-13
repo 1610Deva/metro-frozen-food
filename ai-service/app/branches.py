@@ -22,9 +22,10 @@ def recommend(catalog, lat, lon, items, method="self_pickup"):
     """items: [{product_id, quantity}]. Aturan MVP: satu pesanan dipenuhi satu cabang."""
     need = {}
     for it in items:
-        if it["product_id"] not in catalog.product_by_id:
+        product = catalog.product(it["product_id"])
+        if not product:
             raise ValueError(f"produk tidak dikenal: {it['product_id']}")
-        need[it["product_id"]] = need.get(it["product_id"], 0) + it["quantity"]
+        need[product["id"]] = need.get(product["id"], 0) + it["quantity"]
     ranked, source = rank_branches(catalog, lat, lon)
     if not ranked:
         raise ValueError("belum ada cabang aktif")
@@ -74,7 +75,7 @@ def search_products(catalog, query, lat=None, lon=None, branch_id=None):
         ordered = [r["branch"] for r in rank_branches(catalog, lat, lon)[0]]
     else:
         ordered = catalog.branches
-    selected = catalog.branch_by_id.get(branch_id) if branch_id else (ordered[0] if lat is not None and ordered else None)
+    selected = catalog.branch(branch_id) if branch_id else (ordered[0] if lat is not None and ordered else None)
     if branch_id and not selected:
         raise ValueError("cabang tidak dikenal")
     q = words(query)

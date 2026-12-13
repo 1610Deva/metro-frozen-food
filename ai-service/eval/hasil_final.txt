@@ -1,0 +1,28 @@
+Distribusi kelas latih asli : {'eskalasi_owner': 16, 'rekomendasi_budget': 10, 'resep': 10, 'info_produk': 10, 'info_layanan': 10, 'sapaan': 10, 'lainnya': 10}
+Setelah augmentasi          : {'eskalasi_owner': 56, 'rekomendasi_budget': 50, 'resep': 50, 'info_produk': 50, 'info_layanan': 50, 'sapaan': 40, 'lainnya': 50}
+
+TUNING (macro F1, 5-fold CV pada data latih)
+  ngram=(3, 5) C=30  0.765
+  ngram=(3, 5) C=1   0.757
+  ngram=(3, 5) C=10  0.753
+  ngram=(2, 4) C=10  0.752
+  ngram=(2, 4) C=30  0.752
+  ngram=(2, 4) C=1   0.745
+  ngram=(2, 5) C=10  0.742
+  ngram=(2, 5) C=30  0.742
+  ngram=(2, 5) C=1   0.720
+Ambang keyakinan hybrid: 0.4=0.902  0.5=0.919  0.6=0.906  0.7=0.906
+
+INTENT (latih asli=76, uji=55) - intent_test.csv
+konfigurasi                          CV F1  accuracy  macro F1  recall eskalasi
+A. Aturan (regex)                    0.905     0.836     0.817            1.000
+B. TF-IDF + LogReg                   0.302     0.782     0.780            0.714
+C. TF-IDF + Naive Bayes              0.149     0.655     0.638            0.929
+D. B + augmentasi                    0.753     0.782     0.773            0.714
+E. D + tuning                        0.765     0.782     0.777            0.714
+F. Hybrid aturan + E (dipakai)       0.919     0.855     0.840            1.000
+
+RETRIEVAL FAQ (dokumen=9, query=14)
+konfigurasi                          hit@1   hit@3
+A. BM25 + sinonim                    0.857   0.857
+B. TF-IDF char cosine                0.714   0.786

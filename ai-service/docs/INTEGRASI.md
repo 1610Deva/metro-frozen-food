@@ -41,7 +41,13 @@ Simpan `context` dari response dan kirim lagi di pesan berikutnya.
 Maksimal 25 titik. Kirim pesanan dari satu cabang (biasanya isi satu batch dari DS, atau pesanan hari itu yang dipilih admin).
 `google_maps_links` dipecah maksimal 3 waypoint per link.
 
-## Data asli: endpoint snapshot (dibuat FS)
+## Data asli lewat API web (tanpa ubah server)
+Set `WEB_API_URL=http://localhost:5000/api`. AI service membaca `/categories`, `/products`, `/branches`, dan
+`/branches/:id/products`, di-cache 15 detik. ID produk dan cabang sama dengan database, jadi bisa langsung dipakai web
+(mis. link `/product/<id>`). Porsi, `is_lauk`, jenis resep, dan alias diturunkan dari nama produk (asumsi, lihat
+`tools/sync_web_data.py`). Bila API web mati, balasannya 503. `BACKEND_SNAPSHOT_URL` diprioritaskan bila diisi.
+
+## Data asli: endpoint snapshot (opsional, dibuat FS)
 Set `BACKEND_SNAPSHOT_URL`. Express membalas, setelah mengecek header `x-internal-key` (tolak bila key kosong):
 ```json
 {"categories": [], "products": [], "branches": [], "branch_stock": []}

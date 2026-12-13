@@ -80,7 +80,7 @@ class RouteIn(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "data": "backend" if settings.backend_snapshot_url else "dummy",
+    return {"status": "ok", "data": "backend" if settings.backend_snapshot_url else "web_api" if settings.web_api_url else "dummy",
             "llm_configured": bool(settings.gemini_api_key), "owner_whatsapp_configured": bool(settings.owner_whatsapp)}
 
 
@@ -110,7 +110,7 @@ def chat(body: ChatIn):
 
 @app.post("/v1/routes/optimize", dependencies=[Depends(auth)])
 def optimize(body: RouteIn):
-    branch = repository.load_catalog().branch_by_id.get(body.branch_id)
+    branch = repository.load_catalog().branch(body.branch_id)
     if not branch:
         raise HTTPException(404, "cabang tidak ditemukan")
     return routing.optimize(branch, [s.model_dump() for s in body.stops], body.return_to_branch,

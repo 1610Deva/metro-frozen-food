@@ -3,6 +3,7 @@ import json
 import time
 import httpx
 from .config import settings
+from .web_api import fetch_snapshot
 
 SNAPSHOT_KEYS = ("categories", "products", "branches", "branch_stock")
 _cache = {"at": 0.0, "data": None}
@@ -14,6 +15,17 @@ class DataUnavailable(Exception):
 
 def _read(name):
     return json.loads((settings.data_dir / name).read_text(encoding="utf-8"))
+
+
+def _from_web_api():
+    if _cache["data"] and time.time() - _cache["at"] < 15:
+        return _cache["data"]
+    try:
+        data = fetch_snapshot(settings.web_api_url)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+        raise DataUnavailable(f"API web gagal: {type(e).__name__}") from e
+    _cache.update(at=time.time(), data=data)
+    return data
 
 
 def _from_backend():
@@ -51,7 +63,16 @@ class Catalog:
         self.branches = [b for b in data["branches"] if b.get("is_active", True)]
         self.product_by_id = {p["id"]: p for p in self.products}
         self.branch_by_id = {b["id"]: b for b in self.branches}
+        # ID di database FS berbeda, jadi SKU produk dan kode cabang juga diterima
+        self._product_alias = {p["sku"]: p for p in self.products if p.get("sku")}
+        self._branch_alias = {b["code"]: b for b in self.branches if b.get("code")}
         self._stock = {(r["branch_id"], r["product_id"]): int(r["stock_quantity"]) for r in data["branch_stock"]}
+
+    def product(self, key):
+        return self.product_by_id.get(key) or self._product_alias.get(key)
+
+    def branch(self, key):
+        return self.branch_by_id.get(key) or self._branch_alias.get(key)
 
     def stock(self, branch_id, product_id):
         return self._stock.get((branch_id, product_id), 0)
@@ -63,7 +84,9 @@ class Catalog:
 def load_catalog() -> Catalog:
     if settings.backend_snapshot_url:
         return Catalog(_from_backend())
-    return Catalog({k: _read(f"{k}.json") for k in SNAPSHOT_KEYS})
+    if settings.web_api_url:
+        return Catalog(_from_web_api())
+    return Catalog({k: json.loads((settings.catalog_dir / f"{k}.json").read_text(encoding="utf-8")) for k in SNAPSHOT_KEYS})
 
 
 def recipes():
