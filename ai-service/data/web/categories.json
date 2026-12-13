@@ -1,0 +1,30 @@
+[
+ {
+  "id": "6281c9ca-f615-5456-851c-d4096f29b39d",
+  "name": "Buah"
+ },
+ {
+  "id": "68c410c4-d149-5dd7-80b3-ff361815872b",
+  "name": "Camilan kemasan"
+ },
+ {
+  "id": "62411748-e071-5072-87aa-b33a746cd89b",
+  "name": "Camilan siap masak"
+ },
+ {
+  "id": "40cefe27-9c8b-503f-9d88-1687761e46a5",
+  "name": "Dimsum & siomay"
+ },
+ {
+  "id": "0a62d1af-d256-5c31-b08c-9743f0fbb7c6",
+  "name": "Kentang & sayuran"
+ },
+ {
+  "id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "Olahan seafood"
+ },
+ {
+  "id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Olahan siap masak"
+ }
+]

@@ -1,0 +1,52 @@
+[
+ {
+  "id": "b3446f22-d3a6-5d2e-a6ca-72e6898c323b",
+  "code": "MTR-001",
+  "name": "Metro Frozen Food - Cabang Utama",
+  "address": "Jl. Raya Kandangan Gn. No.45, Kandangan, Kec. Benowo, Surabaya, Jawa Timur 60199, Indonesia",
+  "latitude": -7.2545642,
+  "longitude": 112.6514605,
+  "is_active": true,
+  "is_dummy": false
+ },
+ {
+  "id": "279b2df9-0a7d-5798-a228-b4a874783faa",
+  "code": "DEMO-001",
+  "name": "Metro Frozen Food - Rungkut [DEMO]",
+  "address": "Kawasan Rungkut, Surabaya, Jawa Timur, Indonesia (lokasi simulasi)",
+  "latitude": -7.333,
+  "longitude": 112.765,
+  "is_active": true,
+  "is_dummy": true
+ },
+ {
+  "id": "a4b362ca-6958-5e01-add4-16e6a3396048",
+  "code": "DEMO-002",
+  "name": "Metro Frozen Food - Gubeng [DEMO]",
+  "address": "Kawasan Gubeng, Surabaya, Jawa Timur, Indonesia (lokasi simulasi)",
+  "latitude": -7.272,
+  "longitude": 112.75,
+  "is_active": true,
+  "is_dummy": true
+ },
+ {
+  "id": "aa3c8ae7-4161-5000-b95c-c8a99718d867",
+  "code": "DEMO-003",
+  "name": "Metro Frozen Food - Wonokromo [DEMO]",
+  "address": "Kawasan Wonokromo, Surabaya, Jawa Timur, Indonesia (lokasi simulasi)",
+  "latitude": -7.297,
+  "longitude": 112.737,
+  "is_active": true,
+  "is_dummy": true
+ },
+ {
+  "id": "686f3c7d-79a5-5dcb-9fb4-8ad67aa24afb",
+  "code": "DEMO-004",
+  "name": "Metro Frozen Food - Kenjeran [DEMO]",
+  "address": "Kawasan Kenjeran, Surabaya, Jawa Timur, Indonesia (lokasi simulasi)",
+  "latitude": -7.235,
+  "longitude": 112.775,
+  "is_active": true,
+  "is_dummy": true
+ }
+]

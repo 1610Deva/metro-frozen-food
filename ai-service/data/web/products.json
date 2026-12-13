@@ -1,0 +1,905 @@
+[
+ {
+  "id": "350ec94f-55f5-5b84-9725-5be3169c7c8b",
+  "sku": "nangka beku frozen 500gr",
+  "category_id": "6281c9ca-f615-5456-851c-d4096f29b39d",
+  "name": "Nangka Beku Frozen",
+  "description": "Kategori Buah.",
+  "price": 22000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "buah",
+   "nangka"
+  ]
+ },
+ {
+  "id": "7ffe531d-b0fb-5882-9b84-a81f3d02b115",
+  "sku": "krupuk siomay mini 200gr",
+  "category_id": "68c410c4-d149-5dd7-80b3-ff361815872b",
+  "name": "Krupuk Siomay Mini 200gr",
+  "description": "Kategori Camilan kemasan.",
+  "price": 9000,
+  "is_active": true,
+  "weight_gram": 200,
+  "servings_per_pack": 2,
+  "is_lauk": false,
+  "recipe_type": "dimsum",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "siomay"
+  ]
+ },
+ {
+  "id": "e07065d4-9156-567d-b589-6e7026653a91",
+  "sku": "siomay mini krupuk 1kg",
+  "category_id": "68c410c4-d149-5dd7-80b3-ff361815872b",
+  "name": "Siomay Mini Krupuk 1kg",
+  "description": "Kategori Camilan kemasan.",
+  "price": 25000,
+  "is_active": true,
+  "weight_gram": 1000,
+  "servings_per_pack": 10,
+  "is_lauk": false,
+  "recipe_type": "dimsum",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "siomay"
+  ]
+ },
+ {
+  "id": "be7e3350-158d-5cf1-92e1-84b5f901d15f",
+  "sku": "BAKSO ACI KEMASAN",
+  "category_id": "62411748-e071-5072-87aa-b33a746cd89b",
+  "name": "BAKSO ACI KEMASAN",
+  "description": "Kategori Camilan siap masak.",
+  "price": 15000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "bakso",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "bakso"
+  ]
+ },
+ {
+  "id": "a97667fa-e3a0-5bab-8452-03dca1a6c685",
+  "sku": "bicek utik pempek",
+  "category_id": "62411748-e071-5072-87aa-b33a746cd89b",
+  "name": "Bicek Utik Pempek",
+  "description": "Kategori Camilan siap masak.",
+  "price": 13000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": []
+ },
+ {
+  "id": "04472df7-3034-518a-a583-b221afafc287",
+  "sku": "cilok polos gajih",
+  "category_id": "62411748-e071-5072-87aa-b33a746cd89b",
+  "name": "Cilok Polos Gajih",
+  "description": "Kategori Camilan siap masak.",
+  "price": 10000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": []
+ },
+ {
+  "id": "b051e9d8-10bd-553d-a7d0-32fc59848a72",
+  "sku": "CILOR WARNA",
+  "category_id": "62411748-e071-5072-87aa-b33a746cd89b",
+  "name": "Cilor Warna",
+  "description": "Kategori Camilan siap masak.",
+  "price": 7500,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": []
+ },
+ {
+  "id": "ef0ef8e2-b304-586f-bc70-1bc8c869ee36",
+  "sku": "cireng bawang",
+  "category_id": "62411748-e071-5072-87aa-b33a746cd89b",
+  "name": "Cireng Bawang",
+  "description": "Kategori Camilan siap masak.",
+  "price": 5000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "cireng"
+  ]
+ },
+ {
+  "id": "bbb3317b-5efa-5198-81c4-37c6136807fa",
+  "sku": "PEMPEK CIKMINA",
+  "category_id": "62411748-e071-5072-87aa-b33a746cd89b",
+  "name": "Pempek Cikmina",
+  "description": "Kategori Camilan siap masak.",
+  "price": 17000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": []
+ },
+ {
+  "id": "79722285-78ee-5a13-a5a8-09ac1cd58c9f",
+  "sku": "BEST GO SIOMAY IKAN 24 pcs",
+  "category_id": "40cefe27-9c8b-503f-9d88-1687761e46a5",
+  "name": "BEST GO SIOMAY IKAN 24 Pcs",
+  "description": "Kategori Dimsum & siomay.",
+  "price": 11500,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "dimsum",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "siomay"
+  ]
+ },
+ {
+  "id": "04718f6a-bd5a-5625-9e2b-25ad02cdbd81",
+  "sku": "boska dimsum premium",
+  "category_id": "40cefe27-9c8b-503f-9d88-1687761e46a5",
+  "name": "Boska Dimsum Premium",
+  "description": "Kategori Dimsum & siomay.",
+  "price": 30000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "dimsum",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "dimsum"
+  ]
+ },
+ {
+  "id": "c723c6c4-89ff-5315-8542-cdcdf1226f78",
+  "sku": "bu sipit dimsum ayam isi 20",
+  "category_id": "40cefe27-9c8b-503f-9d88-1687761e46a5",
+  "name": "Bu Sipit Dimsum Ayam Isi 20",
+  "description": "Kategori Dimsum & siomay.",
+  "price": 34000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 5,
+  "is_lauk": true,
+  "recipe_type": "dimsum",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "dimsum"
+  ]
+ },
+ {
+  "id": "4ee8059b-b9e8-5ed6-995f-5861e6977578",
+  "sku": "joyful siomay ayam 900",
+  "category_id": "40cefe27-9c8b-503f-9d88-1687761e46a5",
+  "name": "Joyful Siomay Ayam 900",
+  "description": "Kategori Dimsum & siomay.",
+  "price": 39000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "dimsum",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "siomay"
+  ]
+ },
+ {
+  "id": "b72daf8f-c7e3-55ec-bd66-49c3b57ab824",
+  "sku": "JOYFULL SIOMAY AYAM 240GR",
+  "category_id": "40cefe27-9c8b-503f-9d88-1687761e46a5",
+  "name": "JOYFULL SIOMAY AYAM 240GR",
+  "description": "Kategori Dimsum & siomay.",
+  "price": 17000,
+  "is_active": true,
+  "weight_gram": 240,
+  "servings_per_pack": 2,
+  "is_lauk": true,
+  "recipe_type": "dimsum",
+  "brand": "joyfull",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "siomay"
+  ]
+ },
+ {
+  "id": "fa09680c-c95c-54a0-9f0c-5ad401758722",
+  "sku": "salam dumpling ayam",
+  "category_id": "40cefe27-9c8b-503f-9d88-1687761e46a5",
+  "name": "Salam Dumpling Ayam",
+  "description": "Kategori Dimsum & siomay.",
+  "price": 24000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "dimsum",
+  "brand": "salam",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "dumpling"
+  ]
+ },
+ {
+  "id": "80c115f5-84eb-557b-afac-abac76d28e72",
+  "sku": "SIOMAY TUSUK MINI",
+  "category_id": "40cefe27-9c8b-503f-9d88-1687761e46a5",
+  "name": "SIOMAY TUSUK MINI",
+  "description": "Kategori Dimsum & siomay.",
+  "price": 7500,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "dimsum",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "siomay"
+  ]
+ },
+ {
+  "id": "93b6ca34-1670-560e-84d7-06150c5c0cbd",
+  "sku": "edamame 1kg",
+  "category_id": "0a62d1af-d256-5c31-b08c-9743f0fbb7c6",
+  "name": "Edamame 1kg",
+  "description": "Kategori Kentang & sayuran.",
+  "price": 33200,
+  "is_active": true,
+  "weight_gram": 1000,
+  "servings_per_pack": 10,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "edamame"
+  ]
+ },
+ {
+  "id": "3e33cdac-ee93-5eae-98c0-4b9ac60022c7",
+  "sku": "hygreen edamame 500gr",
+  "category_id": "0a62d1af-d256-5c31-b08c-9743f0fbb7c6",
+  "name": "Hygreen Edamame 500gr",
+  "description": "Kategori Kentang & sayuran.",
+  "price": 20000,
+  "is_active": true,
+  "weight_gram": 500,
+  "servings_per_pack": 5,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": "hygreen",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "edamame"
+  ]
+ },
+ {
+  "id": "d0218648-645c-57fe-9b4c-56d89e88323c",
+  "sku": "jagung pipil 1kg rinjani",
+  "category_id": "0a62d1af-d256-5c31-b08c-9743f0fbb7c6",
+  "name": "Jagung Pipil 1kg Rinjani",
+  "description": "Kategori Kentang & sayuran.",
+  "price": 18000,
+  "is_active": true,
+  "weight_gram": 1000,
+  "servings_per_pack": 10,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": "rinjani",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "jagung"
+  ]
+ },
+ {
+  "id": "ca58a313-08a4-51c9-bfb0-fb067f8947b4",
+  "sku": "best go scallop",
+  "category_id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "Best Go Scallop",
+  "description": "Kategori Olahan seafood.",
+  "price": 15000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "seafood"
+  ]
+ },
+ {
+  "id": "b2ebf5e4-97b2-5168-809f-9491ac1a2359",
+  "sku": "cedea otak otak singapure 500",
+  "category_id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "Cedea Otak Otak Singapure 500",
+  "description": "Kategori Olahan seafood.",
+  "price": 29000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": "cedea",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "otak otak",
+   "otak-otak",
+   "seafood"
+  ]
+ },
+ {
+  "id": "73ee3865-994a-5139-a063-4793247a6d11",
+  "sku": "CEDEA SALMON FISH CAKE 500gr",
+  "category_id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "CEDEA SALMON FISH CAKE 500gr",
+  "description": "Kategori Olahan seafood.",
+  "price": 28000,
+  "is_active": true,
+  "weight_gram": 500,
+  "servings_per_pack": 5,
+  "is_lauk": true,
+  "recipe_type": null,
+  "brand": "cedea",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "seafood"
+  ]
+ },
+ {
+  "id": "948ec238-601d-5ead-ae51-f72a08585f38",
+  "sku": "GAGA OTAK OTAK TOPLES",
+  "category_id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "GAGA OTAK OTAK TOPLES",
+  "description": "Kategori Olahan seafood.",
+  "price": 18500,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "otak otak",
+   "otak-otak"
+  ]
+ },
+ {
+  "id": "d20c15d9-4cbc-5a99-b2a1-38d498303975",
+  "sku": "gizi plus  bakso mix",
+  "category_id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "Gizi Plus Bakso Mix",
+  "description": "Kategori Olahan seafood.",
+  "price": 27000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "bakso",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "bakso"
+  ]
+ },
+ {
+  "id": "79d14aee-19e3-568c-8168-647dbbfe04e9",
+  "sku": "GO BAKSO IKAN 500GR",
+  "category_id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "GO BAKSO IKAN 500GR",
+  "description": "Kategori Olahan seafood.",
+  "price": 12000,
+  "is_active": true,
+  "weight_gram": 500,
+  "servings_per_pack": 5,
+  "is_lauk": true,
+  "recipe_type": "bakso",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "bakso",
+   "bakso ikan"
+  ]
+ },
+ {
+  "id": "a5979328-2175-526e-a446-a790add0b015",
+  "sku": "ILM ODENG 500",
+  "category_id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "ILM ODENG 500",
+  "description": "Kategori Olahan seafood.",
+  "price": 22000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "odeng",
+   "seafood"
+  ]
+ },
+ {
+  "id": "90d38aee-f892-5611-be87-171deeab45a7",
+  "sku": "ILM TEMPURA BURGER",
+  "category_id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "ILM TEMPURA BURGER",
+  "description": "Kategori Olahan seafood.",
+  "price": 13500,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "burger"
+  ]
+ },
+ {
+  "id": "7955292c-3b3b-5b34-aaa3-b777e0f0a687",
+  "sku": "salam fish roll",
+  "category_id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "Salam Fish Roll",
+  "description": "Kategori Olahan seafood.",
+  "price": 23000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "fish_roll",
+  "brand": "salam",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "fish roll",
+   "seafood"
+  ]
+ },
+ {
+  "id": "558bec77-1641-5ae7-a678-3d934c38c9c7",
+  "sku": "SHIFUDO CHIKUWA 500GR",
+  "category_id": "3f7739ec-dfbd-5e7f-b3a9-8db1a28e0b3a",
+  "name": "SHIFUDO CHIKUWA 500GR",
+  "description": "Kategori Olahan seafood.",
+  "price": 29000,
+  "is_active": true,
+  "weight_gram": 500,
+  "servings_per_pack": 5,
+  "is_lauk": true,
+  "recipe_type": null,
+  "brand": "shifudo",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "seafood"
+  ]
+ },
+ {
+  "id": "b406ff93-d76a-52dc-a077-7fab3ce39787",
+  "sku": "chic chic naget 250gr",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Chic Chic Naget 250gr",
+  "description": "Kategori Olahan siap masak.",
+  "price": 10000,
+  "is_active": true,
+  "weight_gram": 250,
+  "servings_per_pack": 2,
+  "is_lauk": true,
+  "recipe_type": "nugget",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "nugget"
+  ]
+ },
+ {
+  "id": "9d661fa7-f5b9-5c0a-984e-dda6049637cf",
+  "sku": "FR bakso naget",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "FR bakso Naget",
+  "description": "Kategori Olahan siap masak.",
+  "price": 6000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "bakso",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "nugget",
+   "bakso"
+  ]
+ },
+ {
+  "id": "3988642c-34f4-5a53-87bc-e64b2c62d91b",
+  "sku": "gizi bakso jamur",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Gizi Bakso Jamhr",
+  "description": "Kategori Olahan siap masak.",
+  "price": 27000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "bakso",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "bakso"
+  ]
+ },
+ {
+  "id": "230c23d8-ecef-5c45-92da-362bbae51f3e",
+  "sku": "GOLDSTAR KATSU",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "GOLDSTAR KATSU",
+  "description": "Kategori Olahan siap masak.",
+  "price": 38800,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": "goldstar",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "katsu"
+  ]
+ },
+ {
+  "id": "7373839d-9a8e-55b9-a64d-c782142066e4",
+  "sku": "indomina sosis bambu",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Indomina Sosis Bambu",
+  "description": "Kategori Olahan siap masak.",
+  "price": 21000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "sosis",
+  "brand": "indomina",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "sosis"
+  ]
+ },
+ {
+  "id": "e62713a9-1c13-586b-b2ca-e573ac6aede8",
+  "sku": "jj bakso hijau",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Jj Bakso Hijau",
+  "description": "Kategori Olahan siap masak.",
+  "price": 19500,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "bakso",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "bakso"
+  ]
+ },
+ {
+  "id": "465bfc1e-eb5c-56b6-adff-7df370b4dbe3",
+  "sku": "KAMIL BAKSO SAPI 500GR",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "KAMIL BAKSO SAPI 500GR",
+  "description": "Kategori Olahan siap masak.",
+  "price": 31000,
+  "is_active": true,
+  "weight_gram": 500,
+  "servings_per_pack": 5,
+  "is_lauk": true,
+  "recipe_type": "bakso",
+  "brand": "kamil",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "bakso",
+   "bakso sapi"
+  ]
+ },
+ {
+  "id": "19436e1c-f5cb-5434-a905-46ac4f2fb51b",
+  "sku": "KANZLER NAGET ORI 500gr",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Kanzler Naget Ori 500gr",
+  "description": "Kategori Olahan siap masak.",
+  "price": 37500,
+  "is_active": true,
+  "weight_gram": 500,
+  "servings_per_pack": 5,
+  "is_lauk": true,
+  "recipe_type": "nugget",
+  "brand": "kanzler",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "nugget"
+  ]
+ },
+ {
+  "id": "bf5b4354-7732-5cc6-bc29-41b3bbe05055",
+  "sku": "lezza sosis lumer",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Lezza Sosis Lumer",
+  "description": "Kategori Olahan siap masak.",
+  "price": 53000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "sosis",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "sosis"
+  ]
+ },
+ {
+  "id": "8f842b14-9da8-58eb-aea8-0ae0619cc519",
+  "sku": "mabel sosis 375",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Mabel Sosis 375",
+  "description": "Kategori Olahan siap masak.",
+  "price": 13000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "sosis",
+  "brand": "mabel",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "sosis"
+  ]
+ },
+ {
+  "id": "2681996c-0350-50ee-8a50-6d258b9ef28a",
+  "sku": "mak e bakso super  jumbo isi 25",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Mak e Bakso Super Jumbo Isi 25",
+  "description": "Kategori Olahan siap masak.",
+  "price": 67000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 2,
+  "is_lauk": true,
+  "recipe_type": "bakso",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "bakso"
+  ]
+ },
+ {
+  "id": "3a884762-f320-5d49-aea1-fdc54314d908",
+  "sku": "MAK E TAHU BAKSO",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "MAK E TAHU BAKSO",
+  "description": "Kategori Olahan siap masak.",
+  "price": 35000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": null,
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "bakso",
+   "tahu bakso"
+  ]
+ },
+ {
+  "id": "9d4d96d1-4eb4-55d8-a37f-c94f89de8262",
+  "sku": "NGEJOSS SOSIS 1 KG",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "NGEJOSS SOSIS 1KG",
+  "description": "Kategori Olahan siap masak.",
+  "price": 33000,
+  "is_active": true,
+  "weight_gram": 1000,
+  "servings_per_pack": 10,
+  "is_lauk": true,
+  "recipe_type": "sosis",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "sosis"
+  ]
+ },
+ {
+  "id": "66a9648f-db70-5dd2-b9be-d611dcdf2566",
+  "sku": "ngetop sosis bakar jumbo",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Ngetop Sosis Bakar Jumbo",
+  "description": "Kategori Olahan siap masak.",
+  "price": 24500,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "sosis",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "sosis"
+  ]
+ },
+ {
+  "id": "9626405e-263a-5835-8afe-d1110f4e896e",
+  "sku": "oye bakso prem 50",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Oye Bakso Prem 50",
+  "description": "Kategori Olahan siap masak.",
+  "price": 30000,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "bakso",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "bakso"
+  ]
+ },
+ {
+  "id": "8f7e3b2f-9f14-50e4-9c91-df0c3eba30db",
+  "sku": "SALAM KORNET 450gr",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "SALAM KORNET 450GR",
+  "description": "Kategori Olahan siap masak.",
+  "price": 16500,
+  "is_active": true,
+  "weight_gram": 450,
+  "servings_per_pack": 4,
+  "is_lauk": true,
+  "recipe_type": null,
+  "brand": "salam",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "kornet"
+  ]
+ },
+ {
+  "id": "1e0dc844-3f4d-5a68-a359-f040fe2782c9",
+  "sku": "SALAM NUGET 250gr",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "SALAM NUGET 250GR",
+  "description": "Kategori Olahan siap masak.",
+  "price": 11000,
+  "is_active": true,
+  "weight_gram": 250,
+  "servings_per_pack": 2,
+  "is_lauk": true,
+  "recipe_type": "nugget",
+  "brand": "salam",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "nugget"
+  ]
+ },
+ {
+  "id": "0397dd92-ea77-548d-8103-990487d6c332",
+  "sku": "so good sosis siap mkn",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Sogood Sosis Siap Mkn",
+  "description": "Kategori Olahan siap masak.",
+  "price": 8500,
+  "is_active": true,
+  "weight_gram": null,
+  "servings_per_pack": 1,
+  "is_lauk": false,
+  "recipe_type": "sosis",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "sosis"
+  ]
+ },
+ {
+  "id": "c7efa758-2c39-5843-abf1-ed048735d4f4",
+  "sku": "VENNO SOSIS SAPI 500GR",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "VENNO SOSIS SAPI 500GR",
+  "description": "Kategori Olahan siap masak.",
+  "price": 22000,
+  "is_active": true,
+  "weight_gram": 500,
+  "servings_per_pack": 5,
+  "is_lauk": true,
+  "recipe_type": "sosis",
+  "brand": "venno",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "sosis"
+  ]
+ },
+ {
+  "id": "884afaea-28ec-5936-9261-f6be2986020a",
+  "sku": "YIKKO BAKSO JUMBO 1kg",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "YIKKO BAKSO JUMBO 1KG",
+  "description": "Kategori Olahan siap masak.",
+  "price": 45500,
+  "is_active": true,
+  "weight_gram": 1000,
+  "servings_per_pack": 10,
+  "is_lauk": true,
+  "recipe_type": "bakso",
+  "brand": null,
+  "low_stock_threshold": 10,
+  "aliases": [
+   "bakso"
+  ]
+ },
+ {
+  "id": "3257ba8b-60e2-57a6-a2cd-2393a1d60bcf",
+  "sku": "zaitun karage 500gr",
+  "category_id": "2dbfcefe-2513-538b-9b15-8fc4cd443dd0",
+  "name": "Zaitun Karage 500gr",
+  "description": "Kategori Olahan siap masak.",
+  "price": 42200,
+  "is_active": true,
+  "weight_gram": 500,
+  "servings_per_pack": 5,
+  "is_lauk": true,
+  "recipe_type": "karaage",
+  "brand": "zaitun",
+  "low_stock_threshold": 10,
+  "aliases": [
+   "karaage",
+   "karage"
+  ]
+ }
+]

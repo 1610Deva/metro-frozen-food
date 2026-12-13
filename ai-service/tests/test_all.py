@@ -14,7 +14,8 @@ client = TestClient(app)
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
     for k, v in dict(routing_provider="haversine", gemini_api_key="", internal_api_key="",
-                     backend_snapshot_url="", owner_whatsapp="081200000000").items():
+                     backend_snapshot_url="", owner_whatsapp="081200000000",
+                     catalog_dir=settings.data_dir, intent_mode="hybrid").items():
         monkeypatch.setattr(settings, k, v)
 
 
