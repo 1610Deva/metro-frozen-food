@@ -160,7 +160,7 @@
 }
 
 .checkout-method input,
-.checkout-price-change input {
+.checkout-quote-review input {
   width: 18px;
   height: 18px;
   margin: 0;
@@ -223,15 +223,34 @@
   margin-top: 8px;
 }
 
-.checkout-price-change label {
+.checkout-quote-review {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
 }
 
-.checkout-price-change input {
+.checkout-quote-review input {
   flex: none;
+}
+
+.checkout-quote-conditions {
+  margin: 10px 0;
+  padding-inline-start: 18px;
+  color: #e5edf5;
+  font-size: 12px;
+  list-style: disc;
+}
+
+.checkout-tariff-comparison {
+  padding: 9px 12px;
+  border: 1px solid #66809b;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.checkout-tariff-comparison p {
+  margin-block: 4px 0;
 }
 
 .checkout-field {

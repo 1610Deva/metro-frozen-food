@@ -1,7 +1,6 @@
 import { FulfillmentMethod, Prisma } from "@prisma/client";
 import prisma from "../../lib/prisma.js";
-
-const MAX_ORDER_AMOUNT = new Prisma.Decimal("9999999999.99"); // Order and OrderItem DECIMAL(12,2)
+import { MAX_ORDER_AMOUNT } from "../../lib/order-money.js";
 
 /** Read one snapshot for checkout validation. Order creation still needs transactional revalidation. */
 export async function validateCheckout(input, db = prisma) {
