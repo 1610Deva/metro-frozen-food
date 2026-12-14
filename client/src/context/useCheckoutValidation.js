@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { validateCheckout } from "../services/checkout.service";
+import { quoteCheckout } from "../services/checkout.service";
+import { isCurrentCheckoutRequest } from "../utils/checkout-quote-state";
 import { useAuth } from "./useAuth";
 
 export function useCheckoutValidation(draftKey) {
@@ -11,12 +12,12 @@ export function useCheckoutValidation(draftKey) {
   if (validation !== result) setResult(validation);
 
   useLayoutEffect(() => () => {
-    request.current?.abort();
+    request.current?.controller.abort();
     request.current = null;
   }, [draftKey]);
 
   function cancelValidation() {
-    request.current?.abort();
+    request.current?.controller.abort();
     request.current = null;
   }
 
@@ -27,14 +28,16 @@ export function useCheckoutValidation(draftKey) {
       return;
     }
 
-    const controller = new AbortController();
-    request.current = controller;
-    const isCurrent = () => request.current === controller &&
-      !controller.signal.aborted && isCurrentSession(sessionKey);
-    setResult({ key: draftKey, status: "pending" });
+    const active = { controller: new AbortController(), sessionKey };
+    const previousReviewed = validation.acknowledged ? validation.snapshot : validation.previousReviewed;
+    request.current = active;
+    const isCurrent = () => isCurrentCheckoutRequest(request.current, active, isCurrentSession);
+    setResult({ key: draftKey, status: "pending", previousReviewed });
     try {
-      const snapshot = await validateCheckout(body, controller.signal);
-      if (isCurrent()) setResult({ key: draftKey, status: "success", snapshot, acknowledged: false });
+      const snapshot = await quoteCheckout(body, active.controller.signal);
+      if (isCurrent()) {
+        setResult({ key: draftKey, status: "success", snapshot, previousReviewed, acknowledged: false });
+      }
     } catch (error) {
       if (!isCurrent()) return;
       if (error.status === 401 || error.status === 403) {
@@ -44,14 +47,13 @@ export function useCheckoutValidation(draftKey) {
       setResult({
         key: draftKey,
         status: "error",
-        message: error.status === 503
-          ? "Layanan sedang tidak tersedia. Data yang Anda isi masih ada. Coba lagi beberapa saat."
-          : error.message || "Pesanan belum dapat diperiksa.",
+        message: quoteErrorMessage(error),
         fields: error.errors?.fields,
         issues: error.errors?.issues,
+        previousReviewed,
       });
     } finally {
-      if (request.current === controller) request.current = null;
+      if (request.current === active) request.current = null;
     }
   }
 
@@ -62,4 +64,12 @@ export function useCheckoutValidation(draftKey) {
   }
 
   return { validation, checkOrder, cancelValidation, acknowledge };
+}
+
+function quoteErrorMessage(error) {
+  if (error.status !== 503) return error.message || "Pesanan belum dapat diperiksa.";
+  if (error.errors?.shippingPolicy) {
+    return "Tarif pengiriman belum tersedia. Pilih Ambil di Toko atau periksa lagi setelah tarif tersedia.";
+  }
+  return "Layanan sedang tidak tersedia. Data yang Anda isi masih ada. Coba lagi beberapa saat.";
 }

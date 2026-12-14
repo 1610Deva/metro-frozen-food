@@ -9,10 +9,27 @@ import { useCart } from "../context/useCart";
 import { useCheckoutValidation } from "../context/useCheckoutValidation";
 import { branchLabel } from "../utils/branch-display";
 import { checkoutBlockReason, checkoutRequest, METHODS, validCoordinates } from "../utils/checkout";
+import { checkoutQuoteKey, reviewedQuoteChanged } from "../utils/checkout-quote-state";
 import { formatRupiah, priceMinorUnits } from "../utils/currency";
 import "./CheckoutPage.css";
 
 const money = (value) => value == null ? "Belum tersedia" : formatRupiah(Number(value));
+
+function TariffComparison({ comparison }) {
+  const difference = Number(comparison.directMinusBatch);
+  let differenceLabel = "Kedua tarif sama.";
+  if (difference !== 0) {
+    const direction = difference > 0 ? "lebih rendah" : "lebih tinggi";
+    differenceLabel = `Tarif gabungan ${direction} ${money(Math.abs(difference))}.`;
+  }
+  return (
+    <div className="checkout-tariff-comparison">
+      <strong>Perbandingan tarif pelanggan</strong>
+      <p>Langsung {money(comparison.directShippingFee)} · Gabungan {money(comparison.batchShippingFee)}</p>
+      <p>{differenceLabel}</p>
+    </div>
+  );
+}
 
 function CheckoutSteps() {
   return (
@@ -50,6 +67,8 @@ function CheckoutSummary({ cart, snapshot, method }) {
   }));
   const subtotal = snapshot?.subtotal ?? cart.estimatedSubtotal;
   const pickup = method?.id === "SELF_PICKUP";
+  const shippingFee = snapshot?.shippingFee ?? (pickup ? 0 : null);
+  const total = snapshot?.total ?? (pickup ? subtotal : null);
   const branch = snapshot?.branch ?? cart.cartBranch;
 
   return (
@@ -67,11 +86,19 @@ function CheckoutSummary({ cart, snapshot, method }) {
         <div><dt>Cabang</dt><dd>{branchLabel(branch)}</dd></div>
         <div><dt>Metode</dt><dd>{method?.label ?? "Belum dipilih"}</dd></div>
         <div><dt>{snapshot ? "Subtotal terverifikasi" : "Estimasi subtotal"}</dt><dd>{money(subtotal)}</dd></div>
-        <div><dt>Ongkos kirim</dt><dd>{pickup ? money(0) : "Belum dihitung"}</dd></div>
+        <div><dt>Ongkos kirim</dt><dd>{shippingFee !== null ? money(shippingFee) : "Belum dihitung"}</dd></div>
         <div className="checkout-total"><dt>Total sementara</dt>
-          <dd>{pickup ? money(snapshot?.total ?? subtotal) : "Belum tersedia"}</dd>
+          <dd>{money(total)}</dd>
         </div>
       </dl>
+      {snapshot && (
+        <>
+          <ul className="checkout-quote-conditions">
+            {snapshot.quote.conditions.map((condition) => <li key={condition}>{condition}</li>)}
+          </ul>
+          {snapshot.quote.comparison && <TariffComparison comparison={snapshot.quote.comparison} />}
+        </>
+      )}
       <p>Stok di semua cabang merupakan data simulasi, termasuk cabang yang mewakili toko aktual.</p>
       <button type="button" className="button button-primary button-wide" disabled aria-describedby="checkout-payment-note">
         Lanjut ke Pembayaran <Icon name="arrow" size={17} />
@@ -120,22 +147,39 @@ function CheckoutFeedback({ validation, cartItems, priceChanges, acknowledge }) 
   }
   if (validation.status !== "success") return null;
 
+  const { snapshot } = validation;
+  const revised = reviewedQuoteChanged(validation.previousReviewed, snapshot);
   return (
     <div className="checkout-feedback">
-      <p role="status">Data pesanan telah diperiksa. Pemeriksaan ini belum membuat pesanan atau menahan stok.</p>
+      <p role="status">
+        Kuotasi pesanan sudah dihitung.
+        {snapshot.quote.policySource === "DEMO" && " Ongkir memakai tarif demo."}
+        {snapshot.quote.provisional && " Tarif gabungan bersifat sementara."}
+      </p>
+      {revised && (
+        <div>
+          <p>
+            Kuotasi berubah sejak terakhir ditinjau. Total sebelumnya {money(validation.previousReviewed.total)}
+            {" "}dan total terbaru {money(snapshot.total)}.
+          </p>
+          {validation.previousReviewed.shippingFee !== snapshot.shippingFee && (
+            <p>Ongkir sebelumnya {money(validation.previousReviewed.shippingFee)} dan ongkir terbaru {money(snapshot.shippingFee)}.</p>
+          )}
+        </div>
+      )}
       {priceChanges.length > 0 && (
         <div className="checkout-price-change">
           <strong role="status">Periksa harga terbaru sebelum melanjutkan.</strong>
           <ul>{priceChanges.map(({ productId, name, previous, latest }) => (
             <li key={productId}>{name}: {money(previous)} → {money(latest)} per unit</li>
           ))}</ul>
-          <label>
-            <input type="checkbox" checked={validation.acknowledged}
-              onChange={(event) => acknowledge(event.target.checked)} />
-            Saya telah meninjau harga terbaru.
-          </label>
         </div>
       )}
+      <label className="checkout-quote-review">
+        <input type="checkbox" checked={validation.acknowledged}
+          onChange={(event) => acknowledge(event.target.checked)} />
+        Saya telah meninjau harga, ongkir, dan total sementara pada kuotasi ini.
+      </label>
     </div>
   );
 }
@@ -155,10 +199,7 @@ export default function CheckoutPage() {
   const [revision, setRevision] = useState(0);
 
   const blocked = checkoutBlockReason(cart);
-  const draftKey = JSON.stringify([
-    sessionKey, revision, cart.branchId, blocked,
-    cart.cartItems.map(({ productId, quantity, unitPrice }) => [productId, quantity, unitPrice]),
-  ]);
+  const draftKey = checkoutQuoteKey(sessionKey, revision, cart, blocked);
   const { validation, checkOrder, cancelValidation, acknowledge } = useCheckoutValidation(draftKey);
   const snapshot = validation.status === "success" ? validation.snapshot : null;
   const fields = validation.fields ?? {};
@@ -221,7 +262,10 @@ export default function CheckoutPage() {
                         onChange={(event) => change("fulfillmentMethod", event.target.value)} />
                       <span className="checkout-method-icon"><Icon name={option.icon} size={23} /></span>
                       <span className="checkout-method-copy"><strong>{option.label}</strong><span>{option.description}</span></span>
-                      <span className="checkout-method-fee">{option.id === "SELF_PICKUP" ? "Rp0" : "Belum dihitung"}</span>
+                      <span className="checkout-method-fee">
+                        {option.id === "SELF_PICKUP" ? "Rp0"
+                          : option.id === snapshot?.fulfillmentMethod ? money(snapshot.shippingFee) : "Belum dihitung"}
+                      </span>
                     </label>
                   ))}
                   {fields.fulfillmentMethod && <p id="checkout-method-error" className="checkout-field-error">{fields.fulfillmentMethod}</p>}
@@ -282,11 +326,11 @@ export default function CheckoutPage() {
                 <p className="checkout-help">Informasi penerima tidak tersimpan setelah halaman dimuat ulang.</p>
                 <div className="checkout-actions">
                   <button type="submit" className="button button-primary" disabled={validation.status === "pending"}>
-                    {validation.status === "pending" ? "Memeriksa pesanan…" : "Periksa Pesanan"}
+                    {validation.status === "pending" ? "Menghitung kuotasi…" : "Periksa Pesanan"}
                   </button>
                   <Link to="/cart">Kembali ke Keranjang</Link>
                 </div>
-                {validation.status === "pending" && <p role="status" className="checkout-help">Memeriksa stok dan harga terbaru…</p>}
+                {validation.status === "pending" && <p role="status" className="checkout-help">Memeriksa stok, harga, dan ongkir terbaru…</p>}
                 <CheckoutFeedback validation={validation} cartItems={cart.cartItems}
                   priceChanges={priceChanges} acknowledge={acknowledge} />
               </form>
