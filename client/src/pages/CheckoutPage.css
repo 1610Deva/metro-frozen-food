@@ -1,0 +1,390 @@
+.checkout-page {
+  background: #f6f7f9;
+  color: var(--navy);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.checkout-inner {
+  padding-block: 22px clamp(48px, 7vw, 88px);
+}
+
+.checkout-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: #52657b;
+  font-size: 13px;
+}
+
+.checkout-breadcrumb a,
+.checkout-actions a,
+.checkout-feedback a {
+  color: var(--navy);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.checkout-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+  align-items: center;
+  gap: 18px 30px;
+  margin-bottom: 22px;
+  padding: clamp(16px, 3vw, 32px);
+  border-radius: 22px;
+  background: linear-gradient(132deg, #edf3f9, #f8f0d7);
+}
+
+.checkout-hero h1 {
+  margin-block: 4px;
+  font-size: clamp(30px, 5vw, 52px);
+  font-weight: 800;
+  letter-spacing: -.05em;
+  line-height: 1.1;
+}
+
+.checkout-hero h1 + p,
+.checkout-help {
+  color: #52657b;
+  font-size: 13px;
+}
+
+.checkout-steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkout-steps li,
+.checkout-steps a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.checkout-steps li > span,
+.checkout-steps a > span {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: #dfe9f3;
+}
+
+.checkout-steps a > span {
+  background: var(--navy);
+  color: #fff;
+}
+
+.checkout-steps li[aria-current] > span {
+  background: var(--yellow);
+}
+
+.checkout-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 64fr) minmax(0, 36fr);
+  align-items: start;
+  gap: 22px;
+}
+
+.checkout-card,
+.checkout-summary {
+  min-width: 0;
+  border-radius: 20px;
+  padding: clamp(16px, 2.5vw, 26px);
+  box-shadow: var(--shadow);
+}
+
+.checkout-card {
+  background: #fff;
+}
+
+.checkout-form,
+.checkout-fields,
+.checkout-methods {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.checkout-form {
+  gap: 20px;
+}
+
+.checkout-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checkout-form legend,
+.checkout-summary h2,
+.checkout-blocked h2 {
+  font-size: clamp(19px, 2.5vw, 24px);
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+.checkout-form legend {
+  margin-bottom: 9px;
+}
+
+.checkout-method {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 74px;
+  padding: 10px 12px;
+  border: 2px solid #e0e7ef;
+  border-radius: 13px;
+  background: #f3f6fa;
+  cursor: pointer;
+}
+
+.checkout-method:has(input:checked) {
+  border-color: var(--yellow);
+  background: #fff8e2;
+}
+
+.checkout-method input,
+.checkout-price-change input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--navy);
+}
+
+.checkout-method-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 10px;
+  background: #e3eaf4;
+}
+
+.checkout-method:has(input:checked) .checkout-method-icon {
+  background: var(--yellow-light);
+}
+
+.checkout-method-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.checkout-method-copy span,
+.checkout-method-fee {
+  font-size: 12px;
+}
+
+.checkout-method-copy span {
+  color: #52657b;
+}
+
+.checkout-method-fee {
+  max-width: 100px;
+  font-weight: 800;
+  text-align: right;
+}
+
+.checkout-notice,
+.checkout-feedback {
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: #eaf1f7;
+  font-size: 13px;
+}
+
+.checkout-feedback-error {
+  background: #fdf0ee;
+  color: #8b3131;
+}
+
+.checkout-feedback ul {
+  margin: 6px 0;
+  padding-inline-start: 18px;
+  list-style: disc;
+}
+
+.checkout-price-change {
+  margin-top: 8px;
+}
+
+.checkout-price-change label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.checkout-price-change input {
+  flex: none;
+}
+
+.checkout-field {
+  display: grid;
+  gap: 4px;
+}
+
+.checkout-field label {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.checkout-field :is(input, textarea) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #aab9ca;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 16px;
+}
+
+.checkout-field [aria-invalid="true"] {
+  border-color: #9a3130;
+}
+
+.checkout-field-error {
+  color: #8b3131;
+  font-size: 13px;
+}
+
+.checkout-location,
+.checkout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.checkout-actions .button {
+  min-width: min(100%, 185px);
+}
+
+.checkout-summary {
+  background: linear-gradient(145deg, var(--navy-deep), #244566);
+  color: #fff;
+}
+
+.checkout-summary-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkout-summary-heading > span {
+  padding: 4px 10px;
+  border-radius: 30px;
+  background: #385572;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.checkout-summary-items {
+  margin: 14px 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid #66809b;
+  list-style: none;
+}
+
+.checkout-summary-items li,
+.checkout-summary dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+  gap: 12px;
+  margin-block: 7px;
+  font-size: 13px;
+}
+
+.checkout-summary dd,
+.checkout-summary-items strong {
+  margin: 0;
+  text-align: right;
+}
+
+.checkout-summary .checkout-total {
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #66809b;
+  font-weight: 800;
+}
+
+.checkout-total dd {
+  color: var(--yellow);
+  font-size: clamp(15px, 2vw, 20px);
+}
+
+.checkout-summary p {
+  margin-block: 10px;
+  color: #e5edf5;
+  font-size: 12px;
+}
+
+.checkout-summary .button {
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.checkout-back {
+  border: 1px solid #8aa1b9;
+}
+
+.checkout-page button:disabled {
+  cursor: not-allowed;
+  opacity: .68;
+}
+
+.checkout-page :is(a, button, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.checkout-blocked p {
+  margin-block: 8px 14px;
+}
+
+@media (max-width: 880px) {
+  .checkout-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .checkout-inner {
+    width: calc(100% - 28px);
+  }
+  .checkout-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .checkout-steps li,
+  .checkout-steps a {
+    flex-direction: column;
+  }
+  .checkout-method {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 6px 8px;
+  }
+  .checkout-method-fee {
+    grid-column: 3;
+    max-width: none;
+    text-align: left;
+  }
+}

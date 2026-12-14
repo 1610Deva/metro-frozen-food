@@ -6,6 +6,8 @@ import { authenticate, authorize } from "./middleware/auth.js";
 import categoryRoutes from "./modules/categories/category.routes.js";
 import productRoutes from "./modules/products/product.routes.js";
 import branchRoutes from "./modules/branches/branch.routes.js";
+import checkoutRoutes from "./modules/checkout/checkout.routes.js";
+import { errorHandler } from "./middleware/error.js";
 
 const app = express();
 
@@ -40,19 +42,14 @@ app.use("/api/products", productRoutes);
 // Branches
 app.use("/api/branches", branchRoutes);
 
+app.use("/api/checkout", checkoutRoutes);
+
 // Contoh rute yang dibatasi role (dipakai tim untuk dashboard admin nanti):
 // app.use('/api/admin', authenticate, authorize('ADMIN'), adminRoutes)
 app.get("/api/admin/ping", authenticate, authorize("ADMIN"), (req, res) => {
   res.json({ success: true, message: "Halo admin!" });
 });
 
-// Error handler terakhir
-app.use((err, req, res, next) => {
-  // eslint-disable-line no-unused-vars
-  console.error(err);
-  res
-    .status(500)
-    .json({ success: false, message: "Terjadi kesalahan pada server." });
-});
+app.use(errorHandler);
 
 export default app;
