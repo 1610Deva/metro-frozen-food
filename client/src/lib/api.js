@@ -50,7 +50,7 @@ export class ApiError extends Error {
 
 export async function api(
   path,
-  { method = "GET", body, params, signal, timeout } = {},
+  { method = "GET", body, params, signal, timeout, headers } = {},
 ) {
   try {
     const response = await apiClient.request({
@@ -59,6 +59,7 @@ export async function api(
       data: body,
       params,
       signal,
+      headers,
       ...(timeout !== undefined ? { timeout } : {}),
     });
 

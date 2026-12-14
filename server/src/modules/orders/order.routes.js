@@ -1,0 +1,57 @@
+import { Router } from "express";
+import { authenticate, authorize } from "../../middleware/auth.js";
+import { createOrder, findOwnedOrder, OrderError } from "./order.service.js";
+import { checkoutKeySchema, parseOrderInput } from "./order.validation.js";
+
+const router = Router();
+
+export function orderWriteOrigin(req, res, next) {
+  const origin = req.get("Origin");
+  const allowed = process.env.CLIENT_URL || "http://localhost:5173";
+  if (origin !== undefined && origin !== allowed) {
+    return res.status(403).json({ success: false, message: "Asal permintaan tidak diizinkan." });
+  }
+  if (!req.is("application/json")) {
+    return res.status(415).json({ success: false, message: "Gunakan Content-Type application/json." });
+  }
+  next();
+}
+
+router.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+}, authenticate, authorize("CUSTOMER"), (req, res, next) => {
+  // Optional browser precondition only. Authorization always comes from the cookie session.
+  const expected = req.get("X-Checkout-Account");
+  if (expected !== undefined && expected !== req.user.id) {
+    return res.status(403).json({
+      success: false, message: "Akun aktif berubah. Masuk kembali untuk memeriksa pesanan.",
+      errors: { code: "CHECKOUT_ACCOUNT_CHANGED" },
+    });
+  }
+  next();
+});
+
+router.post("/", orderWriteOrigin, async (req, res) => {
+  const request = parseOrderInput(req.body);
+  if (request.fields) {
+    return res.status(400).json({ success: false, message: "Periksa data pesanan.", errors: { fields: request.fields } });
+  }
+  try {
+    const data = await createOrder(req.user.id, request);
+    return res.status(data.replayed ? 200 : 201).json({ success: true, data });
+  } catch (error) {
+    if (!(error instanceof OrderError)) throw error;
+    return res.status(error.status).json({ success: false, message: error.message, errors: error.details });
+  }
+});
+
+router.get("/by-checkout-key/:checkoutKey", async (req, res) => {
+  const key = checkoutKeySchema.safeParse(req.params.checkoutKey);
+  if (!key.success) return res.status(400).json({ success: false, message: "Kunci checkout tidak valid." });
+  const order = await findOwnedOrder(req.user.id, key.data);
+  if (!order) return res.status(404).json({ success: false, message: "Pesanan dengan kunci ini belum ditemukan." });
+  return res.json({ success: true, data: { order } });
+});
+
+export default router;

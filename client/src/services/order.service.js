@@ -1,0 +1,24 @@
+import { api } from "../lib/api";
+
+function readOrder(response) {
+  const order = response?.data?.order;
+  if (!order?.id || !order.orderCode || !order.branch?.id ||
+    !Array.isArray(order.items) || typeof order.totalAmount !== "string") {
+    throw new Error("Server belum mengonfirmasi hasil pesanan.");
+  }
+  return order;
+}
+
+export async function postOrder(body, account, signal) {
+  const response = await api("/orders", {
+    method: "POST", body, signal, headers: { "X-Checkout-Account": account },
+  });
+  return readOrder(response);
+}
+
+export async function recoverOrder(checkoutKey, account, signal) {
+  const response = await api("/orders/by-checkout-key/" + encodeURIComponent(checkoutKey), {
+    signal, headers: { "X-Checkout-Account": account },
+  });
+  return readOrder(response);
+}

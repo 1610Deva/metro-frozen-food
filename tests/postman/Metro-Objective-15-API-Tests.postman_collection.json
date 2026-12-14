@@ -1,0 +1,707 @@
+{
+  "info": {
+    "name": "Metro Objective 15 · Orders (dedicated test database only)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "PERINGATAN: POST /api/orders benar-benar menulis pesanan dan mengurangi stok. Jalankan hanya pada database PostgreSQL sekali pakai milik QA, bukan Supabase bersama. Siapkan dua CUSTOMER dan satu ADMIN sintetis, cabang aktif dan produk fixture aktif berharga positif dengan stok. Isi variabel, aktifkan cookie jar untuk satu hostname, dan set allowOrderWrites=YES hanya sesudah memverifikasi database. Sesudah QA, logout dan hapus database disposable melalui prosedur QA. Tidak ada endpoint cleanup. Jangan ekspor kredensial atau cookie."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "allowOrderWrites",
+      "value": "NO"
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "customerEmail",
+      "value": ""
+    },
+    {
+      "key": "customerPassword",
+      "value": ""
+    },
+    {
+      "key": "otherCustomerEmail",
+      "value": ""
+    },
+    {
+      "key": "otherCustomerPassword",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "checkoutKey",
+      "value": ""
+    },
+    {
+      "key": "acceptedQuote",
+      "value": ""
+    },
+    {
+      "key": "createdOrderId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Logout awal (bersihkan sesi cookie)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Guest tidak dapat membuat pesanan",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Opsional · temukan cabang aktif",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/branches"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Opsional · temukan produk fixture di cabang",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/branches/{{branchId}}/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Login CUSTOMER A",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const email = pm.variables.get(\"customerEmail\");",
+              "const password = pm.variables.get(\"customerPassword\");",
+              "if (!email || !password) { pm.execution.skipRequest(); }",
+              "pm.variables.set(\"loginBody\", JSON.stringify({ email, password, role: \"CUSTOMER\" }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Role CUSTOMER\", () => pm.expect(pm.response.json().data.role).to.eql(\"CUSTOMER\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Ambil kuotasi pickup fixture",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/checkout/quote",
+        "body": {
+          "mode": "raw",
+          "raw": "{{pickupBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const branchId = pm.variables.get(\"branchId\");",
+              "const productId = pm.variables.get(\"productId\");",
+              "if (!branchId || !productId) { pm.execution.skipRequest(); }",
+              "const pickup = { branchId, items: [{ productId, quantity: 1 }], fulfillmentMethod: \"SELF_PICKUP\", recipientName: \"Penerima Uji Sintetis\", recipientPhone: \"081234567890\" };",
+              "pm.variables.set(\"pickupBody\", JSON.stringify(pickup));",
+              "pm.collectionVariables.unset(\"acceptedQuote\");",
+              "pm.collectionVariables.unset(\"checkoutKey\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const quote = pm.response.json().data;",
+              "  const accepted = { items: quote.items.map(({ productId, quantity, unitPrice, lineSubtotal }) => ({ productId, quantity, unitPrice, lineSubtotal })), subtotal: quote.subtotal, shippingFee: quote.shippingFee, total: quote.total, currency: quote.quote.currency, policyId: quote.quote.policyId, policyVersion: quote.quote.policyVersion };",
+              "  pm.collectionVariables.set(\"acceptedQuote\", JSON.stringify(accepted));",
+              "  pm.collectionVariables.set(\"checkoutKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Tolak total yang diubah (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{{orderBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get(\"allowOrderWrites\") !== \"YES\") { pm.execution.skipRequest(); }",
+              "const branchId = pm.variables.get(\"branchId\");",
+              "const productId = pm.variables.get(\"productId\");",
+              "if (!branchId || !productId) { pm.execution.skipRequest(); }",
+              "const pickup = { branchId, items: [{ productId, quantity: 1 }], fulfillmentMethod: \"SELF_PICKUP\", recipientName: \"Penerima Uji Sintetis\", recipientPhone: \"081234567890\" };",
+              "const accepted = pm.collectionVariables.get(\"acceptedQuote\");",
+              "const key = pm.collectionVariables.get(\"checkoutKey\");",
+              "if (!accepted || !key) { pm.execution.skipRequest(); }",
+              "const payload = { ...pickup, checkoutKey: key, acceptedQuote: JSON.parse(accepted) };",
+              "payload.acceptedQuote.total = \"0.00\";",
+              "pm.variables.set(\"orderBody\", JSON.stringify(payload));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"QUOTE_CHANGED\", () => pm.expect(pm.response.json().errors.code).to.eql(\"QUOTE_CHANGED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 BUAT PESANAN UJI · mengurangi stok",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{{orderBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get(\"allowOrderWrites\") !== \"YES\") { pm.execution.skipRequest(); }",
+              "const branchId = pm.variables.get(\"branchId\");",
+              "const productId = pm.variables.get(\"productId\");",
+              "if (!branchId || !productId) { pm.execution.skipRequest(); }",
+              "const pickup = { branchId, items: [{ productId, quantity: 1 }], fulfillmentMethod: \"SELF_PICKUP\", recipientName: \"Penerima Uji Sintetis\", recipientPhone: \"081234567890\" };",
+              "const accepted = pm.collectionVariables.get(\"acceptedQuote\");",
+              "const key = pm.collectionVariables.get(\"checkoutKey\");",
+              "if (!accepted || !key) { pm.execution.skipRequest(); }",
+              "const payload = { ...pickup, checkoutKey: key, acceptedQuote: JSON.parse(accepted) };",
+              "pm.variables.set(\"orderBody\", JSON.stringify(payload));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const { order, replayed } = pm.response.json().data;",
+              "  pm.collectionVariables.set(\"createdOrderId\", order.id);",
+              "  pm.test(\"PENDING dan bukan replay\", () => { pm.expect(order.status).to.eql(\"PENDING\"); pm.expect(replayed).to.eql(false); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Replay kunci dan input yang sama",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{{orderBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get(\"allowOrderWrites\") !== \"YES\") { pm.execution.skipRequest(); }",
+              "const branchId = pm.variables.get(\"branchId\");",
+              "const productId = pm.variables.get(\"productId\");",
+              "if (!branchId || !productId) { pm.execution.skipRequest(); }",
+              "const pickup = { branchId, items: [{ productId, quantity: 1 }], fulfillmentMethod: \"SELF_PICKUP\", recipientName: \"Penerima Uji Sintetis\", recipientPhone: \"081234567890\" };",
+              "const accepted = pm.collectionVariables.get(\"acceptedQuote\");",
+              "const key = pm.collectionVariables.get(\"checkoutKey\");",
+              "if (!accepted || !key) { pm.execution.skipRequest(); }",
+              "const payload = { ...pickup, checkoutKey: key, acceptedQuote: JSON.parse(accepted) };",
+              "pm.variables.set(\"orderBody\", JSON.stringify(payload));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Order yang sama dan replay\", () => { const { order, replayed } = pm.response.json().data; pm.expect(replayed).to.eql(true); pm.expect(order.id).to.eql(pm.collectionVariables.get(\"createdOrderId\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Tolak perubahan niat pada kunci yang sama",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{{orderBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get(\"allowOrderWrites\") !== \"YES\") { pm.execution.skipRequest(); }",
+              "const branchId = pm.variables.get(\"branchId\");",
+              "const productId = pm.variables.get(\"productId\");",
+              "if (!branchId || !productId) { pm.execution.skipRequest(); }",
+              "const pickup = { branchId, items: [{ productId, quantity: 1 }], fulfillmentMethod: \"SELF_PICKUP\", recipientName: \"Penerima Uji Sintetis\", recipientPhone: \"081234567890\" };",
+              "const accepted = pm.collectionVariables.get(\"acceptedQuote\");",
+              "const key = pm.collectionVariables.get(\"checkoutKey\");",
+              "if (!accepted || !key) { pm.execution.skipRequest(); }",
+              "const payload = { ...pickup, checkoutKey: key, acceptedQuote: JSON.parse(accepted) };",
+              "payload.recipientName = \"Penerima Uji Berbeda\";",
+              "pm.variables.set(\"orderBody\", JSON.stringify(payload));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"IDEMPOTENCY_MISMATCH\", () => pm.expect(pm.response.json().errors.code).to.eql(\"IDEMPOTENCY_MISMATCH\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Pulihkan ringkasan pesanan milik CUSTOMER A",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/orders/by-checkout-key/{{checkoutKey}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ringkasan tidak membawa PII\", () => { const order = pm.response.json().data.order; pm.expect(order.id).to.eql(pm.collectionVariables.get(\"createdOrderId\")); pm.expect(order).not.to.have.property(\"recipientName\"); pm.expect(order).not.to.have.property(\"deliveryAddress\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Logout CUSTOMER A",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Login CUSTOMER B",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const email = pm.variables.get(\"otherCustomerEmail\");",
+              "const password = pm.variables.get(\"otherCustomerPassword\");",
+              "if (!email || !password) { pm.execution.skipRequest(); }",
+              "pm.variables.set(\"loginBody\", JSON.stringify({ email, password, role: \"CUSTOMER\" }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Role CUSTOMER\", () => pm.expect(pm.response.json().data.role).to.eql(\"CUSTOMER\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 CUSTOMER B tidak dapat membaca kunci A",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/orders/by-checkout-key/{{checkoutKey}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Logout CUSTOMER B",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Login ADMIN fixture",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const email = pm.variables.get(\"adminEmail\");",
+              "const password = pm.variables.get(\"adminPassword\");",
+              "if (!email || !password) { pm.execution.skipRequest(); }",
+              "pm.variables.set(\"loginBody\", JSON.stringify({ email, password, role: \"ADMIN\" }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Role ADMIN\", () => pm.expect(pm.response.json().data.role).to.eql(\"ADMIN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 ADMIN tidak dapat membuat pesanan",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 ADMIN tidak dapat membaca kunci pelanggan",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/orders/by-checkout-key/{{checkoutKey}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Logout akhir",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
