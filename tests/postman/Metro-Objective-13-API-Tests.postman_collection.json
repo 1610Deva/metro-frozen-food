@@ -1,0 +1,747 @@
+{
+  "info": {
+    "name": "Metro Objective 13 — Checkout Validation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Non-production fixtures only. Set environment variables from verified fixtures. Authenticate with POST /api/auth/login using the existing cookie jar. Run groups separately with no cookie, an ADMIN cookie, or a CUSTOMER cookie as specified. No request saves an order or changes stock."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "activeBranchId",
+      "value": ""
+    },
+    {
+      "key": "inStockProductId",
+      "value": ""
+    },
+    {
+      "key": "inactiveBranchId",
+      "value": ""
+    },
+    {
+      "key": "inactiveProductId",
+      "value": ""
+    },
+    {
+      "key": "missingInventoryProductId",
+      "value": ""
+    },
+    {
+      "key": "zeroStockProductId",
+      "value": ""
+    },
+    {
+      "key": "expectedUnitPrice",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Guest — clear session cookie first",
+      "item": [
+        {
+          "name": "Checkout requires a session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ADMIN — sign in as admin first",
+      "item": [
+        {
+          "name": "Checkout rejects ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER — successful read-only snapshots",
+      "item": [
+        {
+          "name": "Pickup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Validated quote without an order ID\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.validationStatus).to.eql(\"VALIDATED\");",
+                  "  pm.expect(json.data.fulfillmentMethod).to.eql(\"SELF_PICKUP\");",
+                  "  pm.expect(json.data).not.to.have.property(\"orderId\");",
+                  "  pm.expect(json.data).not.to.have.property(\"recipientPhone\");",
+                  "  pm.expect(json.data.items[0].quantity).to.eql(1);",
+                  "  pm.expect(json.data.subtotal).to.eql(pm.environment.get(\"expectedUnitPrice\"));",
+                  "  pm.expect(json.data.items[0].unitPrice).to.eql(json.data.subtotal);",
+                  "  pm.expect(json.data.items[0].lineSubtotal).to.eql(json.data.subtotal);",
+                  "  pm.expect(json.data.shippingFee).to.eql(\"0.00\");",
+                  "  pm.expect(json.data.total).to.eql(json.data.subtotal);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Direct delivery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Validated quote without an order ID\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.validationStatus).to.eql(\"VALIDATED\");",
+                  "  pm.expect(json.data.fulfillmentMethod).to.eql(\"DIRECT_DELIVERY\");",
+                  "  pm.expect(json.data).not.to.have.property(\"orderId\");",
+                  "  pm.expect(json.data).not.to.have.property(\"recipientPhone\");",
+                  "  pm.expect(json.data.items[0].quantity).to.eql(1);",
+                  "  pm.expect(json.data.subtotal).to.eql(pm.environment.get(\"expectedUnitPrice\"));",
+                  "  pm.expect(json.data.items[0].unitPrice).to.eql(json.data.subtotal);",
+                  "  pm.expect(json.data.items[0].lineSubtotal).to.eql(json.data.subtotal);",
+                  "  pm.expect(json.data.shippingFee).to.eql(null);",
+                  "  pm.expect(json.data.total).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batch delivery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"BATCH_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Validated quote without an order ID\", () => {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.validationStatus).to.eql(\"VALIDATED\");",
+                  "  pm.expect(json.data.fulfillmentMethod).to.eql(\"BATCH_DELIVERY\");",
+                  "  pm.expect(json.data).not.to.have.property(\"orderId\");",
+                  "  pm.expect(json.data).not.to.have.property(\"recipientPhone\");",
+                  "  pm.expect(json.data.items[0].quantity).to.eql(1);",
+                  "  pm.expect(json.data.subtotal).to.eql(pm.environment.get(\"expectedUnitPrice\"));",
+                  "  pm.expect(json.data.items[0].unitPrice).to.eql(json.data.subtotal);",
+                  "  pm.expect(json.data.items[0].lineSubtotal).to.eql(json.data.subtotal);",
+                  "  pm.expect(json.data.shippingFee).to.eql(null);",
+                  "  pm.expect(json.data.total).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER — invalid inputs",
+      "item": [
+        {
+          "name": "Invalid branch UUID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"invalid\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nonpositive quantity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 0\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unsupported method",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"OTHER\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing recipient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing delivery address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing batch area",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"BATCH_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Partial coordinates",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"coordinates\": {\n    \"latitude\": -7\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pickup rejects delivery fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Tidak berlaku\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    },\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forged identity and totals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"userId\": \"ignored\",\n  \"role\": \"ADMIN\",\n  \"subtotal\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client price tampering",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1,\n      \"unitPrice\": 0\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER — inventory conflicts with non-production fixtures",
+      "item": [
+        {
+          "name": "Inactive branch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{inactiveBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Issue BRANCH_UNAVAILABLE\", () => pm.expect(json.errors.issues.map(issue => issue.code)).to.include(\"BRANCH_UNAVAILABLE\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inactive product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inactiveProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Issue PRODUCT_UNAVAILABLE\", () => pm.expect(json.errors.issues.map(issue => issue.code)).to.include(\"PRODUCT_UNAVAILABLE\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing inventory row",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{missingInventoryProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Issue INVENTORY_MISSING\", () => pm.expect(json.errors.issues.map(issue => issue.code)).to.include(\"INVENTORY_MISSING\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Configured zero stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{zeroStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Issue INSUFFICIENT_STOCK\", () => pm.expect(json.errors.issues.map(issue => issue.code)).to.include(\"INSUFFICIENT_STOCK\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Temporary outage — only with a coordinated non-production outage",
+      "item": [
+        {
+          "name": "P1001 safe response",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/validate",
+            "description": "Use a valid CUSTOMER cookie and a controlled database outage or stub that returns Prisma P1001. Restore the database before re-running successful snapshots.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Safe response\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.eql(\"Layanan sementara tidak tersedia. Silakan coba lagi.\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

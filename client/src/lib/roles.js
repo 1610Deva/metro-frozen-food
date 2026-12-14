@@ -9,7 +9,7 @@ export function cartOwnerFor(user) {
 export function postLoginDestination(role, from) {
   if (role !== "CUSTOMER") return homeFor(role);
   const pathname = from?.pathname;
-  if (["/", "/catalog", "/products", "/cart"].includes(pathname)) return pathname;
+  if (["/", "/catalog", "/products", "/cart", "/checkout"].includes(pathname)) return pathname;
   return typeof pathname === "string" &&
     /^\/products\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pathname)
     ? pathname
