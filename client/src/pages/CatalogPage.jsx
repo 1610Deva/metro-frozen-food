@@ -3,7 +3,6 @@ import { Link, useSearchParams } from "react-router";
 
 import Header from "../components/Header";
 import Footer from "../components/Footer";
-import CartDrawer from "../components/CartDrawer";
 import CatalogResults from "../components/CatalogResults";
 import CatalogCategoryFilter from "../components/CatalogCategoryFilter";
 import CatalogToolbar from "../components/CatalogToolbar";
@@ -232,7 +231,6 @@ export default function CatalogPage() {
       </main>
 
       <Footer showBranchDirectory />
-      <CartDrawer />
     </>
   );
 }

@@ -1380,3 +1380,19 @@
     height: 200px;
   }
 }
+.product-cart-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-cart-form input {
+  width: 76px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #d2dce6;
+  border-radius: 8px;
+  font-size: 16px;
+}
+

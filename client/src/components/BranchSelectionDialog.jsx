@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useBranch } from "../context/useBranch";
+import { useCart } from "../context/useCart";
 import { branchLabel, isDemoBranch } from "../utils/branch-display";
 import DataState from "./DataState";
 import Icon from "./Icon";
@@ -15,21 +16,24 @@ const coordinateFormat = new Intl.NumberFormat("id-ID", {
   useGrouping: false,
 });
 
-export default function BranchSelectionDialog({ initialBranchId, trigger, onDismiss }) {
+export default function BranchSelectionDialog({ initialBranchId, trigger, fallbackFocusRef, onDismiss }) {
   const {
     branches, branchStatus, branchError, selectedBranch, selectionNotice,
-    hasUnverifiedPreference, retryBranches, confirmBranch, customerLocation,
+    hasUnverifiedPreference, retryBranches, customerLocation,
     setCustomerLocation,
   } = useBranch();
+  const { switchBranch, pending, branchId: cartBranchId, cartCount } = useCart();
   const [branchDraft, setBranchDraft] = useState(initialBranchId);
   const [areaDraft, setAreaDraft] = useState(customerLocation.area);
   const [coordinatesDraft, setCoordinatesDraft] = useState(customerLocation.coordinates);
-  const [branchFeedback, setBranchFeedback] = useState("");
+  const [branchFeedback, setBranchFeedback] = useState(null);
+  const [isSaving, setSaving] = useState(false);
   const [geoStatus, setGeoStatus] = useState("idle");
   const [geoFeedback, setGeoFeedback] = useState("");
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const geoRequest = useRef(0);
+  const submitRequest = useRef(null);
   const backdropPointerDown = useRef(false);
   const id = useId();
 
@@ -44,24 +48,43 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, onDism
 
     return () => {
       geoRequest.current += 1;
+      submitRequest.current?.abort();
       dialog.close();
-      trigger?.focus();
+      if (trigger?.isConnected) trigger.focus();
+      else fallbackFocusRef?.current?.focus();
     };
-  }, [trigger]);
+  }, [trigger, fallbackFocusRef]);
 
   function dismiss() {
     geoRequest.current += 1;
+    submitRequest.current?.abort();
     onDismiss();
   }
 
-  function confirm(event) {
+  async function confirm(event) {
     event.preventDefault();
-    if (branchDraft && !confirmBranch(branchDraft)) {
-      setBranchFeedback("Cabang ini belum bisa dipilih. Pilih cabang aktif atau simpan area saja.");
-      setBranchDraft(undefined);
-      return;
+    if (submitRequest.current) return;
+    const location = { area: areaDraft.trim(), coordinates: coordinatesDraft };
+    if (branchDraft) {
+      if (geoStatus === "loading") {
+        geoRequest.current += 1;
+        setGeoStatus("idle");
+        setGeoFeedback("Permintaan lokasi dibatalkan saat menyimpan perubahan.");
+      }
+      const controller = new AbortController();
+      submitRequest.current = controller;
+      setSaving(true);
+      setBranchFeedback(null);
+      const result = await switchBranch(branchDraft, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      submitRequest.current = null;
+      setSaving(false);
+      if (!result.ok) {
+        setBranchFeedback(result);
+        return;
+      }
     }
-    setCustomerLocation({ area: areaDraft.trim(), coordinates: coordinatesDraft });
+    setCustomerLocation(location);
     dismiss();
   }
 
@@ -114,6 +137,7 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, onDism
       aria-labelledby={`${id}-title`}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         dismiss();
       }}
       onPointerDown={(event) => {
@@ -148,9 +172,10 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, onDism
                   id={`${id}-branch`}
                   aria-describedby={`${id}-branch-help`}
                   value={draftBranch?.id ?? ""}
+                  disabled={isSaving}
                   onChange={(event) => {
                     setBranchDraft(event.target.value);
-                    setBranchFeedback("");
+                    setBranchFeedback(null);
                   }}
                 >
                   <option value="" disabled>Pilih cabang</option>
@@ -185,7 +210,20 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, onDism
 
             {hasUnverifiedPreference && <p role="status">Cabang tersimpan belum terverifikasi.</p>}
             {selectionNotice && <p role="status">{selectionNotice}</p>}
-            {branchFeedback && <p role="alert">{branchFeedback}</p>}
+            {isSaving && <p role="status">Memeriksa stok keranjang di cabang tujuan…</p>}
+            {cartCount !== "0" && cartBranchId !== selectedBranch?.id && (
+              <p>Pilih cabang untuk memeriksa kecocokan dengan keranjang.</p>
+            )}
+            {branchFeedback && (
+              <div role="alert">
+                <p>{branchFeedback.message}</p>
+                {branchFeedback.issues.length > 0 && (
+                  <ul className="branch-cart-issues">
+                    {branchFeedback.issues.map((issue, index) => <li key={index}>{issue}</li>)}
+                  </ul>
+                )}
+              </div>
+            )}
             <p id={`${id}-branch-help`}>Semua stok masih simulasi. Cabang Demo adalah cabang simulasi.</p>
           </div>
 
@@ -196,6 +234,7 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, onDism
               aria-describedby={`${id}-area-help`}
               maxLength={55}
               value={areaDraft}
+              disabled={isSaving}
               placeholder="Contoh: Rungkut, Surabaya"
               onChange={(event) => setAreaDraft(event.target.value)}
             />
@@ -204,11 +243,11 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, onDism
 
           <div className="branch-selection-field">
             <div className="branch-geolocation-actions">
-              <button type="button" className="button button-secondary" onClick={requestLocation}>
+              <button type="button" className="button button-secondary" disabled={isSaving} onClick={requestLocation}>
                 {geoStatus === "loading" ? "Ulangi permintaan lokasi" : "Gunakan lokasi perangkat"}
               </button>
               {coordinatesDraft && (
-                <button type="button" className="button button-secondary" onClick={clearLocation}>
+                <button type="button" className="button button-secondary" disabled={isSaving} onClick={clearLocation}>
                   Hapus lokasi
                 </button>
               )}
@@ -236,7 +275,9 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, onDism
 
           <div className="branch-selection-actions">
             <button type="button" className="button button-secondary" onClick={dismiss}>Batal</button>
-            <button type="submit" className="button button-primary">Simpan perubahan</button>
+            <button type="submit" className="button button-primary" disabled={isSaving || Boolean(branchDraft && pending)}>
+              Simpan perubahan
+            </button>
           </div>
         </form>
       </div>

@@ -6,6 +6,7 @@ import ProtectedRoute, { GuestRoute } from "./components/ProtectedRoute";
 import { useAuth } from "./context/useAuth";
 import HomePage from "./pages/HomePage";
 import CatalogPage from "./pages/CatalogPage";
+import CartPage from "./pages/CartPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -35,6 +36,11 @@ function ProductDetailRoute() {
   return <ProductDetailPage key={productId} />;
 }
 
+function CatalogAlias() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: "/catalog", search, hash }} replace />;
+}
+
 // Placeholder: diganti dashboard admin oleh Ida.
 function AdminHome() {
   const { user, logout } = useAuth();
@@ -54,13 +60,17 @@ function AdminHome() {
 
 export default function App() {
   return (
-    <CartProvider>
-      <BranchProvider>
+    <BranchProvider>
+      <CartProvider>
         <ScrollToHash />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/catalog" element={<CatalogPage />} />
+          <Route path="/products" element={<CatalogAlias />} />
           <Route path="/products/:productId" element={<ProductDetailRoute />} />
+          <Route element={<ProtectedRoute roles={["CUSTOMER"]} />}>
+            <Route path="/cart" element={<CartPage />} />
+          </Route>
 
           <Route element={<GuestRoute />}>
             <Route path="/masuk" element={<LoginPage />} />
@@ -73,7 +83,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BranchProvider>
-    </CartProvider>
+      </CartProvider>
+    </BranchProvider>
   );
 }

@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useBranch } from "../context/useBranch";
-import { getProductAvailability } from "../services/product.service";
 import { branchLabel, branchName, compareBranches, isDemoBranch } from "../utils/branch-display";
 import BranchSelectionDialog from "./BranchSelectionDialog";
 import DataState from "./DataState";
@@ -25,55 +24,17 @@ const STOCK_STATUS = {
   },
 };
 
-export default function ProductBranchAvailability({ productId, productName }) {
+export default function ProductBranchAvailability({ productName, stock }) {
   const { branches, branchStatus, selectedBranch } = useBranch();
   const [dialog, setDialog] = useState(null);
-  const [availability, setAvailability] = useState([]);
-  const [status, setStatus] = useState("loading");
-  const [error, setError] = useState("");
-  const [requestVersion, setRequestVersion] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadAvailability() {
-      try {
-        const data = await getProductAvailability(productId, {
-          signal: controller.signal,
-        });
-
-        if (controller.signal.aborted) return;
-
-        if (!Array.isArray(data?.branches)) {
-          throw new Error("Informasi stok cabang tidak dapat dibaca.");
-        }
-        setAvailability([...data.branches].sort((a, b) => compareBranches(a.branch, b.branch)));
-        setStatus("success");
-      } catch (error) {
-        if (controller.signal.aborted) return;
-
-        setError(error.message || "Gagal memuat ketersediaan stok.");
-
-        setStatus("error");
-      }
-    }
-
-    loadAvailability();
-
-    return () => controller.abort();
-  }, [productId, requestVersion]);
-
-  function retry() {
-    setStatus("loading");
-    setError("");
-    setRequestVersion((version) => version + 1);
-  }
+  const { availability, status, error, retry } = stock;
+  const sortedAvailability = [...availability].sort((a, b) => compareBranches(a.branch, b.branch));
 
   const stockByBranch = new Map(availability.map((item) => [item.branch.id, item]));
   const hasActiveList = branchStatus === "success" || branchStatus === "empty";
   const displayedBranches = hasActiveList
     ? branches.map((branch) => ({ ...stockByBranch.get(branch.id), branch }))
-    : availability;
+    : sortedAvailability;
   const availableBranches = displayedBranches.filter(
     ({ stockStatus, isAvailable }) => stockStatus === "IN_STOCK" && isAvailable,
   );
