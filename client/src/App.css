@@ -2559,3 +2559,21 @@
     animation: none;
   }
 }
+
+/* Dynamic product detail navigation */
+
+.catalog-product-card .catalog-detail-link {
+  background: #f3c523;
+  color: #1c385d;
+  text-decoration: none;
+}
+
+.catalog-product-card .catalog-detail-link:hover {
+  background: #e8ba1c;
+}
+
+.catalog-detail-link:focus-visible,
+.catalog-product-card h3 a:focus-visible {
+  outline: 2px solid #1c385d;
+  outline-offset: 3px;
+}
