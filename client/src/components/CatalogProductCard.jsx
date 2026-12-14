@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { formatRupiah } from "../data/products";
+import { formatRupiah } from "../utils/currency";
 import { useBranch } from "../context/useBranch";
 import Icon from "./Icon";
 

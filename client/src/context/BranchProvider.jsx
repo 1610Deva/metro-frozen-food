@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { getBranches } from "../services/branch.service";
 import { compareBranches } from "../utils/branch-display";
-import { BranchContext } from "./BranchContext";
+import { BranchCommitContext, BranchContext } from "./BranchContext";
+import { useAuth } from "./useAuth";
 
 const STORAGE_KEY = "metro-food-selected-branch-v1";
 const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -16,6 +17,7 @@ function readBranchPreference() {
 }
 
 export function BranchProvider({ children }) {
+  const { sessionKey } = useAuth();
   const [branchState, setBranchState] = useState(() => ({
     branches: [],
     branchStatus: "loading",
@@ -24,10 +26,6 @@ export function BranchProvider({ children }) {
     preferredBranchId: readBranchPreference(),
   }));
   const [requestVersion, setRequestVersion] = useState(0);
-  const [customerLocation, setCustomerLocation] = useState({
-    area: "",
-    coordinates: null,
-  });
 
   const {
     branches, branchStatus, branchError, selectionNotice, preferredBranchId,
@@ -120,16 +118,31 @@ export function BranchProvider({ children }) {
   }
 
   return (
+    <BranchCommitContext.Provider value={confirmBranch}>
+      <BranchLocationProvider
+        key={sessionKey}
+        value={{
+          branches,
+          branchStatus,
+          branchError,
+          selectedBranch,
+          selectionNotice,
+          hasUnverifiedPreference: Boolean(preferredBranchId && !selectedBranch),
+          retryBranches,
+        }}
+      >
+        {children}
+      </BranchLocationProvider>
+    </BranchCommitContext.Provider>
+  );
+}
+
+function BranchLocationProvider({ value, children }) {
+  const [customerLocation, setCustomerLocation] = useState({ area: "", coordinates: null });
+  return (
     <BranchContext.Provider
       value={{
-        branches,
-        branchStatus,
-        branchError,
-        selectedBranch,
-        selectionNotice,
-        hasUnverifiedPreference: Boolean(preferredBranchId && !selectedBranch),
-        retryBranches,
-        confirmBranch,
+        ...value,
         customerLocation,
         setCustomerLocation,
       }}

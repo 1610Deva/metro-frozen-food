@@ -1,89 +1,335 @@
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CartContext } from "./CartContext";
-import { products } from "../data/products";
-import { branches, getBranchStock } from "../data/branches";
+import { BranchCommitContext } from "./BranchContext";
+import { useAuth } from "./useAuth";
+import { useBranch } from "./useBranch";
+import { emptyCart, inventoryAt, isQuantity, isUuid, readCart, readCartProduct, saveCart, stockIssue } from "../utils/cart-data";
+import { priceMinorUnits } from "../utils/currency";
+import { cartOwnerFor } from "../lib/roles";
 
-const STORAGE_KEY = "metro-food-demo-cart";
-const BRANCH_KEY = "metro-food-demo-branch";
-
-function readBranch() {
-  try {
-    const stored = localStorage.getItem(BRANCH_KEY);
-    return branches.some((branch) => branch.id === stored) ? stored : "gubeng";
-  } catch {
-    return "gubeng";
-  }
-}
-
-function readCart(branchId) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
-    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
-    return Object.fromEntries(
-      Object.entries(saved)
-        .filter(([id, quantity]) => products.some((product) => product.id === id) && Number.isInteger(quantity) && quantity > 0)
-        .map(([id, quantity]) => [id, Math.min(quantity, getBranchStock(id, branchId))])
-        .filter(([, quantity]) => quantity > 0),
-    );
-  } catch {
-    return {};
-  }
-}
+const success = { ok: true };
+const failure = (message, issues = []) => ({ ok: false, message, issues });
+const interrupted = failure("Perubahan dibatalkan. Silakan coba lagi.");
+const loginRequired = failure("Masuk dengan akun pelanggan untuk mengelola keranjang.");
+const rejectCartEdit = () => Promise.resolve(loginRequired);
+const readOnlyCart = {
+  canManageCart: false,
+  cartItems: [],
+  cartCount: "0",
+  branchId: null,
+  cartBranch: null,
+  branchCompatibility: "empty",
+  validationStatus: "empty",
+  pending: null,
+  isRefreshing: false,
+  estimatedSubtotal: null,
+  retryCart: () => {},
+  addItem: rejectCartEdit,
+  updateQuantity: rejectCartEdit,
+  removeItem: rejectCartEdit,
+  clearCart: rejectCartEdit,
+};
 
 export function CartProvider({ children }) {
-  const [branchId, setBranchId] = useState(readBranch);
-  const [items, setItems] = useState(() => readCart(readBranch()));
-  const [isCartOpen, setCartOpen] = useState(false);
+  const { user, loading, sessionKey, isCurrentSession } = useAuth();
+  const confirmBranch = useContext(BranchCommitContext);
+  const ownerId = loading ? null : cartOwnerFor(user);
+  if (!ownerId) {
+    function switchBranch(branchId, { signal } = {}) {
+      if (signal?.aborted || !isCurrentSession(sessionKey)) return Promise.resolve(interrupted);
+      return Promise.resolve(
+        confirmBranch(branchId) ? success : failure("Cabang belum dapat diverifikasi."),
+      );
+    }
+    return (
+      <CartContext.Provider value={{ ...readOnlyCart, switchBranch }}>
+        {children}
+      </CartContext.Provider>
+    );
+  }
+  return (
+    <CartSession key={sessionKey} ownerId={ownerId} sessionKey={sessionKey}>
+      {children}
+    </CartSession>
+  );
+}
+
+function CartSession({ ownerId, sessionKey, children }) {
+  const { isCurrentSession, verifySession } = useAuth();
+  const { branches, branchStatus, selectedBranch } = useBranch();
+  const confirmBranch = useContext(BranchCommitContext);
+  const [cart, setCart] = useState(() => readCart(ownerId));
+  const [records, setRecords] = useState(new Map());
+  const [pending, setPending] = useState(null);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [isRefreshing, setRefreshing] = useState(cart.items.length > 0);
+  const cartRef = useRef(cart);
+  const recordsRef = useRef(records);
+  const operation = useRef(null);
+  const branchRef = useRef({ branches, selectedBranch, confirmBranch });
+
+  useLayoutEffect(() => {
+    branchRef.current = { branches, selectedBranch, confirmBranch };
+  }, [branches, selectedBranch, confirmBranch]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      localStorage.setItem(BRANCH_KEY, branchId);
-    } catch {
-      // Browser bisa menolak penyimpanan lokal; fitur tetap berjalan di memori.
+    if (!ownerId || !isCurrentSession(sessionKey)) return undefined;
+    const controller = new AbortController();
+    const initialRecords = recordsRef.current;
+    const items = cartRef.current.items;
+
+    async function hydrate() {
+      const results = await Promise.all(items.map(async ({ productId }) => [
+        productId, await readCartProduct(productId, controller.signal),
+      ]));
+      if (controller.signal.aborted || !isCurrentSession(sessionKey)) return;
+
+      const next = new Map(recordsRef.current);
+      for (const [id, record] of results) {
+        if (next.get(id) === initialRecords.get(id) &&
+          cartRef.current.items.some(({ productId }) => id === productId)) {
+          next.set(id, record);
+        }
+      }
+      recordsRef.current = next;
+      setRecords(next);
+      setRefreshing(false);
     }
-  }, [items, branchId]);
 
-  const selectBranch = (nextBranchId) => {
-    if (!branches.some((branch) => branch.id === nextBranchId) || nextBranchId === branchId) return;
-    // Keranjang demo selalu mengikuti satu cabang. Kurangi jumlah yang melebihi stok cabang baru.
-    setItems((current) => Object.fromEntries(
-      Object.entries(current)
-        .map(([id, quantity]) => [id, Math.min(quantity, getBranchStock(id, nextBranchId))])
-        .filter(([, quantity]) => quantity > 0),
-    ));
-    setBranchId(nextBranchId);
-  };
+    hydrate();
+    return () => controller.abort();
+  }, [isCurrentSession, ownerId, refreshVersion, sessionKey]);
 
-  const addItem = (id, quantity = 1) => {
-    if (!products.some((entry) => entry.id === id) || !Number.isInteger(quantity) || quantity <= 0) return;
-    setItems((current) => {
-      const nextQuantity = Math.min((current[id] ?? 0) + quantity, getBranchStock(id, branchId));
-      return nextQuantity > 0 ? { ...current, [id]: nextQuantity } : current;
+  useLayoutEffect(() => () => operation.current?.abort(), []);
+
+  function ownsCart() {
+    return Boolean(ownerId) && isCurrentSession(sessionKey);
+  }
+
+  function commit(next) {
+    if (!ownsCart()) return;
+    cartRef.current = next;
+    // The mounted session captures the storage owner for every committed change.
+    saveCart(ownerId, next);
+    setCart(next);
+  }
+
+  function mergeRecords(entries) {
+    const next = new Map(recordsRef.current);
+    for (const [id, record] of entries) next.set(id, record);
+    recordsRef.current = next;
+    setRecords(next);
+  }
+
+  function retryCart() {
+    if (!ownsCart() || !cartRef.current.items.length) return;
+    setRefreshing(true);
+    setRefreshVersion((version) => version + 1);
+  }
+
+  async function runMutation(kind, work, externalSignal) {
+    if (!ownsCart()) return loginRequired;
+    if (externalSignal?.aborted) return interrupted;
+    if (operation.current) return failure("Perubahan keranjang lain sedang diproses.");
+
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    externalSignal?.addEventListener("abort", cancel, { once: true });
+    operation.current = controller;
+    setPending(kind);
+    try {
+      return await work(cartRef.current, controller.signal);
+    } catch {
+      return controller.signal.aborted || !ownsCart()
+        ? interrupted
+        : failure("Perubahan belum dapat diverifikasi. Coba lagi.");
+    } finally {
+      externalSignal?.removeEventListener("abort", cancel);
+      if (operation.current === controller) {
+        operation.current = null;
+        if (ownsCart()) setPending(null);
+      }
+    }
+  }
+
+  async function verifyMutation(snapshot, signal) {
+    if (!ownsCart() || signal.aborted || snapshot !== cartRef.current) return interrupted;
+    try {
+      const verified = await verifySession(sessionKey);
+      if (!ownsCart() || signal.aborted || snapshot !== cartRef.current) return interrupted;
+      return verified ? success : loginRequired;
+    } catch {
+      return signal.aborted || !ownsCart() ? interrupted : failure("Sesi akun belum dapat diverifikasi. Coba lagi.");
+    }
+  }
+
+  function issueFor(productId, quantity, record, branchId) {
+    const inventory = inventoryAt(record.availability, branchId);
+    const reason = stockIssue(record, inventory, quantity);
+    const position = cartRef.current.items.findIndex((item) => item.productId === productId);
+    const name = record.product?.name ?? recordsRef.current.get(productId)?.product?.name ??
+      (position >= 0 ? `Produk ${position + 1}` : "Produk ini");
+    return reason ? `${name} · diminta ${quantity} unit · ${reason}.` : "";
+  }
+
+  function changeItems(snapshot, productId, quantity, branchId) {
+    const items = snapshot.items.filter((item) => item.productId !== productId || quantity > 0)
+      .map((item) => item.productId === productId ? { productId, quantity } : item);
+    if (quantity > 0 && !items.some((item) => item.productId === productId)) {
+      items.push({ productId, quantity });
+    }
+    commit({ ...snapshot, branchId: items.length ? branchId : null, items });
+  }
+
+  function cancelMutation() {
+    operation.current?.abort();
+    operation.current = null;
+    setPending(null);
+  }
+
+  function editCart(edit) {
+    if (!ownsCart()) return Promise.resolve(loginRequired);
+    cancelMutation();
+    return runMutation("edit", async (snapshot, signal) => {
+      const access = await verifyMutation(snapshot, signal);
+      if (!access.ok) return access;
+      edit(snapshot);
+      return success;
     });
-  };
+  }
 
-  const updateQuantity = (id, quantity) => {
-    if (!products.some((entry) => entry.id === id) || !Number.isFinite(quantity)) return;
-    setItems((current) => {
-      const next = { ...current };
-      if (quantity <= 0) delete next[id];
-      else next[id] = Math.min(Math.floor(quantity), getBranchStock(id, branchId));
-      if (next[id] === 0) delete next[id];
-      return next;
+  function removeItem(productId) {
+    return editCart((snapshot) => {
+      changeItems(snapshot, productId, 0, snapshot.branchId);
+      const next = new Map(recordsRef.current);
+      next.delete(productId);
+      recordsRef.current = next;
+      setRecords(next);
     });
-  };
+  }
 
-  const clearCart = () => setItems({});
-  const cartItems = useMemo(
-    () => products.filter((product) => items[product.id]).map((product) => ({ ...product, quantity: items[product.id], stock: getBranchStock(product.id, branchId) })),
-    [items, branchId],
-  );
-  const cartCount = cartItems.reduce((total, item) => total + item.quantity, 0);
-  const cartTotal = cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
+  function clearCart() {
+    return editCart(() => {
+      commit(emptyCart());
+      const next = new Map();
+      recordsRef.current = next;
+      setRecords(next);
+    });
+  }
+
+  function increase(productId, targetQuantity, signal) {
+    if (!isUuid(productId) || !isQuantity(targetQuantity)) {
+      return Promise.resolve(failure("Masukkan jumlah berupa bilangan bulat positif."));
+    }
+    return runMutation("quantity", async (snapshot, requestSignal) => {
+      const activeBranchId = branchRef.current.selectedBranch?.id;
+      if (!activeBranchId) return failure("Pilih cabang aktif terlebih dahulu.");
+      if (snapshot.items.length && snapshot.branchId !== activeBranchId) {
+        return failure("Sesuaikan cabang keranjang sebelum menambah produk.");
+      }
+
+      const record = await readCartProduct(productId, requestSignal);
+      const access = await verifyMutation(snapshot, requestSignal);
+      if (!access.ok) return access;
+      if (branchRef.current.selectedBranch?.id !== activeBranchId) return interrupted;
+
+      const issue = issueFor(productId, targetQuantity, record, activeBranchId);
+      if (snapshot.items.some((item) => item.productId === productId) || !issue) {
+        mergeRecords([[productId, record]]);
+      }
+      if (issue) return failure(issue);
+      changeItems(snapshot, productId, targetQuantity, activeBranchId);
+      return success;
+    }, signal);
+  }
+
+  function addItem(productId, quantity, { signal } = {}) {
+    if (!ownsCart()) return Promise.resolve(loginRequired);
+    if (!isQuantity(quantity)) return Promise.resolve(failure("Masukkan jumlah berupa bilangan bulat positif."));
+    const current = cartRef.current.items.find((item) => item.productId === productId)?.quantity ?? 0;
+    return increase(productId, current + quantity, signal);
+  }
+
+  function updateQuantity(productId, quantity) {
+    if (!ownsCart()) return Promise.resolve(loginRequired);
+    const snapshot = cartRef.current;
+    const line = snapshot.items.find((item) => item.productId === productId);
+    if (!line || !isQuantity(quantity)) return Promise.resolve(failure("Jumlah produk tidak valid."));
+    if (quantity > line.quantity) return increase(productId, quantity);
+    if (quantity < line.quantity) {
+      return editCart((current) => changeItems(current, productId, quantity, current.branchId));
+    }
+    return Promise.resolve(success);
+  }
+
+  function switchBranch(branchId, { signal } = {}) {
+    return runMutation("branch", async (snapshot, requestSignal) => {
+      if (!branchRef.current.branches.some((branch) => branch.id === branchId)) {
+        return failure("Pilih cabang yang masih aktif.");
+      }
+      const alreadyMatched = snapshot.branchId === branchId &&
+        branchRef.current.selectedBranch?.id === branchId;
+      if (!snapshot.items.length || alreadyMatched) {
+        return branchRef.current.confirmBranch(branchId) ? success : failure("Cabang belum dapat diverifikasi.");
+      }
+
+      const entries = await Promise.all(snapshot.items.map(async ({ productId, quantity }) => {
+        const record = await readCartProduct(productId, requestSignal);
+        return { productId, record, issue: issueFor(productId, quantity, record, branchId) };
+      }));
+      const access = await verifyMutation(snapshot, requestSignal);
+      if (!access.ok) return access;
+
+      const issues = entries.filter(({ issue }) => issue).map(({ issue }) => issue);
+      if (issues.length) return failure("Cabang tujuan belum dapat memenuhi keranjang. Ubah isi keranjang atau pilih cabang lain.", issues);
+      if (!branchRef.current.confirmBranch(branchId)) return failure("Cabang tujuan belum dapat diverifikasi.");
+
+      mergeRecords(entries.map(({ productId, record }) => [productId, record]));
+      commit({ ...snapshot, branchId });
+      return success;
+    }, signal);
+  }
+
+  const cartBranch = branches.find(({ id }) => id === cart.branchId) ?? null;
+  let branchCompatibility = "empty";
+  if (cart.items.length) {
+    if (!cartBranch) {
+      branchCompatibility = branchStatus === "success" || branchStatus === "empty" || !cart.branchId
+        ? "unavailable"
+        : "unverified";
+    } else {
+      branchCompatibility = selectedBranch?.id === cart.branchId ? "matched" : "mismatch";
+    }
+  }
+
+  const cartItems = cart.items.map((line) => {
+    const record = records.get(line.productId);
+    const inventory = inventoryAt(record?.availability, cart.branchId);
+    const unitCents = record?.status !== "inactive" ? priceMinorUnits(record?.product?.price) : null;
+    const lineCents = unitCents === null ? null : unitCents * line.quantity;
+    return {
+      ...line,
+      product: record?.product ?? null,
+      unitPrice: unitCents === null ? null : unitCents / 100,
+      lineCents: Number.isSafeInteger(lineCents) ? lineCents : null,
+      inventory,
+      issue: stockIssue(record, inventory, line.quantity),
+    };
+  });
+  const subtotalCents = cartItems.every(({ lineCents }) => lineCents !== null)
+    ? cartItems.reduce((sum, { lineCents }) => sum + lineCents, 0)
+    : null;
+  const cartCount = cartItems.reduce((sum, { quantity }) => sum + BigInt(quantity), 0n).toString();
+  const validationStatus = !cartItems.length ? "empty" : isRefreshing ? "loading"
+    : branchCompatibility !== "matched" || cartItems.some(({ issue }) => issue) ? "attention" : "ready";
 
   return (
-    <CartContext.Provider value={{ cartItems, cartCount, cartTotal, isCartOpen, setCartOpen, addItem, updateQuantity, clearCart, branchId, selectBranch }}>
+    <CartContext.Provider value={{
+      cartItems, cartCount, branchId: cart.branchId, cartBranch, branchCompatibility,
+      validationStatus, pending, isRefreshing, retryCart, canManageCart: true,
+      estimatedSubtotal: Number.isSafeInteger(subtotalCents) ? subtotalCents / 100 : null,
+      addItem, updateQuantity, removeItem, clearCart, switchBranch,
+    }}>
       {children}
     </CartContext.Provider>
   );

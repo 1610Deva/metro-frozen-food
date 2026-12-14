@@ -9,7 +9,7 @@ import Icon from "./Icon";
 import { readCatalogFilters, buildCatalogPath } from "../utils/catalog-query";
 
 export default function Header() {
-  const { cartCount, setCartOpen } = useCart();
+  const { cartCount, canManageCart } = useCart();
   const { selectedBranch, customerLocation, hasUnverifiedPreference, selectionNotice } = useBranch();
   const { area, coordinates } = customerLocation;
   const { user, loading, logout } = useAuth();
@@ -40,7 +40,7 @@ export default function Header() {
   const handleAuth = async () => {
     setMenuOpen(false);
     if (user) await logout();
-    else navigate("/masuk");
+    else navigate("/masuk", { state: { from: { pathname } } });
   };
 
   const searchProducts = (event) => {
@@ -159,15 +159,18 @@ export default function Header() {
           </form>
 
           <div className="header-actions">
-            <button
-              type="button"
-              aria-label={`Buka keranjang, ${cartCount} item`}
-              className="header-cart"
-              onClick={() => setCartOpen(true)}
-            >
-              <Icon name="cart" size={23} />
-              <span className="cart-badge">{cartCount}</span>
-            </button>
+            {(!user || canManageCart) && (
+              <Link
+                to={user || loading ? "/cart" : "/masuk"}
+                state={user || loading ? undefined : { from: { pathname: "/cart" } }}
+                aria-label={`Buka keranjang, ${cartCount} item`}
+                aria-current={pathname === "/cart" ? "page" : undefined}
+                className="header-cart"
+              >
+                <Icon name="cart" size={23} />
+                <span className="cart-badge">{cartCount}</span>
+              </Link>
+            )}
             <button
               type="button"
               className="header-login"

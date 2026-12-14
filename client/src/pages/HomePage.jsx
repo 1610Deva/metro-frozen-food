@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { Link } from "react-router";
-import CartDrawer from "../components/CartDrawer";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
@@ -333,7 +332,6 @@ export default function HomePage() {
         </section>
       </main>
       <Footer showBranchDirectory />
-      <CartDrawer />
     </>
   );
 }

@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
-import CartDrawer from "../components/CartDrawer";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
 import DataState from "../components/DataState";
 
 import { getProductById } from "../services/product.service";
-import { formatRupiah } from "../data/products";
+import { formatRupiah } from "../utils/currency";
+import { useProductAvailability } from "../context/useProductAvailability";
+import ProductPurchaseControls from "../components/ProductPurchaseControls";
 
 import "./ProductDetailPage.css";
 
@@ -24,6 +25,7 @@ export default function ProductDetailPage() {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [requestVersion, setRequestVersion] = useState(0);
+  const stock = useProductAvailability(product?.id);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -209,36 +211,14 @@ export default function ProductDetailPage() {
                   </dl>
                 </section>
 
-                <div className="detail-order-controls">
-                  <button
-                    type="button"
-                    className="button button-primary detail-add-button"
-                    disabled
-                  >
-                    <Icon name="cart" size={17} />
-                    Tambah ke Keranjang
-                  </button>
-
-                  <p className="detail-purchase-notice">
-                    Fitur pembelian belum tersedia.
-                  </p>
-
-                  <Link className="detail-continue" to="/catalog">
-                    <Icon
-                      name="arrow"
-                      size={16}
-                      className="detail-back-arrow"
-                    />
-                    Lanjut Belanja
-                  </Link>
-                </div>
+                <ProductPurchaseControls product={product} stock={stock} />
               </div>
             </section>
 
             <ProductBranchAvailability
               key={product.id}
-              productId={product.id}
               productName={product.name}
+              stock={stock}
             />
 
             <RelatedProducts
@@ -252,7 +232,6 @@ export default function ProductDetailPage() {
       </main>
 
       <Footer showBranchDirectory />
-      <CartDrawer />
     </>
   );
 }

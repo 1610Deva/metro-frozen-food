@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { FormField, inputClass, PasswordInput, SubmitButton } from "../../components/FormField";
-import { homeFor } from "../../lib/roles";
 import { useAuth } from "../../context/useAuth";
 import AuthLayout from "./AuthLayout";
 
@@ -12,8 +11,6 @@ const ROLES = [
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
 
   const [role, setRole] = useState("CUSTOMER");
   const [form, setForm] = useState({ email: "", password: "" });
@@ -34,11 +31,7 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const user = await login({ ...form, role });
-      const from = location.state?.from?.pathname;
-      // Kembali ke halaman asal hanya jika role-nya boleh; selain itu ke beranda role.
-      const target = from && (user.role === "ADMIN") === from.startsWith("/admin") ? from : homeFor(user.role);
-      navigate(target, { replace: true });
+      await login({ ...form, role });
     } catch (err) {
       setErrors(err.errors ?? {});
       setMessage(err.message);
