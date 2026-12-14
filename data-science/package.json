@@ -2,6 +2,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test src/batchDelivery.test.js"
+    "test": "node --test"
   }
 }
