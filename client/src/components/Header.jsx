@@ -2,11 +2,16 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useCart } from "../context/useCart";
 import { useAuth } from "../context/useAuth";
+import { useBranch } from "../context/useBranch";
+import { branchLabel } from "../utils/branch-display";
+import BranchSelectionDialog from "./BranchSelectionDialog";
 import Icon from "./Icon";
 import { readCatalogFilters, buildCatalogPath } from "../utils/catalog-query";
 
 export default function Header() {
   const { cartCount, setCartOpen } = useCart();
+  const { selectedBranch, customerLocation, hasUnverifiedPreference, selectionNotice } = useBranch();
+  const { area, coordinates } = customerLocation;
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname, search: locationSearch, key: locationKey } = useLocation();
@@ -14,9 +19,10 @@ export default function Header() {
   const onProductPage =
     pathname === "/catalog" || pathname.startsWith("/products/");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [locationOpen, setLocationOpen] = useState(false);
-  const [area, setArea] = useState("Surabaya");
-  const [areaDraft, setAreaDraft] = useState(area);
+  const [locationTrigger, setLocationTrigger] = useState(null);
+  const branchSummary = selectedBranch
+    ? branchLabel(selectedBranch)
+    : hasUnverifiedPreference ? "Belum terverifikasi" : "Belum dipilih";
   const catalogFilters = readCatalogFilters(
     new URLSearchParams(pathname === "/catalog" ? locationSearch : ""),
   );
@@ -24,7 +30,6 @@ export default function Header() {
   useEffect(() => {
     const handleEscape = (event) => {
       if (event.key === "Escape") {
-        setLocationOpen(false);
         setMenuOpen(false);
       }
     };
@@ -95,14 +100,14 @@ export default function Header() {
             className={`main-nav ${menuOpen ? "mobile-open" : ""}`}
             aria-label="Navigasi utama"
           >
-            <a
+            <Link
               className={onHomePage ? "active" : ""}
               aria-current={onHomePage ? "page" : undefined}
-              href="/#beranda"
+              to="/#beranda"
               onClick={() => setMenuOpen(false)}
             >
               Beranda
-            </a>
+            </Link>
             <Link
               className={onProductPage ? "active" : ""}
               aria-current={pathname === "/catalog" ? "page" : undefined}
@@ -111,12 +116,12 @@ export default function Header() {
             >
               Produk
             </Link>
-            <a href="/#cara-pemesanan" onClick={() => setMenuOpen(false)}>
+            <Link to="/#cara-pemesanan" onClick={() => setMenuOpen(false)}>
               Cara Pemesanan
-            </a>
-            <a href="/#tentang-kami" onClick={() => setMenuOpen(false)}>
+            </Link>
+            <Link to="/#tentang-kami" onClick={() => setMenuOpen(false)}>
               Tentang Kami
-            </a>
+            </Link>
             <button
               type="button"
               className="min-[721px]:hidden min-h-[43px] text-left text-[11px] font-bold"
@@ -186,78 +191,25 @@ export default function Header() {
       <div className="delivery-bar container">
         <div className="delivery-location">
           <Icon name="pin" size={18} />
-          <span>
-            Kirim ke: <strong>{area}</strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setAreaDraft(area);
-              setLocationOpen(true);
-            }}
-          >
-            Ubah lokasi <Icon name="diagonal" size={13} />
+          <div className="delivery-location-summary" role="status">
+            <span>Cabang: <strong>{branchSummary}</strong></span>
+            {!area && coordinates ? (
+              <strong>Lokasi perangkat terdeteksi</strong>
+            ) : (
+              <span>Area: <strong>{area || "Belum diisi"}</strong></span>
+            )}
+            {selectionNotice && <span className="delivery-location-notice">{selectionNotice}</span>}
+          </div>
+          <button type="button" aria-haspopup="dialog" onClick={(event) => setLocationTrigger(event.currentTarget)}>
+            Atur cabang dan lokasi <Icon name="diagonal" size={13} />
           </button>
         </div>
-        <p>Pengiriman mudah, sampai ke rumah</p>
       </div>
-      {locationOpen && (
-        <div className="modal-root" role="presentation">
-          <button
-            type="button"
-            className="modal-backdrop"
-            aria-label="Tutup dialog lokasi"
-            onClick={() => setLocationOpen(false)}
-          />
-          <div
-            className="site-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="location-title"
-          >
-            <button
-              type="button"
-              className="icon-button modal-close"
-              aria-label="Tutup"
-              onClick={() => setLocationOpen(false)}
-            >
-              <Icon name="close" />
-            </button>
-            <div className="modal-illustration">
-              <Icon name="pin" size={28} />
-            </div>
-            <h2 id="location-title">Lokasi pengiriman</h2>
-            <p>
-              Tuliskan area tujuan. Ketersediaan layanan dan ongkir akan
-              dikonfirmasi saat checkout tersedia.
-            </p>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (areaDraft.trim()) {
-                  setArea(areaDraft.trim());
-                  setLocationOpen(false);
-                }
-              }}
-            >
-              <label htmlFor="delivery-area">Area / kecamatan</label>
-              <input
-                id="delivery-area"
-                maxLength={55}
-                value={areaDraft}
-                onChange={(event) => setAreaDraft(event.target.value)}
-                placeholder="Contoh: Rungkut, Surabaya"
-                required
-              />
-              <button
-                type="submit"
-                className="button button-primary button-wide"
-              >
-                Simpan lokasi
-              </button>
-            </form>
-          </div>
-        </div>
+      {locationTrigger && (
+        <BranchSelectionDialog
+          trigger={locationTrigger}
+          onDismiss={() => setLocationTrigger(null)}
+        />
       )}
     </>
   );

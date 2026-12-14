@@ -1,83 +1,38 @@
-import { useEffect, useState } from "react";
-import { getBranches } from "../services/branch.service";
+import { useBranch } from "../context/useBranch";
+import { branchName, isDemoBranch } from "../utils/branch-display";
 import Icon from "./Icon";
 import DataState from "./DataState";
 
-function isDemoBranch(branch) {
-  return branch.code.startsWith("DEMO-");
-}
-
 export default function BranchDirectory() {
-  const [branches, setBranches] = useState([]);
-  const [status, setStatus] = useState("loading");
-  const [error, setError] = useState("");
-  const [requestVersion, setRequestVersion] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadBranches() {
-      try {
-        const data = await getBranches({
-          signal: controller.signal,
-        });
-
-        if (controller.signal.aborted) return;
-
-        const sortedBranches = [...data].sort(
-          (a, b) =>
-            Number(isDemoBranch(a)) - Number(isDemoBranch(b)) ||
-            a.name.localeCompare(b.name, "id-ID"),
-        );
-
-        setBranches(sortedBranches);
-        setStatus("success");
-      } catch (error) {
-        if (controller.signal.aborted) return;
-
-        setError(error.message || "Gagal memuat daftar cabang.");
-
-        setStatus("error");
-      }
-    }
-
-    loadBranches();
-
-    return () => controller.abort();
-  }, [requestVersion]);
-
-  function retry() {
-    setStatus("loading");
-    setError("");
-    setRequestVersion((version) => version + 1);
-  }
+  const { branches, branchStatus, branchError, retryBranches } = useBranch();
 
   return (
     <div className="branch-directory">
       <h4>Cabang Metro</h4>
 
-      {status === "loading" ? (
+      {branchStatus === "loading" ? (
         <DataState
           status="loading"
           variant="compact"
           count={5}
           title="Memuat daftar cabang..."
         />
-      ) : status === "error" ? (
+      ) : branchStatus === "error" ? (
         <DataState
           status="error"
           variant="compact"
           title="Cabang gagal dimuat"
-          message={error}
+          message={branchError}
           actionLabel="Coba lagi"
-          onAction={retry}
+          onAction={retryBranches}
         />
-      ) : branches.length === 0 ? (
+      ) : branchStatus === "empty" ? (
         <DataState
           status="empty"
           variant="compact"
           title="Belum ada cabang tersedia"
-          message="Silakan kembali lagi nanti."
+          actionLabel="Coba lagi"
+            onAction={retryBranches}
         />
       ) : (
         <>
@@ -90,7 +45,7 @@ export default function BranchDirectory() {
                   <Icon name="store" size={14} />
 
                   <div>
-                    <span>{branch.name.replace(/\s*\[DEMO\]\s*$/i, "")}</span>
+                    <span>{branchName(branch)}</span>
 
                     {isDemo && <small>Cabang simulasi</small>}
                   </div>

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation, useParams, Navigate, Route, Routes } from "react-router";
+import { BranchProvider } from "./context/BranchProvider";
 import { CartProvider } from "./context/CartProvider";
 import ProtectedRoute, { GuestRoute } from "./components/ProtectedRoute";
 import { useAuth } from "./context/useAuth";
@@ -12,6 +13,7 @@ import "./App.css";
 
 function ScrollToHash() {
   const location = useLocation();
+  const hashNavigationKey = location.hash ? location.key : undefined;
   useEffect(() => {
     if (location.hash) {
       const id = decodeURIComponent(location.hash.slice(1));
@@ -24,7 +26,7 @@ function ScrollToHash() {
     }
     window.scrollTo(0, 0);
     return undefined;
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.hash, hashNavigationKey]);
   return null;
 }
 
@@ -53,23 +55,25 @@ function AdminHome() {
 export default function App() {
   return (
     <CartProvider>
-      <ScrollToHash />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/catalog" element={<CatalogPage />} />
-        <Route path="/products/:productId" element={<ProductDetailRoute />} />
+      <BranchProvider>
+        <ScrollToHash />
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/catalog" element={<CatalogPage />} />
+          <Route path="/products/:productId" element={<ProductDetailRoute />} />
 
-        <Route element={<GuestRoute />}>
-          <Route path="/masuk" element={<LoginPage />} />
-          <Route path="/daftar" element={<RegisterPage />} />
-        </Route>
+          <Route element={<GuestRoute />}>
+            <Route path="/masuk" element={<LoginPage />} />
+            <Route path="/daftar" element={<RegisterPage />} />
+          </Route>
 
-        <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
-          <Route path="/admin" element={<AdminHome />} />
-        </Route>
+          <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
+            <Route path="/admin" element={<AdminHome />} />
+          </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BranchProvider>
     </CartProvider>
   );
 }

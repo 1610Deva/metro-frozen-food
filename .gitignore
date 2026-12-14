@@ -26,3 +26,9 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+
+# Personal development documentation
+/docs/
+/AGENTS.md
+/HANDOVER_README.md

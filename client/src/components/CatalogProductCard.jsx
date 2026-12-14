@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { formatRupiah } from "../data/products";
+import { useBranch } from "../context/useBranch";
 import Icon from "./Icon";
 
 export default function CatalogProductCard({ product }) {
   const [failedImage, setFailedImage] = useState(null);
+  const { selectedBranch } = useBranch();
 
   const hasImage =
     Boolean(product.imageUrl) && failedImage !== product.imageUrl;
@@ -48,7 +50,9 @@ export default function CatalogProductCard({ product }) {
 
         <p className="product-price">{formatRupiah(product.price)}</p>
 
-        <p className="catalog-product-stock">Stok menunggu pemilihan cabang</p>
+        <p className="catalog-product-stock">
+          {selectedBranch ? "Cek stok cabang pilihan di detail" : "Cek stok per cabang di detail"}
+        </p>
 
         <Link
           to={detailPath}

@@ -1036,25 +1036,44 @@
   font-weight: 800;
 }
 
+.detail-branch-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 12px 0;
+}
+
+.detail-branch-controls .button,
+.detail-branch-choose {
+  min-height: 44px;
+  padding: 6px 12px;
+}
+
+.detail-branch-grid + .detail-branch-summary {
+  margin-top: 12px;
+}
+
 .detail-branches--dynamic .detail-branch-grid {
   margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
 
-/* Read-only branch cards */
+/* Branch inventory cards */
 
-.detail-branch-card--readonly {
+.detail-branch-card--inventory {
   min-height: 210px;
   cursor: default;
 }
 
-.detail-branch-card--readonly:hover:not(:disabled) {
+.detail-branch-card--inventory:hover:not(.branch-selected) {
   transform: none;
   background: #f2f5fa;
 }
 
-.detail-branch-card--readonly strong {
+.detail-branch-card--inventory strong {
   overflow-wrap: anywhere;
 }
 
@@ -1090,28 +1109,48 @@
   letter-spacing: -0.035em;
 }
 
-.detail-branch-card--readonly .detail-branch-stock {
+.detail-branch-card--inventory .detail-branch-stock {
   max-width: 100%;
   margin-top: 0;
   white-space: normal;
   line-height: 1.4;
 }
 
-.detail-branch-card--readonly .detail-branch-stock i {
+.detail-branch-card--inventory .detail-branch-stock i {
   flex-shrink: 0;
 }
 
-.detail-branch-card--readonly .stock-available {
+.detail-branch-card--inventory .stock-available {
   color: #226348;
 }
 
-.detail-branch-card--readonly .stock-out {
+.detail-branch-card--inventory .stock-out {
   color: #9f3333;
 }
 
-.detail-branch-card--readonly .stock-unconfigured {
+.detail-branch-card--inventory .stock-unconfigured {
   background: #fff0c7;
   color: #805d16;
+}
+
+.detail-branch-card--inventory .stock-unknown {
+  background: #e7edf4;
+  color: var(--navy);
+}
+
+.detail-branch-selected-label {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--yellow);
+  color: var(--navy);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.detail-branch-choose {
+  margin-top: 12px;
 }
 
 .detail-branch-unavailable {
@@ -1188,7 +1227,7 @@
     gap: 10px;
   }
 
-  .detail-branch-card--readonly,
+  .detail-branch-card--inventory,
   .detail-branch-content .feedback-skeleton--compact {
     min-height: 185px;
   }
