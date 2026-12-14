@@ -1,0 +1,22 @@
+# Dataset asli UMKM
+data/raw/
+
+# Dataset hasil pengolahan
+data/processed/
+
+# File Excel
+*.xlsx
+*.xls
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.pyc
+
+# Environment
+.env
+.venv/
+
+AGENTS.md
