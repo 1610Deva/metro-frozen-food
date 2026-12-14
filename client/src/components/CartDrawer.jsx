@@ -22,9 +22,9 @@ export default function CartDrawer() {
       <aside className="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title">
         <div className="drawer-head">
           <div>
-            <span className="eyebrow">Belanja di Metro</span>
-            <h2 id="cart-title">Keranjang <span className="cart-title-count">{cartCount}</span></h2>
-            <p className="cart-branch">Cabang: {branches.find((branch) => branch.id === branchId)?.name ?? "Gubeng"} · Stok simulasi</p>
+            <span className="eyebrow">Simulasi belanja</span>
+            <h2 id="cart-title">Keranjang demo <span className="cart-title-count">{cartCount}</span></h2>
+            <p className="cart-branch">Cabang keranjang demo: {branches.find((branch) => branch.id === branchId)?.name ?? "Gubeng"} · Stok simulasi</p>
           </div>
           <button type="button" className="icon-button" aria-label="Tutup keranjang" onClick={() => setCartOpen(false)}><Icon name="close" /></button>
         </div>

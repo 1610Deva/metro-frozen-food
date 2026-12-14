@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { useBranch } from "../context/useBranch";
 import { getProductAvailability } from "../services/product.service";
+import { branchLabel, branchName, compareBranches, isDemoBranch } from "../utils/branch-display";
+import BranchSelectionDialog from "./BranchSelectionDialog";
 import DataState from "./DataState";
 import Icon from "./Icon";
 
@@ -16,13 +19,15 @@ const STOCK_STATUS = {
     label: "Belum dikonfigurasi",
     className: "stock-unconfigured",
   },
+  UNKNOWN: {
+    label: "Stok belum diketahui",
+    className: "stock-unknown",
+  },
 };
 
-function isDemoBranch(branch) {
-  return branch.code.startsWith("DEMO-");
-}
-
 export default function ProductBranchAvailability({ productId, productName }) {
+  const { branches, branchStatus, selectedBranch } = useBranch();
+  const [dialog, setDialog] = useState(null);
   const [availability, setAvailability] = useState([]);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
@@ -39,13 +44,10 @@ export default function ProductBranchAvailability({ productId, productName }) {
 
         if (controller.signal.aborted) return;
 
-        const sortedBranches = [...data.branches].sort(
-          (a, b) =>
-            Number(isDemoBranch(a.branch)) - Number(isDemoBranch(b.branch)) ||
-            a.branch.name.localeCompare(b.branch.name, "id-ID"),
-        );
-
-        setAvailability(sortedBranches);
+        if (!Array.isArray(data?.branches)) {
+          throw new Error("Informasi stok cabang tidak dapat dibaca.");
+        }
+        setAvailability([...data.branches].sort((a, b) => compareBranches(a.branch, b.branch)));
         setStatus("success");
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -67,9 +69,25 @@ export default function ProductBranchAvailability({ productId, productName }) {
     setRequestVersion((version) => version + 1);
   }
 
-  const availableBranches = availability.filter(
-    (item) => item.isAvailable,
-  ).length;
+  const stockByBranch = new Map(availability.map((item) => [item.branch.id, item]));
+  const hasActiveList = branchStatus === "success" || branchStatus === "empty";
+  const displayedBranches = hasActiveList
+    ? branches.map((branch) => ({ ...stockByBranch.get(branch.id), branch }))
+    : availability;
+  const availableBranches = displayedBranches.filter(
+    ({ stockStatus, isAvailable }) => stockStatus === "IN_STOCK" && isAvailable,
+  );
+  const hasUnknownStock = displayedBranches.some(
+    ({ stockStatus }) =>
+      stockStatus === "UNKNOWN" || !Object.hasOwn(STOCK_STATUS, stockStatus),
+  );
+  const alternatives = selectedBranch
+    ? availableBranches.filter(({ branch }) => branch.id !== selectedBranch.id)
+    : [];
+
+  function openDialog(event, initialBranchId) {
+    setDialog({ initialBranchId, trigger: event.currentTarget });
+  }
 
   return (
     <section
@@ -84,6 +102,20 @@ export default function ProductBranchAvailability({ productId, productName }) {
         Periksa ketersediaan {productName} pada setiap cabang Metro.
       </p>
 
+      <div className="detail-branch-controls">
+        <p className="detail-branch-summary" role="status">
+          Cabang pilihan: <strong>{selectedBranch ? branchLabel(selectedBranch) : "Belum dipilih"}</strong>
+        </p>
+        <button
+          type="button"
+          className="button button-secondary"
+          aria-haspopup="dialog"
+          onClick={(event) => openDialog(event)}
+        >
+          Atur cabang
+        </button>
+      </div>
+
       <div className="detail-branch-content">
         {status === "loading" ? (
           <DataState
@@ -96,12 +128,12 @@ export default function ProductBranchAvailability({ productId, productName }) {
           <DataState
             status="error"
             variant="compact"
-            title="Stok cabang gagal dimuat"
+            title="Stok cabang belum diketahui"
             message={error}
             actionLabel="Coba lagi"
             onAction={retry}
           />
-        ) : availability.length === 0 ? (
+        ) : displayedBranches.length === 0 ? (
           <DataState
             status="empty"
             variant="compact"
@@ -110,25 +142,26 @@ export default function ProductBranchAvailability({ productId, productName }) {
           />
         ) : (
           <>
-            <p className="detail-branch-summary" role="status">
-              Tersedia di <strong>{availableBranches}</strong> dari{" "}
-              {availability.length} cabang
-            </p>
+            {(availableBranches.length > 0 || hasUnknownStock) && (
+              <p className="detail-branch-summary" role="status">
+                {availableBranches.length > 0 && (
+                  <>Stok tersedia di <strong>{availableBranches.length}</strong> cabang.</>
+                )}
+                {hasUnknownStock && " Ada cabang dengan status stok yang belum diketahui."}
+              </p>
+            )}
 
             <ul className="detail-branch-grid">
-              {availability.map((item) => {
-                const { branch, stockQuantity, stockStatus } = item;
-
-                const stock = STOCK_STATUS[stockStatus] ?? {
-                  label: "Status tidak diketahui",
-                  className: "stock-unconfigured",
-                };
-
+              {displayedBranches.map(({ branch, stockQuantity, stockStatus }) => {
+                const stock = Object.hasOwn(STOCK_STATUS, stockStatus)
+                  ? STOCK_STATUS[stockStatus]
+                  : STOCK_STATUS.UNKNOWN;
                 const isDemo = isDemoBranch(branch);
+                const isSelected = branch.id === selectedBranch?.id;
 
                 return (
                   <li
-                    className="detail-branch-card detail-branch-card--readonly"
+                    className={`detail-branch-card detail-branch-card--inventory${isSelected ? " branch-selected" : ""}`}
                     key={branch.id}
                   >
                     <div className="detail-branch-top">
@@ -141,9 +174,8 @@ export default function ProductBranchAvailability({ productId, productName }) {
                       )}
                     </div>
 
-                    <strong>
-                      {branch.name.replace(/\s*\[DEMO\]\s*$/i, "")}
-                    </strong>
+                    <strong>{branchName(branch)}</strong>
+                    {isSelected && <span className="detail-branch-selected-label">Cabang pilihan</span>}
 
                     <p className="detail-branch-address">
                       {isDemo ? "Cabang simulasi" : branch.address}
@@ -151,9 +183,9 @@ export default function ProductBranchAvailability({ productId, productName }) {
 
                     <div className="detail-branch-inventory">
                       <span className="detail-branch-quantity">
-                        {stockQuantity === null
-                          ? "—"
-                          : `${stockQuantity.toLocaleString("id-ID")} unit`}
+                        {stock !== STOCK_STATUS.UNKNOWN && Number.isInteger(stockQuantity)
+                          ? `${stockQuantity.toLocaleString("id-ID")} unit`
+                          : "—"}
                       </span>
 
                       <span
@@ -163,12 +195,30 @@ export default function ProductBranchAvailability({ productId, productName }) {
                         {stock.label}
                       </span>
                     </div>
+
+                    {branchStatus === "success" && (
+                      <button
+                        type="button"
+                        className="button button-secondary detail-branch-choose"
+                        aria-haspopup="dialog"
+                        aria-label={isSelected ? "Atur pilihan cabang" : `Pilih cabang ${branchLabel(branch)}`}
+                        onClick={(event) => openDialog(event, branch.id)}
+                      >
+                        {isSelected ? "Atur pilihan" : "Pilih cabang"}
+                      </button>
+                    )}
                   </li>
                 );
               })}
             </ul>
 
-            {availableBranches === 0 && (
+            {alternatives.length > 0 && (
+              <p className="detail-branch-summary">
+                Alternatif dengan stok tersedia: {alternatives.map(({ branch }) => branchLabel(branch)).join(", ")}.
+              </p>
+            )}
+
+            {availableBranches.length === 0 && !hasUnknownStock && (
               <p className="detail-branch-unavailable" role="status">
                 Belum ada cabang dengan stok tersedia untuk produk ini.
               </p>
@@ -181,6 +231,10 @@ export default function ProductBranchAvailability({ productId, productName }) {
         Data stok masih merupakan simulasi pengembangan. Cabang berlabel Demo
         bukan lokasi toko yang beroperasi.
       </p>
+
+      {dialog && (
+        <BranchSelectionDialog {...dialog} onDismiss={() => setDialog(null)} />
+      )}
     </section>
   );
 }
