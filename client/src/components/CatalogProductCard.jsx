@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { formatRupiah } from "../data/products";
 import Icon from "./Icon";
 
@@ -8,9 +9,15 @@ export default function CatalogProductCard({ product }) {
   const hasImage =
     Boolean(product.imageUrl) && failedImage !== product.imageUrl;
 
+  const detailPath = `/products/${encodeURIComponent(product.id)}`;
+
   return (
     <article className="product-card catalog-product-card">
-      <div className="product-picture catalog-product-picture">
+      <Link
+        to={detailPath}
+        className="product-picture catalog-product-picture"
+        aria-label={`Lihat detail ${product.name}`}
+      >
         {hasImage ? (
           <img
             src={product.imageUrl}
@@ -24,16 +31,18 @@ export default function CatalogProductCard({ product }) {
             <span>Foto belum tersedia</span>
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="product-detail">
         <span className="catalog-product-category">
           {product.category?.name ?? "Frozen Food"}
         </span>
 
-        <h3>{product.name}</h3>
+        <h3>
+          <Link to={detailPath}>{product.name}</Link>
+        </h3>
 
-        {product.weightGram && (
+        {product.weightGram > 0 && (
           <span className="catalog-product-weight">{product.weightGram} g</span>
         )}
 
@@ -41,10 +50,14 @@ export default function CatalogProductCard({ product }) {
 
         <p className="catalog-product-stock">Stok menunggu pemilihan cabang</p>
 
-        <button type="button" className="product-add" disabled>
-          <Icon name="plus" size={15} />
-          Belanja segera tersedia
-        </button>
+        <Link
+          to={detailPath}
+          className="product-add catalog-detail-link"
+          aria-label={`Lihat detail ${product.name}`}
+        >
+          Lihat Detail
+          <Icon name="arrow" size={15} />
+        </Link>
       </div>
     </article>
   );
