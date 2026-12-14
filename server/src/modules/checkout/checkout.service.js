@@ -2,10 +2,9 @@ import { FulfillmentMethod, Prisma } from "@prisma/client";
 import prisma from "../../lib/prisma.js";
 import { MAX_ORDER_AMOUNT } from "../../lib/order-money.js";
 
-/** Read one snapshot for checkout validation. Order creation still needs transactional revalidation. */
-export async function validateCheckout(input, db = prisma) {
-  const { branchId, items } = input;
-  const [branch, products] = await db.$transaction([
+/** Build the same reads for a read-only quote or an existing order transaction. */
+export function checkoutReads({ branchId, items }, db) {
+  return [
     db.branch.findFirst({
       where: { id: branchId, isActive: true },
       select: { id: true, code: true, name: true, address: true },
@@ -14,14 +13,19 @@ export async function validateCheckout(input, db = prisma) {
       where: { id: { in: items.map(({ productId }) => productId) } },
       select: {
         id: true, name: true, isActive: true, price: true,
-        stocks: { where: { branchId }, select: { stockQuantity: true } },
+        stocks: { where: { branchId }, select: { id: true, stockQuantity: true } },
       },
     }),
-  ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  ];
+}
+
+export async function validateCheckout(input, db = prisma) {
+  const [branch, products] = await db.$transaction(checkoutReads(input, db), {
+    isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+  });
   return buildCheckoutSnapshot(input, branch, products);
 }
 
-// Future transactional order creation can apply these checks to its own reads.
 export function buildCheckoutSnapshot({ items, fulfillmentMethod }, branch, products) {
   if (!branch) {
     return { issues: [{ code: "BRANCH_UNAVAILABLE", message: "Cabang tidak tersedia. Pilih cabang aktif dari keranjang." }] };

@@ -4,6 +4,8 @@ import BranchSelectionDialog from "../components/BranchSelectionDialog";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
+import { useAuth } from "../context/useAuth";
+import { readOrderAttempt } from "../utils/order-attempt";
 import { useBranch } from "../context/useBranch";
 import { useCart } from "../context/useCart";
 import { branchLabel } from "../utils/branch-display";
@@ -106,6 +108,14 @@ function CartSummary({ count, estimatedSubtotal, isRefreshing, checkoutBlocked }
 }
 
 export default function CartPage() {
+  const { user } = useAuth();
+  const [hasOrderAttempt] = useState(() => {
+    try {
+      return Boolean(user?.id && readOrderAttempt(user.id));
+    } catch {
+      return false;
+    }
+  });
   const { selectedBranch } = useBranch();
   const cart = useCart();
   const {
@@ -214,6 +224,9 @@ export default function CartPage() {
             {feedback?.message}
           </div>
 
+          {hasOrderAttempt && (
+            <p><Link to="/checkout">Periksa status pesanan tertunda</Link></p>
+          )}
           {empty ? (
             <section className="cart-page-empty" aria-labelledby="cart-empty-title">
               <span className="cart-page-empty-icon"><Icon name="cart" size={33} /></span>

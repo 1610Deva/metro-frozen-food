@@ -407,3 +407,10 @@
     text-align: left;
   }
 }
+
+.checkout-order-status {
+  margin-bottom: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.checkout-order-status h2 { color: var(--navy); }

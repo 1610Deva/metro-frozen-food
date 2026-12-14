@@ -4,6 +4,7 @@ import { BranchCommitContext } from "./BranchContext";
 import { useAuth } from "./useAuth";
 import { useBranch } from "./useBranch";
 import { emptyCart, inventoryAt, isQuantity, isUuid, readCart, readCartProduct, saveCart, stockIssue } from "../utils/cart-data";
+import { reconcileOrderCart, sameOrderCart } from "../utils/order-attempt";
 import { priceMinorUnits } from "../utils/currency";
 import { cartOwnerFor } from "../lib/roles";
 
@@ -28,6 +29,8 @@ const readOnlyCart = {
   updateQuantity: rejectCartEdit,
   removeItem: rejectCartEdit,
   clearCart: rejectCartEdit,
+  lockOrderCart: () => null,
+  reconcileOrder: () => loginRequired,
 };
 
 export function CartProvider({ children }) {
@@ -66,6 +69,8 @@ function CartSession({ ownerId, sessionKey, children }) {
   const cartRef = useRef(cart);
   const recordsRef = useRef(records);
   const operation = useRef(null);
+  const orderLock = useRef(null);
+  const hasUnsavedCart = useRef(false);
   const branchRef = useRef({ branches, selectedBranch, confirmBranch });
 
   useLayoutEffect(() => {
@@ -110,7 +115,7 @@ function CartSession({ ownerId, sessionKey, children }) {
     if (!ownsCart()) return;
     cartRef.current = next;
     // The mounted session captures the storage owner for every committed change.
-    saveCart(ownerId, next);
+    hasUnsavedCart.current = !saveCart(ownerId, next);
     setCart(next);
   }
 
@@ -129,6 +134,7 @@ function CartSession({ ownerId, sessionKey, children }) {
 
   async function runMutation(kind, work, externalSignal) {
     if (!ownsCart()) return loginRequired;
+    if (orderLock.current) return failure("Tunggu pembuatan pesanan selesai.");
     if (externalSignal?.aborted) return interrupted;
     if (operation.current) return failure("Perubahan keranjang lain sedang diproses.");
 
@@ -189,6 +195,7 @@ function CartSession({ ownerId, sessionKey, children }) {
 
   function editCart(edit) {
     if (!ownsCart()) return Promise.resolve(loginRequired);
+    if (orderLock.current) return Promise.resolve(failure("Tunggu pembuatan pesanan selesai."));
     cancelMutation();
     return runMutation("edit", async (snapshot, signal) => {
       const access = await verifyMutation(snapshot, signal);
@@ -209,8 +216,8 @@ function CartSession({ ownerId, sessionKey, children }) {
   }
 
   function clearCart() {
-    return editCart(() => {
-      commit(emptyCart());
+    return editCart((snapshot) => {
+      commit({ ...snapshot, ...emptyCart() });
       const next = new Map();
       recordsRef.current = next;
       setRecords(next);
@@ -290,6 +297,42 @@ function CartSession({ ownerId, sessionKey, children }) {
     }, signal);
   }
 
+  function lockOrderCart(submitted) {
+    if (!ownsCart() || operation.current || orderLock.current ||
+      submitted.branchId !== branchRef.current.selectedBranch?.id ||
+      !sameOrderCart(cartRef.current, submitted) ||
+      !sameOrderCart(readCart(ownerId, { requireStorage: true }), submitted)) return null;
+    const token = {};
+    orderLock.current = token;
+    return () => {
+      if (orderLock.current === token) orderLock.current = null;
+    };
+  }
+
+  function reconcileOrder(attempt) {
+    if (!ownsCart()) return loginRequired;
+    if (operation.current || orderLock.current) {
+      return failure("Pesanan sudah dibuat. Periksa status lagi setelah perubahan keranjang selesai.");
+    }
+    if (hasUnsavedCart.current) {
+      return failure("Perubahan keranjang di tab ini belum tersimpan. Simpan kembali perubahan atau periksa keranjang sebelum mencoba lagi.");
+    }
+    try {
+      const stored = readCart(ownerId, { requireStorage: true });
+      const { cart: next, alreadyReconciled } = reconcileOrderCart(stored, attempt);
+      if (!alreadyReconciled && !saveCart(ownerId, next)) throw new Error("Penyimpanan keranjang gagal.");
+      cartRef.current = next;
+      setCart(next);
+      retryCart();
+      if (!alreadyReconciled && !sameOrderCart(stored, attempt) && next.items.length) {
+        return { ok: true, message: "Periksa kembali barang yang tersisa setelah perubahan keranjang." };
+      }
+      return success;
+    } catch {
+      return failure("Pesanan sudah dibuat. Keranjang belum disesuaikan. Periksa status lagi setelah penyimpanan browser tersedia.");
+    }
+  }
+
   const cartBranch = branches.find(({ id }) => id === cart.branchId) ?? null;
   let branchCompatibility = "empty";
   if (cart.items.length) {
@@ -328,7 +371,7 @@ function CartSession({ ownerId, sessionKey, children }) {
       cartItems, cartCount, branchId: cart.branchId, cartBranch, branchCompatibility,
       validationStatus, pending, isRefreshing, retryCart, canManageCart: true,
       estimatedSubtotal: Number.isSafeInteger(subtotalCents) ? subtotalCents / 100 : null,
-      addItem, updateQuantity, removeItem, clearCart, switchBranch,
+      addItem, updateQuantity, removeItem, clearCart, switchBranch, lockOrderCart, reconcileOrder,
     }}>
       {children}
     </CartContext.Provider>

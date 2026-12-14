@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
+import OrderConfirmationDialog from "../components/OrderConfirmationDialog";
+import OrderSuccessPanel from "../components/OrderSuccessPanel";
 import { useAuth } from "../context/useAuth";
 import { useBranch } from "../context/useBranch";
 import { useCart } from "../context/useCart";
 import { useCheckoutValidation } from "../context/useCheckoutValidation";
+import { useOrderSubmission } from "../context/useOrderSubmission";
+import { sameOrderCart } from "../utils/order-attempt";
 import { branchLabel } from "../utils/branch-display";
 import { checkoutBlockReason, checkoutRequest, METHODS, validCoordinates } from "../utils/checkout";
 import { checkoutQuoteKey, reviewedQuoteChanged } from "../utils/checkout-quote-state";
@@ -59,7 +63,7 @@ function CheckoutField({ name, label, error, multiline, ...props }) {
   );
 }
 
-function CheckoutSummary({ cart, snapshot, method }) {
+function CheckoutSummary({ cart, snapshot, method, orderEnabled, retry, onCreateOrder }) {
   const items = snapshot?.items ?? cart.cartItems.map((item, index) => ({
     ...item,
     productName: item.product?.name ?? `Produk ${index + 1}`,
@@ -100,16 +104,16 @@ function CheckoutSummary({ cart, snapshot, method }) {
         </>
       )}
       <p>Stok di semua cabang merupakan data simulasi, termasuk cabang yang mewakili toko aktual.</p>
-      <button type="button" className="button button-primary button-wide" disabled aria-describedby="checkout-payment-note">
-        Lanjut ke Pembayaran <Icon name="arrow" size={17} />
+      <button type="button" className="button button-primary button-wide" disabled={!orderEnabled} onClick={onCreateOrder}>
+        {retry ? "Kirim ulang data asli" : "Buat Pesanan"} <Icon name="arrow" size={17} />
       </button>
-      <p id="checkout-payment-note">Pembayaran belum tersedia.</p>
+      <p>Pembayaran belum tersedia. Pesanan yang dibuat menunggu verifikasi.</p>
       <Link className="button button-wide checkout-back" to="/cart">Kembali ke Keranjang</Link>
     </aside>
   );
 }
 
-function CheckoutFeedback({ validation, cartItems, priceChanges, acknowledge }) {
+function CheckoutFeedback({ validation, cartItems, priceChanges, acknowledge, busy }) {
   const noticeRef = useRef(null);
   useEffect(() => {
     if (validation.status === "error") noticeRef.current?.focus();
@@ -176,11 +180,51 @@ function CheckoutFeedback({ validation, cartItems, priceChanges, acknowledge }) 
         </div>
       )}
       <label className="checkout-quote-review">
-        <input type="checkbox" checked={validation.acknowledged}
+        <input type="checkbox" checked={validation.acknowledged} disabled={busy}
           onChange={(event) => acknowledge(event.target.checked)} />
         Saya telah meninjau harga, ongkir, dan total sementara pada kuotasi ini.
       </label>
     </div>
+  );
+}
+
+function OrderStatus({ submission }) {
+  const { attempt, feedback, busy, recover, storageError } = submission;
+  const headingRef = useRef(null);
+  const message = feedback?.message;
+
+  useEffect(() => {
+    if (message) headingRef.current?.focus();
+  }, [message]);
+
+  if (!attempt && !feedback && !busy && !storageError) return null;
+  return (
+    <section className="checkout-card checkout-order-status" aria-labelledby="order-status-title" aria-busy={busy}>
+      <h2 ref={headingRef} tabIndex={-1} id="order-status-title">Status pembuatan pesanan</h2>
+      {busy && <p role="status">Sedang memproses permintaan pesanan…</p>}
+      {attempt && <p>Periksa status sebelum mengirim ulang. Setelah memuat ulang, masukkan kembali detail asli jika diperlukan.</p>}
+      {storageError && <p role="alert">{storageError}</p>}
+      {message && <p role="alert">{message}</p>}
+      {feedback?.issues?.length > 0 && (
+        <ul>
+          {feedback.issues.map((issue, index) => (
+            <li key={issue.productId ?? index}>
+              {issue.productName && <strong>{issue.productName} · </strong>}
+              {issue.message}
+              {Number.isInteger(issue.availableQuantity) && " Tersedia " + issue.availableQuantity + " unit."}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="checkout-actions">
+        {(attempt || storageError) && (
+          <button className="button button-secondary" type="button" disabled={busy} onClick={() => void recover()}>
+            Periksa status pesanan
+          </button>
+        )}
+        {feedback?.issues?.length > 0 && <Link to="/cart">Kembali ke Keranjang</Link>}
+      </div>
+    </section>
   );
 }
 
@@ -197,6 +241,7 @@ export default function CheckoutPage() {
     coordinates: null,
   }));
   const [revision, setRevision] = useState(0);
+  const [confirmation, setConfirmation] = useState(null);
 
   const blocked = checkoutBlockReason(cart);
   const draftKey = checkoutQuoteKey(sessionKey, revision, cart, blocked);
@@ -205,6 +250,34 @@ export default function CheckoutPage() {
   const fields = validation.fields ?? {};
   const method = METHODS.find(({ id }) => id === draft.fulfillmentMethod);
   const delivery = Boolean(method && method.id !== "SELF_PICKUP");
+  function resetQuote() {
+    cancelValidation();
+    setRevision((version) => version + 1);
+  }
+  const submission = useOrderSubmission(cart, () => {
+    resetQuote();
+    setDraft({ fulfillmentMethod: "", recipientName: "", recipientPhone: "", deliveryAddress: "", deliveryArea: "", coordinates: null });
+  }, resetQuote);
+  const currentInput = checkoutRequest(draft, cart);
+  const retry = Boolean(submission.attempt);
+  const eligibleRetry = retry && submission.checked && sameOrderCart(submission.attempt, currentInput.body);
+  const orderEnabled = !blocked && !submission.busy && !submission.storageError &&
+    (!retry || eligibleRetry) && Boolean(snapshot && validation.acknowledged) &&
+    !Object.keys(currentInput.fields).length && method?.id !== "BATCH_DELIVERY";
+  const reviewed = useRef(null);
+  useLayoutEffect(() => {
+    reviewed.current = validation.acknowledged ? snapshot : null;
+  }, [validation.acknowledged, snapshot]);
+
+  async function submitConfirmed() {
+    const accepted = confirmation;
+    if (submission.busy || !accepted || reviewed.current !== accepted.snapshot) return;
+    try {
+      await submission.submit(accepted.body, accepted.snapshot, () => reviewed.current === accepted.snapshot);
+    } finally {
+      setConfirmation((current) => current === accepted ? null : current);
+    }
+  }
   const hasDeviceLocation = validCoordinates(customerLocation.coordinates);
   const estimates = new Map(cart.cartItems.map(({ productId, unitPrice }) => [productId, unitPrice]));
   const priceChanges = (snapshot?.items ?? []).flatMap((item) => {
@@ -222,9 +295,31 @@ export default function CheckoutPage() {
 
   function submit(event) {
     event.preventDefault();
-    if (blocked) return;
-    const input = checkoutRequest(draft, cart);
-    void checkOrder(input.body, input.fields);
+    if (blocked || submission.busy) return;
+    void checkOrder(currentInput.body, currentInput.fields);
+  }
+
+  const confirmedOrder = submission.feedback?.order;
+  if (confirmedOrder) {
+    return (
+      <>
+        <Header />
+        <main className="checkout-page">
+          <div className="container checkout-inner">
+            <OrderSuccessPanel
+              key={confirmedOrder.id}
+              order={confirmedOrder}
+              hasCartItems={cart.cartItems.length > 0}
+              recoveryNotice={submission.feedback.message}
+              canRecover={Boolean(submission.attempt || submission.storageError)}
+              busy={submission.busy}
+              onRecover={() => void submission.recover()}
+            />
+          </div>
+        </main>
+        <Footer showBranchDirectory />
+      </>
+    );
   }
 
   return (
@@ -243,6 +338,7 @@ export default function CheckoutPage() {
             </div>
             <CheckoutSteps />
           </div>
+          <OrderStatus submission={submission} />
           {blocked ? (
             <section className="checkout-card checkout-blocked" aria-labelledby="checkout-blocked-title">
               <h2 id="checkout-blocked-title">Checkout belum bisa dilanjutkan</h2>
@@ -252,7 +348,7 @@ export default function CheckoutPage() {
           ) : (
             <div className="checkout-columns">
               <form className="checkout-card checkout-form" autoComplete="off" noValidate onSubmit={submit}>
-                <fieldset className="checkout-methods" aria-describedby={fields.fulfillmentMethod ? "checkout-method-error" : undefined}>
+                <fieldset disabled={submission.busy} className="checkout-methods" aria-describedby={fields.fulfillmentMethod ? "checkout-method-error" : undefined}>
                   <legend>Metode Pengiriman</legend>
                   {METHODS.map((option) => (
                     <label className="checkout-method" key={option.id}>
@@ -279,7 +375,7 @@ export default function CheckoutPage() {
                   </div>
                 )}
 
-                <fieldset className="checkout-fields">
+                <fieldset disabled={submission.busy} className="checkout-fields">
                   <legend>Informasi Penerima</legend>
                   <CheckoutField name="recipientName" label="Nama penerima" required maxLength={150}
                     value={draft.recipientName} error={fields.recipientName}
@@ -290,7 +386,7 @@ export default function CheckoutPage() {
                 </fieldset>
 
                 {delivery && (
-                  <fieldset className="checkout-fields">
+                  <fieldset disabled={submission.busy} className="checkout-fields">
                     <legend>Tujuan Pengiriman</legend>
                     <CheckoutField name="deliveryAddress" label="Alamat pengiriman lengkap" required multiline maxLength={1000}
                       value={draft.deliveryAddress} error={fields.deliveryAddress}
@@ -325,20 +421,33 @@ export default function CheckoutPage() {
 
                 <p className="checkout-help">Informasi penerima tidak tersimpan setelah halaman dimuat ulang.</p>
                 <div className="checkout-actions">
-                  <button type="submit" className="button button-primary" disabled={validation.status === "pending"}>
+                  <button type="submit" className="button button-primary" disabled={submission.busy || validation.status === "pending"}>
                     {validation.status === "pending" ? "Menghitung kuotasi…" : "Periksa Pesanan"}
                   </button>
                   <Link to="/cart">Kembali ke Keranjang</Link>
                 </div>
                 {validation.status === "pending" && <p role="status" className="checkout-help">Memeriksa stok, harga, dan ongkir terbaru…</p>}
                 <CheckoutFeedback validation={validation} cartItems={cart.cartItems}
-                  priceChanges={priceChanges} acknowledge={acknowledge} />
+                  priceChanges={priceChanges} acknowledge={acknowledge} busy={submission.busy} />
               </form>
-              <CheckoutSummary cart={cart} snapshot={snapshot} method={method} />
+              <CheckoutSummary cart={cart} snapshot={snapshot} method={method}
+                orderEnabled={orderEnabled} retry={retry} onCreateOrder={() => {
+                  if (orderEnabled) setConfirmation({ body: currentInput.body, method, snapshot, retry });
+                }} />
             </div>
           )}
         </div>
       </main>
+      {confirmation && (submission.busy || (orderEnabled && confirmation.snapshot === snapshot)) && (
+        <OrderConfirmationDialog
+          method={confirmation.method}
+          snapshot={confirmation.snapshot}
+          retry={confirmation.retry}
+          busy={submission.busy}
+          onClose={() => setConfirmation(null)}
+          onConfirm={() => void submitConfirmed()}
+        />
+      )}
       <Footer showBranchDirectory />
     </>
   );
