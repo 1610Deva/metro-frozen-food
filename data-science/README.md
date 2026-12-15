@@ -9,7 +9,7 @@ Mengantar pesanan kecil satu per satu ke lokasi yang jauh menyita waktu dan biay
 | Lokasi di dalam `data-science/` | Fungsi |
 |---|---|
 | `notebooks/` | Analisis, simulasi, pengujian, dan ekspor CSV |
-| `src/` | Modul pengelompokan untuk Node.js dan pengujian sintetis |
+| `src/` | Modul pengiriman gabungan, analitik penjualan, dan pengujian sintetis |
 | `data/raw/` | File Excel asli dari UMKM |
 | `data/processed/` | Tiga CSV yang dibuat dan diperiksa oleh notebook |
 
@@ -85,3 +85,32 @@ const { batches, singleOrderIds, reviewOrderIds } = generateBatches({
 - **Persetujuan.** [AI Service](../ai-service/docs/INTEGRASI.md) mengurutkan maksimal 25 tujuan per permintaan. Tinjau kelompok yang lebih besar. Saat admin menyetujui, backend perlu memanggil `validateBatch(batch, currentOrders)` dengan usulan asli dan kandidat terbaru untuk slot tersebut. Jika hasilnya `false`, hitung ulang. Backend bertanggung jawab menyimpan batch dan memperbarui pesanan dalam satu transaksi.
 
 Modul belum terhubung ke endpoint web. Jalankan [pengujian sintetis](src/batchDelivery.test.js) dari root repository dengan `node --test data-science/src/batchDelivery.test.js`. Excel dan database tidak diperlukan.
+
+## 10. Side Quest — Dashboard Penjualan
+
+Admin dapat memantau tren omzet, melihat produk terlaris, dan membandingkan kontribusi omzet serta volume penjualan tiap kategori. Filter periode, kategori, jenis produk, dan produk berlaku untuk seluruh dashboard. Pencarian di tabel hanya menyaring baris tabel.
+
+### Menjalankan pratinjau
+
+Dari root repository, jalankan `npm --prefix client ci` saat pertama kali menyiapkan frontend, lalu `npm --prefix client run dev`. Buka alamat lokal yang ditampilkan Vite dengan tambahan `/sales-dashboard.html`, misalnya [localhost:5173/sales-dashboard.html](http://localhost:5173/sales-dashboard.html).
+
+- **Penjualan Website (contoh)** memakai [data sintetis](../client/src/data/mockSales.js). Dashboard mengambil ulang data setiap 30 detik atau saat admin menekan **Perbarui**. Angka contoh tetap sama.
+- **Penjualan Historis (Excel)** membaca file pada bagian 4 langsung di browser. Pilih **Unggah Excel** atau **Ganti file Excel** untuk memperbarui data. Setelah halaman dimuat ulang, pilih kembali file. Kedua sumber dihitung terpisah.
+
+### Cara membaca KPI
+
+[Modul analitik](src/salesAnalytics.js) menjumlahkan omzet setelah diskon dan unit terjual, lalu menghitung produk unik berdasarkan `productKey` (`KunciBarang` pada Excel). Rerata omzet bulanan membagi omzet dengan jumlah bulan yang datanya tersedia dalam periode terpilih. Bulan tanpa penjualan produk terpilih tetap dihitung nol. Bulan yang tidak ada di sumber dikeluarkan dari pembagi.
+
+### Integrasi admin dan evaluasi
+
+Tim Full-stack dapat memasang [SalesDashboard](../client/src/components/sales-dashboard/SalesDashboard.jsx) di halaman khusus admin. Setelah `GET /api/admin/sales` tersedia dan dibatasi untuk admin, atur `VITE_SALES_SOURCE=api` di `client/.env` lalu mulai ulang Vite. [Layanan frontend](../client/src/services/sales.service.js) mengharapkan objek berisi array `data` dengan kolom `period` (YYYY-MM), `productKey`, `productName`, `category`, `productType` (opsional), `quantity` dan `revenue` (angka dalam rupiah).
+
+| Checklist Side Quest | Hasil pemeriksaan |
+|---|---|
+| Dasbor interaktif | Empat grafik React dan Recharts serta tabel interaktif tersedia di pratinjau. |
+| Indikator dan filter | Empat KPI sesuai hasil audit Excel. Filter periode dan reset berhasil diuji. |
+| Pembaruan data | Unggah Excel dan pembaruan otomatis data contoh berhasil diuji. |
+| Data primer UMKM | Excel UMKM dapat dibaca. Status transaksi November 2025–September 2026 masih perlu dikonfirmasi. |
+| Integrasi web | Menunggu pemasangan di `/admin` dan pengujian dengan API aktual bersama tim Full-stack. |
+
+Jalankan `npm --prefix data-science test` dari root repository untuk mengulang pengujian logika. Seluruh 8 pengujian analitik penjualan dan 9 pengujian pengiriman gabungan lulus.

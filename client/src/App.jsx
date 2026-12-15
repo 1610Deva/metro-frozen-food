@@ -7,6 +7,7 @@ import { useAuth } from "./context/useAuth";
 import HomePage from "./pages/HomePage";
 import CatalogPage from "./pages/CatalogPage";
 import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -72,6 +73,7 @@ export default function App() {
           <Route path="/products/:productId" element={<ProductDetailRoute />} />
           <Route element={<ProtectedRoute roles={["CUSTOMER"]} />}>
             <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
           </Route>
 
           <Route element={<GuestRoute />}>

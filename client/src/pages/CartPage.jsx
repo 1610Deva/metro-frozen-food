@@ -4,10 +4,13 @@ import BranchSelectionDialog from "../components/BranchSelectionDialog";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
+import { useAuth } from "../context/useAuth";
+import { readOrderAttempt } from "../utils/order-attempt";
 import { useBranch } from "../context/useBranch";
 import { useCart } from "../context/useCart";
 import { branchLabel } from "../utils/branch-display";
 import { formatRupiah } from "../utils/currency";
+import { checkoutBlockReason } from "../utils/checkout";
 import "./CartPage.css";
 
 const BRANCH_MESSAGES = {
@@ -73,7 +76,7 @@ function CartProductRow({ item, position, isRefreshing, increaseDisabled, isEdit
   );
 }
 
-function CartSummary({ count, estimatedSubtotal, isRefreshing }) {
+function CartSummary({ count, estimatedSubtotal, isRefreshing, checkoutBlocked }) {
   const subtotal = estimatedSubtotal === null
     ? isRefreshing ? "Memuat harga…" : "Belum tersedia"
     : formatRupiah(estimatedSubtotal);
@@ -87,21 +90,38 @@ function CartSummary({ count, estimatedSubtotal, isRefreshing }) {
         <div className="cart-page-total"><dt>Total sementara</dt><dd>{subtotal}</dd></div>
       </dl>
       <p>Ongkos kirim akan ditentukan setelah metode pengiriman dipilih.</p>
-      <button type="button" className="button button-primary button-wide" disabled aria-describedby="cart-checkout-note">
-        Lanjut ke Checkout <Icon name="arrow" size={17} />
-      </button>
-      <p id="cart-checkout-note">Checkout belum tersedia.</p>
+      {checkoutBlocked ? (
+        <>
+          <button type="button" className="button button-primary button-wide" disabled aria-describedby="cart-checkout-note">
+            Lanjut ke Checkout <Icon name="arrow" size={17} />
+          </button>
+          <p id="cart-checkout-note">{checkoutBlocked}</p>
+        </>
+      ) : (
+        <Link className="button button-primary button-wide" to="/checkout">
+          Lanjut ke Checkout <Icon name="arrow" size={17} />
+        </Link>
+      )}
       <Link to="/products" className="button button-wide cart-page-continue">Lanjut Belanja</Link>
     </aside>
   );
 }
 
 export default function CartPage() {
+  const { user } = useAuth();
+  const [hasOrderAttempt] = useState(() => {
+    try {
+      return Boolean(user?.id && readOrderAttempt(user.id));
+    } catch {
+      return false;
+    }
+  });
   const { selectedBranch } = useBranch();
+  const cart = useCart();
   const {
     cartItems, cartCount, cartBranch, branchCompatibility, estimatedSubtotal,
     isRefreshing, pending, updateQuantity, removeItem, clearCart, retryCart,
-  } = useCart();
+  } = cart;
   const [feedback, setFeedback] = useState(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [branchTrigger, setBranchTrigger] = useState(null);
@@ -204,6 +224,9 @@ export default function CartPage() {
             {feedback?.message}
           </div>
 
+          {hasOrderAttempt && (
+            <p><Link to="/checkout">Periksa status pesanan tertunda</Link></p>
+          )}
           {empty ? (
             <section className="cart-page-empty" aria-labelledby="cart-empty-title">
               <span className="cart-page-empty-icon"><Icon name="cart" size={33} /></span>
@@ -261,7 +284,8 @@ export default function CartPage() {
                   )}
                 </div>
               </section>
-              <CartSummary count={cartCount} estimatedSubtotal={estimatedSubtotal} isRefreshing={isRefreshing} />
+              <CartSummary count={cartCount} estimatedSubtotal={estimatedSubtotal} isRefreshing={isRefreshing}
+                checkoutBlocked={checkoutBlockReason(cart)} />
             </div>
           )}
         </div>

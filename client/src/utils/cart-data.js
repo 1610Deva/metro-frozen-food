@@ -9,12 +9,16 @@ export const isQuantity = (value) => Number.isSafeInteger(value) && value > 0;
 
 export const emptyCart = () => ({ version: CART_VERSION, branchId: null, items: [] });
 
-export function readCart(ownerId) {
+export function readCart(ownerId, { requireStorage = false } = {}) {
   const empty = emptyCart();
   if (!ownerId) return empty;
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_PREFIX + ownerId) ?? "null");
-    if (saved?.version !== CART_VERSION || !Array.isArray(saved.items)) return empty;
+    if (saved === null) return empty;
+    if (saved?.version !== CART_VERSION || !Array.isArray(saved.items)) {
+      if (requireStorage) throw new Error("Keranjang tersimpan tidak dapat dibaca.");
+      return empty;
+    }
     const quantities = new Map();
     for (const line of saved.items) {
       if (!isUuid(line?.productId) || !isQuantity(line.quantity)) continue;
@@ -27,18 +31,22 @@ export function readCart(ownerId) {
       version: CART_VERSION,
       branchId: items.length && isUuid(saved.branchId) ? saved.branchId.toLowerCase() : null,
       items,
+      ...(isUuid(saved.reconciledCheckoutKey) ? { reconciledCheckoutKey: saved.reconciledCheckoutKey } : {}),
     };
-  } catch {
+  } catch (error) {
+    if (requireStorage) throw error;
     return empty;
   }
 }
 
 export function saveCart(ownerId, cart) {
-  if (!ownerId) return;
+  if (!ownerId) return false;
   try {
     window.localStorage.setItem(STORAGE_PREFIX + ownerId, JSON.stringify(cart));
+    return true;
   } catch {
     // Storage can be unavailable while in-memory shopping remains usable.
+    return false;
   }
 }
 

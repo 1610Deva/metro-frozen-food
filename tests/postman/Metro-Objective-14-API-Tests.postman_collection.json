@@ -1,0 +1,776 @@
+{
+  "info": {
+    "name": "Metro Objective 14 — Customer Shipping Quote",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use synthetic, non-production fixtures only. Run groups separately with the specified account role and policy configuration. Sign in via POST /api/auth/login with the normal cookie jar. The quote is read-only. Configure expected unit price and fee variables as two-decimal strings; directMinusBatch is signed."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "activeBranchId",
+      "value": ""
+    },
+    {
+      "key": "inStockProductId",
+      "value": ""
+    },
+    {
+      "key": "inactiveBranchId",
+      "value": ""
+    },
+    {
+      "key": "inactiveProductId",
+      "value": ""
+    },
+    {
+      "key": "missingInventoryProductId",
+      "value": ""
+    },
+    {
+      "key": "zeroStockProductId",
+      "value": ""
+    },
+    {
+      "key": "expectedUnitPrice",
+      "value": ""
+    },
+    {
+      "key": "demoDirectFee",
+      "value": "10000.00"
+    },
+    {
+      "key": "demoBatchFee",
+      "value": "8000.00"
+    },
+    {
+      "key": "directMinusBatch",
+      "value": "2000.00"
+    }
+  ],
+  "item": [
+    {
+      "name": "Guest — clear session cookie",
+      "item": [
+        {
+          "name": "Quote requires session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ADMIN — authenticate as administrator",
+      "item": [
+        {
+          "name": "Quote rejects ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER — any policy state",
+      "item": [
+        {
+          "name": "Pickup remains free",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Validated quote uses server monetary values and safe metadata\", () => {",
+                  "  const data = json.data;",
+                  "  const fee = \"0.00\";",
+                  "  const minor = (value) => BigInt(value.replace(\".\", \"\"));",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(data.validationStatus).to.eql(\"VALIDATED\");",
+                  "  pm.expect(data.fulfillmentMethod).to.eql(\"SELF_PICKUP\");",
+                  "  pm.expect(data.quote.currency).to.eql(\"IDR\");",
+                  "  pm.expect(data.quote.policySource).to.eql(\"CONFIRMED\");",
+                  "  pm.expect(data.quote.provisional).to.eql(false);",
+                  "  pm.expect(data.quote.policyId).to.be.a(\"string\");",
+                  "  pm.expect(data.quote.policyVersion).to.be.a(\"string\");",
+                  "  pm.expect(isNaN(Date.parse(data.quote.calculatedAt))).to.eql(false);",
+                  "  pm.expect(data.shippingFee).to.eql(fee);",
+                  "  pm.expect(data.items[0].unitPrice).to.eql(pm.variables.get(\"expectedUnitPrice\"));",
+                  "  pm.expect(data.items[0].lineSubtotal).to.eql(data.subtotal);",
+                  "  pm.expect(minor(data.total).toString()).to.eql((minor(data.subtotal) + minor(fee)).toString());",
+                  "  for (const key of [\"orderId\",\"recipientPhone\",\"recipientName\",\"deliveryAddress\",\"coordinates\",\"estimatedCost\",\"costBreakdown\",\"batchId\"]) pm.expect(data).not.to.have.property(key);",
+                  "});",
+                  "pm.test(\"No delivery comparison for pickup\", () => pm.expect(json.data.quote.comparison).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid UUID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"bad\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid quantity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1.5\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject client shipping fee and policy version",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\",\n  \"shippingFee\": \"0.00\",\n  \"policyVersion\": \"fake\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject client price",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1,\n      \"unitPrice\": \"0.00\"\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject pickup delivery fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Data sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing batch area",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"BATCH_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inactive branch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{inactiveBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Conflict BRANCH_UNAVAILABLE\", () => pm.expect(json.errors.issues.map(issue => issue.code)).to.include(\"BRANCH_UNAVAILABLE\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inactive product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inactiveProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Conflict PRODUCT_UNAVAILABLE\", () => pm.expect(json.errors.issues.map(issue => issue.code)).to.include(\"PRODUCT_UNAVAILABLE\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing inventory",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{missingInventoryProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Conflict INVENTORY_MISSING\", () => pm.expect(json.errors.issues.map(issue => issue.code)).to.include(\"INVENTORY_MISSING\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Insufficient stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{zeroStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Conflict INSUFFICIENT_STOCK\", () => pm.expect(json.errors.issues.map(issue => issue.code)).to.include(\"INSUFFICIENT_STOCK\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER — valid opt-in demo policy",
+      "item": [
+        {
+          "name": "Direct demo quote",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Validated quote uses server monetary values and safe metadata\", () => {",
+                  "  const data = json.data;",
+                  "  const fee = pm.variables.get(\"demoDirectFee\");",
+                  "  const minor = (value) => BigInt(value.replace(\".\", \"\"));",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(data.validationStatus).to.eql(\"VALIDATED\");",
+                  "  pm.expect(data.fulfillmentMethod).to.eql(\"DIRECT_DELIVERY\");",
+                  "  pm.expect(data.quote.currency).to.eql(\"IDR\");",
+                  "  pm.expect(data.quote.policySource).to.eql(\"DEMO\");",
+                  "  pm.expect(data.quote.provisional).to.eql(false);",
+                  "  pm.expect(data.quote.policyId).to.be.a(\"string\");",
+                  "  pm.expect(data.quote.policyVersion).to.be.a(\"string\");",
+                  "  pm.expect(isNaN(Date.parse(data.quote.calculatedAt))).to.eql(false);",
+                  "  pm.expect(data.shippingFee).to.eql(fee);",
+                  "  pm.expect(data.items[0].unitPrice).to.eql(pm.variables.get(\"expectedUnitPrice\"));",
+                  "  pm.expect(data.items[0].lineSubtotal).to.eql(data.subtotal);",
+                  "  pm.expect(minor(data.total).toString()).to.eql((minor(data.subtotal) + minor(fee)).toString());",
+                  "  for (const key of [\"orderId\",\"recipientPhone\",\"recipientName\",\"deliveryAddress\",\"coordinates\",\"estimatedCost\",\"costBreakdown\",\"batchId\"]) pm.expect(data).not.to.have.property(key);",
+                  "});",
+                  "pm.test(\"Direct and batch customer tariffs are comparable in this context\", () => {",
+                  "  const comparison = json.data.quote.comparison;",
+                  "  pm.expect(comparison.directShippingFee).to.eql(pm.variables.get(\"demoDirectFee\"));",
+                  "  pm.expect(comparison.batchShippingFee).to.eql(pm.variables.get(\"demoBatchFee\"));",
+                  "  pm.expect(comparison.directMinusBatch).to.eql(pm.variables.get(\"directMinusBatch\"));",
+                  "  pm.expect(comparison).not.to.have.property(\"savings\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batch provisional demo quote",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"BATCH_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Validated quote uses server monetary values and safe metadata\", () => {",
+                  "  const data = json.data;",
+                  "  const fee = pm.variables.get(\"demoBatchFee\");",
+                  "  const minor = (value) => BigInt(value.replace(\".\", \"\"));",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(data.validationStatus).to.eql(\"VALIDATED\");",
+                  "  pm.expect(data.fulfillmentMethod).to.eql(\"BATCH_DELIVERY\");",
+                  "  pm.expect(data.quote.currency).to.eql(\"IDR\");",
+                  "  pm.expect(data.quote.policySource).to.eql(\"DEMO\");",
+                  "  pm.expect(data.quote.provisional).to.eql(true);",
+                  "  pm.expect(data.quote.policyId).to.be.a(\"string\");",
+                  "  pm.expect(data.quote.policyVersion).to.be.a(\"string\");",
+                  "  pm.expect(isNaN(Date.parse(data.quote.calculatedAt))).to.eql(false);",
+                  "  pm.expect(data.shippingFee).to.eql(fee);",
+                  "  pm.expect(data.items[0].unitPrice).to.eql(pm.variables.get(\"expectedUnitPrice\"));",
+                  "  pm.expect(data.items[0].lineSubtotal).to.eql(data.subtotal);",
+                  "  pm.expect(minor(data.total).toString()).to.eql((minor(data.subtotal) + minor(fee)).toString());",
+                  "  for (const key of [\"orderId\",\"recipientPhone\",\"recipientName\",\"deliveryAddress\",\"coordinates\",\"estimatedCost\",\"costBreakdown\",\"batchId\"]) pm.expect(data).not.to.have.property(key);",
+                  "});",
+                  "pm.test(\"Direct and batch customer tariffs are comparable in this context\", () => {",
+                  "  const comparison = json.data.quote.comparison;",
+                  "  pm.expect(comparison.directShippingFee).to.eql(pm.variables.get(\"demoDirectFee\"));",
+                  "  pm.expect(comparison.batchShippingFee).to.eql(pm.variables.get(\"demoBatchFee\"));",
+                  "  pm.expect(comparison.directMinusBatch).to.eql(pm.variables.get(\"directMinusBatch\"));",
+                  "  pm.expect(comparison).not.to.have.property(\"savings\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Direct without area has no compatible batch comparison",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"No comparison without a valid alternative\", () => pm.expect(json.data.quote.comparison).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER — demo disabled; omit flag or set false",
+      "item": [
+        {
+          "name": "Direct requires a delivery policy",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Shipping policy result\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.errors.shippingPolicy).to.eql(\"DEMO_DISABLED\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER — demo true with missing fee",
+      "item": [
+        {
+          "name": "Missing shipping configuration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"DIRECT_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Shipping policy result\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.errors.shippingPolicy).to.eql(\"MISSING_CONFIGURATION\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER — demo true with malformed fee",
+      "item": [
+        {
+          "name": "Invalid shipping configuration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"BATCH_DELIVERY\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\",\n  \"deliveryAddress\": \"Alamat sintetis untuk QA\",\n  \"deliveryArea\": \"Area sintetis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Shipping policy result\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.errors.shippingPolicy).to.eql(\"INVALID_CONFIGURATION\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER — controlled non-production Prisma P1001",
+      "item": [
+        {
+          "name": "Temporary database failure",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/quote",
+            "description": "Use a valid CUSTOMER session and a controlled non-production outage or simulated P1001. Restore database availability and rerun Pickup remains free to check recovery.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{activeBranchId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{inStockProductId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfillmentMethod\": \"SELF_PICKUP\",\n  \"recipientName\": \"Pelanggan Sintetis\",\n  \"recipientPhone\": \"081234567890\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Safe infrastructure response\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.eql(\"Layanan sementara tidak tersedia. Silakan coba lagi.\"); pm.expect(json.errors?.shippingPolicy).to.eql(undefined); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
