@@ -93,6 +93,44 @@
   background: var(--yellow);
 }
 
+.cart-payment-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 18px;
+  padding: clamp(14px, 2.5vw, 22px);
+  border: 1px solid #e4cb83;
+  border-radius: 16px;
+  background: #fff8e4;
+  overflow-wrap: anywhere;
+}
+
+.cart-payment-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 11px;
+  background: #ffe9aa;
+}
+
+.cart-payment-notice h2 { font-weight: 800; }
+.cart-payment-notice p { margin-top: 3px; color: #5e4d27; font-size: 13px; }
+.cart-payment-notice .button { min-height: 44px; gap: 8px; white-space: normal; }
+.cart-payment-notice svg { flex: none; }
+.cart-page-live button { min-height: 44px; margin-top: 6px; }
+
+@media (max-width: 680px) {
+  .cart-payment-notice { grid-template-columns: auto minmax(0, 1fr); }
+  .cart-payment-notice .button { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-payment-notice .button { transition: none; }
+  .cart-payment-notice .button:hover { transform: none; }
+}
+
 .cart-page-branch,
 .cart-page-items,
 .cart-page-summary,

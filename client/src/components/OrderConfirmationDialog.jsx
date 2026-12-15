@@ -97,7 +97,7 @@ export default function OrderConfirmationDialog({
 
       <ul className="order-outcome-notes">
         <li><Icon name="box" size={17} /> Stok dialokasikan saat pesanan dibuat. Stok seluruh cabang adalah simulasi.</li>
-        <li><Icon name="shield" size={17} /> Pesanan menunggu verifikasi. Pembayaran belum dilakukan.</li>
+        <li><Icon name="shield" size={17} /> Pesanan menunggu verifikasi. Pilih cara bayar setelah pesanan dibuat.</li>
       </ul>
 
       {busy && (

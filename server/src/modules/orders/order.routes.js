@@ -1,9 +1,11 @@
 import { Router } from "express";
+import { z } from "zod";
 import { authenticate, authorize } from "../../middleware/auth.js";
-import { createOrder, findOwnedOrder, OrderError } from "./order.service.js";
+import { createOrder, findOwnedOrder, findOwnedOrderById, OrderError } from "./order.service.js";
 import { checkoutKeySchema, parseOrderInput } from "./order.validation.js";
 
 const router = Router();
+const orderIdSchema = z.uuid().transform((value) => value.toLowerCase());
 
 export function orderWriteOrigin(req, res, next) {
   const origin = req.get("Origin");
@@ -51,6 +53,14 @@ router.get("/by-checkout-key/:checkoutKey", async (req, res) => {
   if (!key.success) return res.status(400).json({ success: false, message: "Kunci checkout tidak valid." });
   const order = await findOwnedOrder(req.user.id, key.data);
   if (!order) return res.status(404).json({ success: false, message: "Pesanan dengan kunci ini belum ditemukan." });
+  return res.json({ success: true, data: { order } });
+});
+
+router.get("/:orderId", async (req, res) => {
+  const orderId = orderIdSchema.safeParse(req.params.orderId);
+  if (!orderId.success) return res.status(400).json({ success: false, message: "ID pesanan tidak valid." });
+  const order = await findOwnedOrderById(req.user.id, orderId.data);
+  if (!order) return res.status(404).json({ success: false, message: "Pesanan tidak ditemukan." });
   return res.json({ success: true, data: { order } });
 });
 

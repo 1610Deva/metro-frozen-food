@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import BranchSelectionDialog from "../components/BranchSelectionDialog";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
 import { useAuth } from "../context/useAuth";
+import { api } from "../lib/api";
 import { readOrderAttempt } from "../utils/order-attempt";
 import { useBranch } from "../context/useBranch";
 import { useCart } from "../context/useCart";
@@ -107,8 +108,69 @@ function CartSummary({ count, estimatedSubtotal, isRefreshing, checkoutBlocked }
   );
 }
 
+function UnfinishedPayment({ accountId, sessionKey, isCurrentSession }) {
+  const navigate = useNavigate();
+  const [result, setResult] = useState(null);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    if (!isCurrentSession(sessionKey)) return;
+    const controller = new AbortController();
+    const isCurrent = () => !controller.signal.aborted && isCurrentSession(sessionKey);
+    api("/orders/unfinished-payment", {
+      headers: { "X-Checkout-Account": accountId }, signal: controller.signal,
+    }).then(({ data }) => {
+      if (isCurrent()) setResult({ orderId: data.order?.id });
+    }).catch(() => {
+      if (isCurrent()) setResult({ failed: true });
+    });
+    return () => controller.abort();
+  }, [accountId, isCurrentSession, retry, sessionKey]);
+
+  function refresh() {
+    setResult(null);
+    setRetry(value => value + 1);
+  }
+
+  useEffect(() => {
+    function onPageShow(event) {
+      if (event.persisted) refresh();
+    }
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
+  function resumePayment() {
+    if (!result?.orderId || !isCurrentSession(sessionKey)) return;
+    try {
+      navigate(readOrderAttempt(accountId) ? "/checkout" : "/orders/" + encodeURIComponent(result.orderId) + "/payment");
+    } catch {
+      setResult({ failed: true });
+    }
+  }
+
+  if (!isCurrentSession(sessionKey)) return null;
+  return <>
+    <div className="cart-page-live" role="status">{!result && "Memeriksa pembayaran tertunda…"}</div>
+    {result?.failed && <div className="cart-page-live" role="alert">
+      <p>Pembayaran tertunda belum dapat diperiksa. Jika masalah berlanjut, periksa status checkout.</p>
+      <button type="button" className="button button-secondary" onClick={refresh}>Coba lagi</button>
+    </div>}
+    {result?.orderId && <section className="cart-payment-notice" aria-labelledby="cart-payment-title">
+      <span className="cart-payment-icon"><Icon name="wallet" size={22} /></span>
+      <div>
+        <h2 id="cart-payment-title">Selesaikan Pembayaran Pesananmu</h2>
+        <p>Ada pesanan yang masih memerlukan pilihan pembayaran. Stok untuk pesanan tersebut sudah dialokasikan.</p>
+      </div>
+      <button type="button" className="button button-primary" onClick={resumePayment}>
+        Lanjutkan Pembayaran <Icon name="arrow" size={17} />
+      </button>
+    </section>}
+  </>;
+}
+
 export default function CartPage() {
-  const { user } = useAuth();
+  const { user, sessionKey, isCurrentSession } = useAuth();
   const [hasOrderAttempt] = useState(() => {
     try {
       return Boolean(user?.id && readOrderAttempt(user.id));
@@ -204,6 +266,9 @@ export default function CartPage() {
               </ol>
             </nav>
           </div>
+
+          {user?.role === "CUSTOMER" && <UnfinishedPayment key={JSON.stringify([user.id, sessionKey])}
+            accountId={user.id} sessionKey={sessionKey} isCurrentSession={isCurrentSession} />}
 
           <section className="cart-page-branch" aria-labelledby="cart-branch-title">
             <span className="cart-page-branch-icon"><Icon name="pin" size={21} /></span>

@@ -3,47 +3,32 @@ import { Link } from "react-router";
 import { branchLabel } from "../utils/branch-display";
 import { METHODS } from "../utils/checkout";
 import { formatRupiah } from "../utils/currency";
+import { orderConfirmationPresentation } from "../utils/order-confirmation";
 import Icon from "./Icon";
 import "./OrderOutcome.css";
 
-const STATUS_LABELS = {
-  PENDING: "Menunggu Verifikasi",
-  CONFIRMED: "Dikonfirmasi",
-  PROCESSING: "Sedang Diproses",
-  READY_FOR_PICKUP: "Siap Diambil",
-  WAITING_FOR_BATCH: "Menunggu Pengiriman Gabungan",
-  BATCH_ASSIGNED: "Grup Pengiriman Ditentukan",
-  OUT_FOR_DELIVERY: "Sedang Dikirim",
-  COMPLETED: "Selesai",
-  CANCELLED: "Dibatalkan",
-  REJECTED: "Ditolak",
-};
+const orderDate = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta",
+});
 
-function nextSteps({ status, fulfillmentMethod }) {
-  if (["COMPLETED", "CANCELLED", "REJECTED"].includes(status)) return null;
-  if (fulfillmentMethod === "SELF_PICKUP") {
-    if (status === "READY_FOR_PICKUP") return "Ambil pesanan di cabang yang tertera.";
-    if (status === "PENDING") return "Tunggu konfirmasi sebelum mengambil pesanan di cabang.";
-    return "Ambil pesanan di cabang setelah statusnya menunjukkan siap diambil.";
-  }
-  if (fulfillmentMethod === "DIRECT_DELIVERY") {
-    if (status === "PENDING") return "Tunggu konfirmasi pesanan dan proses pengiriman ke alamat tujuan.";
-    if (status === "OUT_FOR_DELIVERY") return "Siapkan penerima di alamat tujuan saat pesanan tiba.";
-    return "Tunggu kabar tentang proses pengiriman ke alamat tujuan.";
-  }
-  if (fulfillmentMethod === "BATCH_DELIVERY") {
-    return "Tunggu informasi dari pengelola mengenai pengiriman gabungan.";
-  }
-  return null;
-}
-
-export default function OrderSuccessPanel({ order, hasCartItems, recoveryNotice, canRecover, busy, onRecover }) {
+export default function OrderSuccessPanel({ order, paymentOptions, hasCartItems, recoveryNotice, canRecover, busy, onRecover }) {
   const id = useId();
   const headingRef = useRef(null);
   const [copyFeedback, setCopyFeedback] = useState("");
   const method = METHODS.find(({ id }) => id === order.fulfillmentMethod);
   const quantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
-  const guidance = nextSteps(order);
+  const { heading, statusLabel, attention, guidance } = orderConfirmationPresentation(order);
+  const payment = paymentOptions?.payment;
+  let paymentText = "Pengaturan pembayaran belum selesai.";
+  if (payment?.status === "PAID") paymentText = "Pembayaran telah diverifikasi.";
+  else if (payment?.status === "REJECTED") paymentText = "Pembayaran ditolak. Hubungi pengelola dengan kode pesanan Anda.";
+  else if (payment?.status === "AWAITING_VERIFICATION") paymentText = "Transfer Bank · Menunggu Verifikasi Pembayaran";
+  else if (payment?.method === "COD") paymentText = "Bayar Saat Pesanan Diterima";
+  else if (payment?.method === "PAY_AT_STORE") paymentText = "Bayar Saat Pengambilan";
+  if (["CANCELLED", "REJECTED"].includes(order.status) && payment?.status === "PENDING_PAYMENT") {
+    paymentText = "Metode tunai tercatat pada pesanan ini.";
+  }
+  const createdAt = new Date(order.createdAt);
 
   useLayoutEffect(() => {
     headingRef.current.focus();
@@ -62,11 +47,12 @@ export default function OrderSuccessPanel({ order, hasCartItems, recoveryNotice,
   return (
     <section className="order-success-panel" aria-labelledby={id + "-title"}>
       <header className="order-success-heading">
-        <span className="order-outcome-icon"><Icon name="check" size={34} strokeWidth={2.5} /></span>
-        <h1 ref={headingRef} tabIndex={-1} id={id + "-title"}>Pesanan Berhasil Dibuat!</h1>
-        <p>Terima kasih sudah berbelanja di Metro Frozen Food. Simpan kode pesanan untuk referensi.</p>
+        <span className="order-outcome-icon" data-attention={attention}>
+          <Icon name={attention ? "close" : "check"} size={34} strokeWidth={2.5} />
+        </span>
+        <h1 ref={headingRef} tabIndex={-1} id={id + "-title"}>{heading}</h1>
         <span className="order-status-chip" data-pending={order.status === "PENDING"}>
-          {STATUS_LABELS[order.status] ?? "Status belum tersedia"}
+          {statusLabel}
         </span>
       </header>
 
@@ -84,6 +70,12 @@ export default function OrderSuccessPanel({ order, hasCartItems, recoveryNotice,
       </div>
 
       <dl className="order-detail-list">
+        {Number.isFinite(createdAt.getTime()) && (
+          <div>
+            <dt>Dibuat</dt>
+            <dd><time dateTime={createdAt.toISOString()}>{orderDate.format(createdAt)} WIB</time></dd>
+          </div>
+        )}
         <div>
           <dt><Icon name={method?.icon ?? "box"} size={18} /> Metode</dt>
           <dd>{method?.label ?? "Metode belum tersedia"}</dd>
@@ -98,6 +90,21 @@ export default function OrderSuccessPanel({ order, hasCartItems, recoveryNotice,
         </div>
       </dl>
 
+      <section className="order-product-summary" aria-labelledby={id + "-items"}>
+        <h2 id={id + "-items"}>Produk dalam pesanan</h2>
+        <ul>
+          {order.items.map((item) => (
+            <li key={item.productId}>
+              <div>
+                <strong>{item.productName}</strong>
+                <span>{item.quantity.toLocaleString("id-ID")} × {formatRupiah(Number(item.unitPrice))}</span>
+              </div>
+              <strong>{formatRupiah(Number(item.lineSubtotal))}</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="order-total-card" aria-label="Ringkasan nominal pesanan">
         <dl className="order-total-breakdown">
           <div><dt>Subtotal</dt><dd>{formatRupiah(Number(order.subtotal))}</dd></div>
@@ -107,7 +114,10 @@ export default function OrderSuccessPanel({ order, hasCartItems, recoveryNotice,
           <span>Total pesanan</span>
           <strong>{formatRupiah(Number(order.totalAmount))}</strong>
         </div>
-        <p>Pembayaran belum tersedia.</p>
+        <p>{paymentOptions ? paymentText : "Tunggu sampai pemulihan pesanan selesai untuk melanjutkan."}</p>
+        {paymentOptions?.eligible && <Link className="button button-primary" to={`/orders/${order.id}/payment`}>
+          Lanjutkan pembayaran
+        </Link>}
       </section>
 
       <div className="order-success-guidance">

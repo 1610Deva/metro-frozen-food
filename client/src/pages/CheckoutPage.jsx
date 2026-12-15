@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
@@ -105,9 +105,9 @@ function CheckoutSummary({ cart, snapshot, method, orderEnabled, retry, onCreate
       )}
       <p>Stok di semua cabang merupakan data simulasi, termasuk cabang yang mewakili toko aktual.</p>
       <button type="button" className="button button-primary button-wide" disabled={!orderEnabled} onClick={onCreateOrder}>
-        {retry ? "Kirim ulang data asli" : "Buat Pesanan"} <Icon name="arrow" size={17} />
+        {retry ? "Kirim ulang data asli" : "Lanjut ke Pembayaran"} <Icon name="arrow" size={17} />
       </button>
-      <p>Pembayaran belum tersedia. Pesanan yang dibuat menunggu verifikasi.</p>
+      <p>Melanjutkan akan membuat pesanan berstatus menunggu verifikasi dan mengalokasikan stok. Anda memilih cara bayar pada halaman berikutnya.</p>
       <Link className="button button-wide checkout-back" to="/cart">Kembali ke Keranjang</Link>
     </aside>
   );
@@ -300,6 +300,9 @@ export default function CheckoutPage() {
   }
 
   const confirmedOrder = submission.feedback?.order;
+  if (confirmedOrder && submission.feedback.confirmationReady && !submission.busy) {
+    return <Navigate to={`/orders/${encodeURIComponent(confirmedOrder.id)}/payment`} replace />;
+  }
   if (confirmedOrder) {
     return (
       <>

@@ -8,6 +8,8 @@ import HomePage from "./pages/HomePage";
 import CatalogPage from "./pages/CatalogPage";
 import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
+import OrderPaymentPage from "./pages/OrderPaymentPage";
+import OrderConfirmationPage from "./pages/OrderConfirmationPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -74,6 +76,8 @@ export default function App() {
           <Route element={<ProtectedRoute roles={["CUSTOMER"]} />}>
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/orders/:orderId/payment" element={<OrderPaymentPage />} />
+            <Route path="/orders/:orderId/confirmation" element={<OrderConfirmationPage />} />
           </Route>
 
           <Route element={<GuestRoute />}>

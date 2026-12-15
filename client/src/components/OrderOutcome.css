@@ -355,3 +355,48 @@
 
   .order-submission-spinner { animation: none; }
 }
+
+.order-success-heading .order-outcome-icon[data-attention="true"] {
+  background: #fce8e8;
+  color: #902c2c;
+}
+
+.order-product-summary {
+  min-width: 0;
+  padding: .8rem .9rem;
+  border: 1px solid #e6edf4;
+  border-radius: .9rem;
+  background: var(--order-surface);
+}
+
+.order-product-summary h2 {
+  margin: 0 0 .35rem;
+  font-weight: 800;
+}
+
+.order-product-summary ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-product-summary li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .6fr);
+  gap: .3rem .6rem;
+  align-items: start;
+  padding-block: .55rem;
+}
+
+.order-product-summary li + li { border-top: 1px solid #dce5ee; }
+.order-product-summary li > strong { text-align: right; }
+.order-product-summary li span {
+  display: block;
+  color: var(--order-muted);
+  font-size: .875rem;
+}
+
+@media (max-width: 380px) {
+  .order-product-summary li { grid-template-columns: minmax(0, 1fr); }
+  .order-product-summary li > strong { text-align: left; }
+}

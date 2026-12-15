@@ -75,6 +75,7 @@ model User {
   updatedStocks   BranchStock[] @relation("StockUpdatedBy")
 
   orders             Order[]              @relation("CustomerOrders")
+  verifiedPayments Payment[] @relation("PaymentVerifier")
   verifiedOrders     Order[]              @relation("OrderVerifiedBy")
   managedBatches     DeliveryBatch[]      @relation("BatchManagedBy")
   orderStatusChanges OrderStatusHistory[] @relation("OrderStatusChangedBy")
@@ -190,6 +191,36 @@ model BranchStock {
   @@map("branch_stock")
 }
 
+enum PaymentMethod {
+  BANK_TRANSFER
+  COD
+  PAY_AT_STORE
+}
+
+enum PaymentStatus {
+  PENDING_PAYMENT
+  AWAITING_VERIFICATION
+  PAID
+  REJECTED
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  orderId        String        @unique @map("order_id") @db.Uuid
+  method         PaymentMethod
+  status         PaymentStatus
+  amount         Decimal       @db.Decimal(12, 2)
+  proofObjectKey String?       @map("proof_object_key")
+  verifiedById   String?       @map("verified_by")
+  verifiedAt     DateTime?     @map("verified_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  verifiedBy     User?         @relation("PaymentVerifier", fields: [verifiedById], references: [id], onDelete: Restrict)
+
+  @@map("payments")
+}
+
 model Order {
   id           String  @id @default(uuid()) @db.Uuid
   customerId   String  @map("customer_id")
@@ -232,6 +263,7 @@ model Order {
   batch      DeliveryBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
   verifiedBy User?          @relation("OrderVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
 
+  payment       Payment?
   items         OrderItem[]
   statusHistory OrderStatusHistory[]
 
