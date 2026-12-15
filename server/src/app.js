@@ -9,6 +9,7 @@ import branchRoutes from "./modules/branches/branch.routes.js";
 import checkoutRoutes from "./modules/checkout/checkout.routes.js";
 import paymentRoutes from "./modules/orders/payment.routes.js";
 import orderRoutes from "./modules/orders/order.routes.js";
+import adminRoutes from "./modules/admin/admin.routes.js";
 import { errorHandler } from "./middleware/error.js";
 
 const app = express();
@@ -48,8 +49,7 @@ app.use("/api/checkout", checkoutRoutes);
 app.use("/api/orders", paymentRoutes);
 app.use("/api/orders", orderRoutes);
 
-// Contoh rute yang dibatasi role (dipakai tim untuk dashboard admin nanti):
-// app.use('/api/admin', authenticate, authorize('ADMIN'), adminRoutes)
+app.use("/api/admin", adminRoutes);
 app.get("/api/admin/ping", authenticate, authorize("ADMIN"), (req, res) => {
   res.json({ success: true, message: "Halo admin!" });
 });

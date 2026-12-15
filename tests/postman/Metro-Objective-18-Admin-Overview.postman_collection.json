@@ -1,0 +1,49 @@
+{
+  "info": {
+    "name": "Metro Objective 18 - Admin Overview (read only)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use a QA deployment with existing synthetic data. Log in through the existing authentication request with the matching role and keep its cookie in the Postman cookie jar. For the guest scenario, remove that cookie for the API host. Run each scenario with the indicated session. This collection issues only GET requests and contains no credentials."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" }
+  ],
+  "item": [
+    {
+      "name": "ADMIN - dashboard snapshot",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/overview" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 with no-store', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'); });",
+              "const { success, data } = pm.response.json();",
+              "pm.test('WIB snapshot and exact payment format', () => { pm.expect(success).to.eql(true); pm.expect(data.timezone).to.eql('Asia/Jakarta'); pm.expect(data.businessDate).to.match(/^\\d{4}-\\d{2}-\\d{2}$/); pm.expect(data.metrics.verifiedPaymentsToday).to.match(/^\\d+\\.\\d{2}$/); });",
+              "pm.test('Bounded snapshots and unavailable batch readiness', () => { pm.expect(data.recentOrders).to.be.an('array').with.length.at.most(5); pm.expect(data.dailyBatchSummary.batches).to.be.an('array').with.length.at.most(10); pm.expect(data.metrics.batchReady).to.eql({count: null, reason: 'BATCH_ELIGIBILITY_UNAVAILABLE'}); });",
+              "pm.test('Order rows expose only overview fields', () => data.recentOrders.forEach(order => pm.expect(Object.keys(order).sort()).to.eql(['branch','createdAt','customerName','fulfillmentMethod','id','orderCode','payment','status','totalAmount'])));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER - role denied",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/overview" },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('HTTP 403 without privileged data', () => { pm.response.to.have.status(403); pm.expect(pm.response.json().data).to.be.undefined; pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'); });"
+        ] } }
+      ]
+    },
+    {
+      "name": "Guest - authentication required",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/overview" },
+      "event": [
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.test('HTTP 401 without privileged data', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().data).to.be.undefined; pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'); });"
+        ] } }
+      ]
+    }
+  ]
+}

@@ -13,7 +13,7 @@ import {
 } from "./AdminUi";
 
 function MissingData({ children = "Data belum tersedia." }) {
-  return <AdminEmptyState title="Belum ada data" message={children} />;
+  return <AdminEmptyState title="Belum terhubung" message={children} />;
 }
 
 function DisabledFilter({ label, value }) {
@@ -39,8 +39,8 @@ export function AdminOrdersPage() {
       <AdminPanel className="admin-table-panel">
         <AdminPanelHeader
           title="Daftar Pesanan"
-          description="Cari pesanan dari kelima cabang Metro Frozen Food."
-          action={<AdminStatus>— PESANAN</AdminStatus>}
+          description="Daftar lengkap, pencarian, dan filter menunggu integrasi pengelolaan pesanan."
+          action={<AdminStatus>Pratinjau</AdminStatus>}
         />
         <div className="admin-table-toolbar">
           <label className="admin-search admin-search--disabled">
@@ -53,24 +53,24 @@ export function AdminOrdersPage() {
         </div>
 
         {/* BACKEND DATA — daftar, filter, status pembayaran pesanan. */}
-        <AdminDataTable columns={[
+        <AdminDataTable label="Pratinjau daftar pesanan" columns={[
           "ID PESANAN",
           "PELANGGAN",
           "CABANG",
           "METODE",
           "PEMBAYARAN",
           "STATUS PESANAN",
-          "TOTAL",
+          { key: "total", content: "TOTAL", className: "admin-number" },
         ]}>
           <tr>
             <td className="admin-table__empty" colSpan={7}>
-              <MissingData>Pesanan akan tampil di sini saat data tersedia.</MissingData>
+              <MissingData>Lima pesanan terbaru sudah tersedia di Overview.</MissingData>
             </td>
           </tr>
         </AdminDataTable>
 
         <div className="admin-pagination" aria-label="Navigasi halaman pesanan">
-          <span>Menampilkan pesanan —</span>
+          <span>Pagination tersedia setelah daftar pesanan terhubung.</span>
           <div>
             <button type="button" disabled aria-label="Halaman sebelumnya">‹</button>
             <button type="button" disabled aria-current="page">—</button>
@@ -120,8 +120,8 @@ export function AdminBatchPage() {
           <Icon name="pin" size={15} />
         </span>
         <div>
-          <strong>Cabang pengiriman belum tersedia</strong>
-          <p>Usulan batch mempertimbangkan cabang, area tujuan, dan slot pengiriman.</p>
+          <strong>Pratinjau pengelompokan</strong>
+          <p>Penentuan kandidat dan pembuatan batch menunggu aturan zona, slot, dan integrasi Data Science.</p>
         </div>
         <AdminStatus>Slot belum tersedia</AdminStatus>
       </section>
@@ -130,21 +130,21 @@ export function AdminBatchPage() {
         <AdminPanel className="admin-batch-orders">
           <AdminPanelHeader
             title="Pesanan Bisa Digabung"
-            description="Pesanan gabungan dengan pembayaran terverifikasi."
+            description="Daftar kandidat belum terhubung dengan pemeriksaan kelayakan."
             action={<AdminStatus>— PESANAN</AdminStatus>}
           />
           {/* BACKEND DATA — daftar pesanan eligible/excluded dan slot pengiriman */}
-          <AdminDataTable columns={["PESANAN", "PELANGGAN", "AREA", "STATUS"]}>
+          <AdminDataTable label="Pratinjau kandidat batch" columns={["PESANAN", "PELANGGAN", "CABANG", "ZONA / SLOT", "STATUS"]}>
             <tr>
-              <td className="admin-table__empty" colSpan={4}>
-                <MissingData>Pesanan yang bisa digabung belum tersedia.</MissingData>
+              <td className="admin-table__empty" colSpan={5}>
+                <MissingData>Kandidat akan tampil setelah pemeriksaan kelayakan tersedia.</MissingData>
               </td>
             </tr>
           </AdminDataTable>
           <div className="admin-selection-summary">
             <span>Belum ada pesanan terpilih.</span>
             <AdminButton variant="primary" onClick={() => setPreviewOpen(true)}>
-              Buat Batch Pengiriman <Icon name="arrow" size={14} />
+              Pratinjau Batch <Icon name="arrow" size={14} />
             </AdminButton>
           </div>
         </AdminPanel>
@@ -152,13 +152,13 @@ export function AdminBatchPage() {
         <AdminPanel className="admin-batch-map">
           <AdminPanelHeader
             title="Pratinjau Rute"
-            description="Rute ilustratif · bukan navigasi aktual."
+            description="Rute belum terhubung."
           />
           <div className="admin-map-placeholder">
             <span className="admin-map-placeholder__pin" aria-hidden="true">
               <Icon name="pin" size={17} />
             </span>
-            <p>Rute akan ditampilkan setelah pesanan tersedia.</p>
+            <p>Pratinjau memerlukan pesanan terpilih dan integrasi penentuan rute.</p>
           </div>
           <div className="admin-map-summary">
             <span>Urutan pemberhentian</span>
@@ -191,7 +191,7 @@ export function AdminAnalyticsPage() {
       <AdminPageHeader
         eyebrow="04 / DASHBOARD ADMIN"
         title="Analytics"
-        description="Lihat performa penjualan dan kebutuhan stok cabang."
+        description="Pratinjau laporan penjualan dan kebutuhan stok. Sumber data analitik belum terhubung."
         action={(
           <label className="admin-period-filter">
             <span><Icon name="calendar" size={14} /> Periode</span>

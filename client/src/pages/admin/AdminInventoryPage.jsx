@@ -4,7 +4,7 @@ import Icon from "../../components/Icon";
 import { FormField, inputClass } from "../../components/FormField";
 import { getBranchInventory, getBranches } from "../../services/branch.service";
 import { getProducts } from "../../services/product.service";
-import { branchLabel, branchName } from "../../utils/branch-display";
+import { branchLabel, branchName, compareBranches } from "../../utils/branch-display";
 import {
   AdminButton,
   AdminDataTable,
@@ -13,19 +13,12 @@ import {
   AdminPageHeader,
   AdminPanel,
   AdminPanelHeader,
+  AdminSkeleton,
   AdminStatus,
 } from "./AdminUi";
 
 const apiPageSize = 60;
 const uiPageSize = 8;
-
-const branchScreens = [
-  { slug: "gubeng", name: "Gubeng" },
-  { slug: "kenjeran", name: "Kenjeran" },
-  { slug: "sukolilo", name: "Sukolilo" },
-  { slug: "rungkut", name: "Rungkut" },
-  { slug: "wonokromo", name: "Wonokromo" },
-];
 
 const integerFormat = new Intl.NumberFormat("id-ID");
 
@@ -37,6 +30,15 @@ function toBranchSlug(name) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 }
+
+function resolveBranch(branches, routeValue) {
+  const direct = branches.find(({ id }) => id === routeValue);
+  if (direct) return direct;
+  const matches = branches.filter(({ name }) => toBranchSlug(name) === routeValue);
+  return matches.length === 1 ? matches[0] : null;
+}
+
+const inventoryPath = (branch) => `/admin/inventory/${branch.id}`;
 
 async function collectAllPages(fetchPage, signal) {
   const first = await fetchPage(1, apiPageSize, signal);
@@ -51,28 +53,18 @@ async function collectAllPages(fetchPage, signal) {
 }
 
 function sumStock(rows) {
-  return rows.reduce((total, row) => total + Number(row.stockQuantity || 0), 0);
+  return rows.reduce((total, row) => total + (row.stockQuantity ?? 0), 0);
 }
 
 function countEmptyStocks(rows) {
-  return rows.filter((row) => Number(row.stockQuantity) === 0).length;
+  return rows.filter((row) => row.stockQuantity === 0).length;
 }
 
 function MissingData({ title = "Belum ada data", message = "Data belum tersedia.", icon = "inventory" }) {
   return <AdminEmptyState title={title} message={message} icon={icon} />;
 }
 
-function InventoryLoading() {
-  return (
-    <div className="admin-inventory-loading" role="status" aria-busy="true">
-      <span className="admin-inventory-loading__bar" />
-      <span className="admin-inventory-loading__bar" />
-      <span className="admin-inventory-loading__bar" />
-    </div>
-  );
-}
-
-function InventoryKpi({ icon, label, value, hint, variant = "neutral" }) {
+function InventoryKpi({ icon, label, value, hint, variant = "neutral", loading = false }) {
   return (
     <article className={`admin-inventory-kpi admin-inventory-kpi--${variant}`}>
       <span className="admin-inventory-kpi__icon" aria-hidden="true">
@@ -80,50 +72,48 @@ function InventoryKpi({ icon, label, value, hint, variant = "neutral" }) {
       </span>
       <div>
         <span className="admin-inventory-kpi__label">{label}</span>
-        <strong>{value}</strong>
+        {loading ? <AdminSkeleton rows={1} label={`Memuat ${label}`} /> : <strong>{value}</strong>}
         <small>{hint}</small>
       </div>
     </article>
   );
 }
 
-function InventoryTabs({ branchSlug }) {
+function InventoryTabs({ branchSlug, defaultBranch }) {
   return (
-    <div className="admin-inventory-tabs" role="tablist" aria-label="Tampilan stok">
+    <nav className="admin-inventory-tabs" aria-label="Tampilan stok">
       <Link
         className={`admin-inventory-tabs__item${branchSlug ? "" : " is-active"}`}
         to="/admin/inventory"
-        role="tab"
-        aria-selected={!branchSlug}
+        aria-current={!branchSlug ? "page" : undefined}
       >
         Semua Produk
       </Link>
-      <Link
+      {defaultBranch ? <Link
         className={`admin-inventory-tabs__item${branchSlug ? " is-active" : ""}`}
-        to="/admin/inventory/gubeng"
-        role="tab"
-        aria-selected={Boolean(branchSlug)}
+        to={inventoryPath(defaultBranch)}
+        aria-current={branchSlug ? "page" : undefined}
       >
         Stok per Cabang
-      </Link>
-    </div>
+      </Link> : <span className="admin-inventory-tabs__item" aria-disabled="true">Stok per Cabang</span>}
+    </nav>
   );
 }
 
-function BranchChips({ branches, branchSlug }) {
+function BranchChips({ branches, activeBranch }) {
   return (
     <nav className="admin-branch-list" aria-label="Pilih cabang">
-      {branchScreens.map((screen) => {
-        const branch = branches.find((candidate) => toBranchSlug(candidate.name) === screen.slug);
+      {branches.map((branch) => {
+        const active = activeBranch?.id === branch.id;
         return (
           <Link
-            className={`admin-branch-chip${branchSlug === screen.slug ? " is-active" : ""}`}
-            to={`/admin/inventory/${screen.slug}`}
-            key={screen.slug}
-            aria-current={branchSlug === screen.slug ? "page" : undefined}
+            className={`admin-branch-chip${active ? " is-active" : ""}`}
+            to={inventoryPath(branch)}
+            key={branch.id}
+            aria-current={active ? "page" : undefined}
           >
             <Icon name="pin" size={14} />
-            <span>{branch ? branchLabel(branch) : screen.name}</span>
+            <span>{branchLabel(branch)}</span>
           </Link>
         );
       })}
@@ -133,7 +123,7 @@ function BranchChips({ branches, branchSlug }) {
 
 function StockValue({ value }) {
   if (value === null || value === undefined) {
-    return <span className="admin-stock-value is-unavailable">—</span>;
+    return <span className="admin-stock-value is-unavailable">Belum tercatat</span>;
   }
 
   return (
@@ -169,7 +159,7 @@ function InventoryAdjustment({ product, branch, onClose }) {
         </>
       )}
     >
-      <p className="admin-modal__intro">Periksa jumlah sebelum menyimpan penyesuaian.</p>
+      <p className="admin-modal__intro">Simulasikan perubahan stok. Penyimpanan belum tersedia.</p>
       <div className="admin-adjustment-product">
         <span className="admin-adjustment-product__mark" aria-hidden="true">
           {(product.name?.[0] || "P").toUpperCase()}
@@ -242,6 +232,7 @@ export default function AdminInventoryPage() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [requestVersion, setRequestVersion] = useState(0);
   const isBranch = Boolean(branchSlug);
 
   useEffect(() => {
@@ -249,19 +240,13 @@ export default function AdminInventoryPage() {
     let active = true;
 
     async function loadStockData() {
-      setStatus("loading");
-      setError("");
-      setProducts([]);
-      setBranch(null);
-      setSummary({ totalProducts: null, totalStock: null, emptyStocks: null });
-
       try {
-        const availableBranches = await getBranches({ signal: controller.signal });
+        const availableBranches = [...await getBranches({ signal: controller.signal })].sort(compareBranches);
         if (!active) return;
         setBranches(availableBranches);
 
         if (branchSlug) {
-          const activeBranch = availableBranches.find((candidate) => toBranchSlug(candidate.name) === branchSlug);
+          const activeBranch = resolveBranch(availableBranches, branchSlug);
           if (!activeBranch) {
             setStatus("branch-missing");
             return;
@@ -309,11 +294,13 @@ export default function AdminInventoryPage() {
         ]);
         if (!active) return;
 
+        const indexedInventory = branchInventory.map(({ branch, inventory }) => ({
+          id: branch.id, quantities: new Map(inventory.map((row) => [row.id, row.stockQuantity])),
+        }));
         const combinedProducts = catalog.data.map((product) => {
-          const stockByBranch = Object.fromEntries(branchInventory.map(({ branch: stockBranch, inventory }) => {
-            const stock = inventory.find((row) => row.id === product.id);
-            return [stockBranch.id, stock ? stock.stockQuantity : null];
-          }));
+          const stockByBranch = Object.fromEntries(indexedInventory.map(({ id, quantities }) => [
+            id, quantities.get(product.id) ?? null,
+          ]));
           const knownStocks = Object.values(stockByBranch).filter((quantity) => quantity !== null);
           return {
             ...product,
@@ -334,7 +321,9 @@ export default function AdminInventoryPage() {
         setStatus(combinedProducts.length ? "ready" : "empty");
       } catch (loadError) {
         if (!active || controller.signal.aborted) return;
-        setError(loadError.message || "Data inventaris tidak dapat dimuat.");
+        setError(loadError.status === 404
+          ? "Cabang atau inventaris yang diminta sudah tidak tersedia."
+          : "Data inventaris tidak dapat dimuat.");
         setStatus("error");
       }
     }
@@ -344,7 +333,7 @@ export default function AdminInventoryPage() {
       active = false;
       controller.abort();
     };
-  }, [branchSlug]);
+  }, [branchSlug, requestVersion]);
 
   const filteredProducts = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("id-ID");
@@ -358,11 +347,19 @@ export default function AdminInventoryPage() {
 
   const pageCount = Math.max(1, Math.ceil(filteredProducts.length / uiPageSize));
   const visibleProducts = filteredProducts.slice((page - 1) * uiPageSize, page * uiPageSize);
-  const activeBranchScreen = branchScreens.find((item) => item.slug === branchSlug);
+  const activeBranch = branchSlug ? resolveBranch(branches, branchSlug) : null;
   const pageTitle = "Pengelolaan Stok";
   const pageDescription = isBranch
-    ? "Pantau ketersediaan dan lakukan penyesuaian stok per cabang."
-    : "Bandingkan stok setiap produk di lima cabang Surabaya.";
+    ? "Pantau stok tercatat dan simulasikan penyesuaian per cabang."
+    : "Bandingkan stok tercatat setiap produk di cabang aktif.";
+
+  function retryInventory() {
+    setStatus("loading");
+    setError("");
+    setSummary({ totalProducts: null, totalStock: null, emptyStocks: null });
+    setPage(1);
+    setRequestVersion((version) => version + 1);
+  }
 
   function updateSearch(value) {
     setQuery(value);
@@ -377,18 +374,19 @@ export default function AdminInventoryPage() {
         description={pageDescription}
       />
 
-      <InventoryTabs branchSlug={branchSlug} />
-      <BranchChips branches={branches} branchSlug={branchSlug} />
+      <InventoryTabs branchSlug={branchSlug} defaultBranch={activeBranch ?? branches[0]} />
+      {branches.length > 0 && <BranchChips branches={branches} activeBranch={activeBranch} />}
+      <p className="admin-overview-note">Stok di seluruh cabang merupakan simulasi. Produk tanpa catatan stok tidak dihitung sebagai stok habis.</p>
 
-      {isBranch && (
+      {isBranch && activeBranch && (
         <section className="admin-branch-overview">
           <div>
             <span className="admin-overview__eyebrow">CABANG</span>
-            <strong>{branch ? branchLabel(branch) : activeBranchScreen?.name || "Cabang"}</strong>
+            <strong>{branchLabel(activeBranch)}</strong>
             <p>Inventaris · {summary.totalProducts ?? "—"} SKU</p>
           </div>
           <div className="admin-branch-overview__stats">
-            <div><span>TOTAL STOK</span><strong>{summary.totalStock === null ? "—" : `${integerFormat.format(summary.totalStock)} unit`}</strong></div>
+            <div><span>STOK TERCATAT</span><strong>{summary.totalStock === null ? "—" : `${integerFormat.format(summary.totalStock)} unit`}</strong></div>
             <div title="Ambang minimum belum tersedia dari API"><span>MENIPIS</span><strong>—</strong></div>
             <div><span>HABIS</span><strong>{summary.emptyStocks === null ? "—" : integerFormat.format(summary.emptyStocks)}</strong></div>
           </div>
@@ -400,12 +398,14 @@ export default function AdminInventoryPage() {
           <InventoryKpi
             icon="box"
             label="Produk aktif"
+            loading={status === "loading"}
             value={summary.totalProducts === null ? "—" : integerFormat.format(summary.totalProducts)}
             hint="SKU di katalog"
           />
           <InventoryKpi
             icon="inventory"
-            label="Total stok"
+            label="Stok tercatat"
+            loading={status === "loading"}
             value={summary.totalStock === null ? "—" : integerFormat.format(summary.totalStock)}
             hint="Unit stok tercatat di cabang"
           />
@@ -419,6 +419,7 @@ export default function AdminInventoryPage() {
           <InventoryKpi
             icon="close"
             label="Stok habis"
+            loading={status === "loading"}
             value={summary.emptyStocks === null ? "—" : integerFormat.format(summary.emptyStocks)}
             hint="Produk-cabang dengan stok 0"
             variant="danger"
@@ -428,9 +429,9 @@ export default function AdminInventoryPage() {
 
       <AdminPanel className="admin-table-panel admin-inventory-panel">
         <AdminPanelHeader
-          title={isBranch ? `Inventaris ${branch?.name || activeBranchScreen?.name || "Cabang"}` : "Stok Semua Produk"}
+          title={isBranch ? (activeBranch ? `Inventaris ${branchLabel(activeBranch)}` : "Inventaris Cabang") : "Stok Semua Produk"}
           description={isBranch
-            ? "Kelola jumlah fisik dan pantau batas minimum per produk."
+            ? "Daftar produk aktif dengan catatan stok di cabang ini."
             : "Jumlah dalam unit · pilih nama cabang untuk melihat rincian."}
           action={status === "ready" ? <AdminStatus>{summary.totalProducts} SKU</AdminStatus> : undefined}
         />
@@ -465,7 +466,7 @@ export default function AdminInventoryPage() {
                     </div>
                   </td>
                   <td>{product.category?.name || "—"}</td>
-                  <td>{integerFormat.format(product.stockQuantity)} unit</td>
+                  <td className="admin-number">{integerFormat.format(product.stockQuantity)} unit</td>
                   <td title="Ambang minimum belum tersedia dari API">—</td>
                   <td>
                     <AdminStatus variant={product.stockQuantity === 0 ? "warning" : "success"}>
@@ -477,9 +478,9 @@ export default function AdminInventoryPage() {
                       className="admin-table-action"
                       type="button"
                       onClick={() => setSelectedProduct(product)}
-                      aria-label={`Kelola stok ${product.name}`}
+                      aria-label={`Pratinjau penyesuaian stok ${product.name}`}
                     >
-                      Kelola Stok <Icon name="arrow" size={13} />
+                      Pratinjau Stok <Icon name="arrow" size={13} />
                     </button>
                   </td>
                 </tr>
@@ -493,9 +494,10 @@ export default function AdminInventoryPage() {
               "KATEGORI",
               ...branches.map((stockBranch) => ({
                 key: stockBranch.id,
-                content: <Link className="admin-table__branch-link" to={`/admin/inventory/${toBranchSlug(stockBranch.name)}`}>{branchLabel(stockBranch)} ↗</Link>,
+                className: "admin-number",
+                content: <Link className="admin-table__branch-link" to={inventoryPath(stockBranch)}>{branchLabel(stockBranch)} ↗</Link>,
               })),
-              "TOTAL",
+              { key: "total", className: "admin-number", content: "TOTAL TERCATAT" },
             ]}>
               {visibleProducts.length ? visibleProducts.map((product) => (
                 <tr key={product.id}>
@@ -512,11 +514,11 @@ export default function AdminInventoryPage() {
                   </td>
                   <td>{product.category?.name || "—"}</td>
                   {branches.map((stockBranch) => (
-                    <td key={stockBranch.id}>
+                    <td key={stockBranch.id} className="admin-number">
                       <StockValue value={product.stockByBranch[stockBranch.id]} />
                     </td>
                   ))}
-                  <td>
+                  <td className="admin-number">
                     <strong className="admin-stock-total">
                       {product.totalStock === null ? "—" : integerFormat.format(product.totalStock)}
                     </strong>
@@ -529,13 +531,14 @@ export default function AdminInventoryPage() {
           )
         ) : (
           <div className="admin-table-state">
-            {status === "loading" ? <InventoryLoading /> : (
+            {status === "loading" ? <AdminSkeleton rows={5} label="Memuat inventaris" /> : (
               <MissingData
                 title={status === "branch-missing" ? "Cabang belum tersedia" : status === "error" ? "Data tidak dapat dimuat" : "Belum ada produk"}
-                message={status === "error" ? error : status === "branch-missing" ? "Cabang ini tidak ditemukan pada daftar aktif." : status === "empty" ? "Belum ada produk aktif di katalog." : "Data inventaris belum tersedia."}
+                message={status === "error" ? error : status === "branch-missing" ? "Pilih cabang aktif dari daftar di atas." : isBranch ? "Cabang ini belum memiliki catatan stok untuk produk aktif." : "Belum ada produk aktif di katalog."}
                 icon={status === "branch-missing" ? "pin" : status === "error" ? "warning" : "inventory"}
               />
             )}
+            {(status === "error" || status === "branch-missing") && <AdminButton onClick={retryInventory}>Coba lagi</AdminButton>}
           </div>
         )}
 
@@ -551,9 +554,7 @@ export default function AdminInventoryPage() {
         )}
         {!isBranch && status === "ready" && (
           <div className="admin-inventory-footnote">
-            <AdminStatus variant="warning">Menipis</AdminStatus>
-            <AdminStatus variant="danger">Habis</AdminStatus>
-            <span>Ambang minimum belum tersedia dari API.</span>
+            <span>0 = stok habis. Belum tercatat = catatan stok tidak ditemukan. Ambang minimum belum tersedia.</span>
             <span>{products.length} SKU · {branches.length} cabang</span>
           </div>
         )}

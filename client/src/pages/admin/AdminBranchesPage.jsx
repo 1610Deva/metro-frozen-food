@@ -9,16 +9,17 @@ import {
   AdminPageHeader,
   AdminPanel,
   AdminPanelHeader,
+  AdminSkeleton,
   AdminStatus,
 } from "./AdminUi";
 
 const branchColumns = ["KODE", "NAMA CABANG", "ALAMAT", "STATUS", "AKSI"];
 
-function BranchMetric({ label, value, hint, variant = "default" }) {
+function BranchMetric({ label, value, hint, variant = "default", loading = false }) {
   return (
     <article className={`admin-branch-metric admin-branch-metric--${variant}`}>
       <span>{label}</span>
-      <strong>{value}</strong>
+      {loading ? <AdminSkeleton rows={1} label={`Memuat ${label}`} /> : <strong>{value}</strong>}
       <small>{hint}</small>
     </article>
   );
@@ -28,11 +29,10 @@ function BranchRows({ branches }) {
   return branches.map((branch) => (
     <tr key={branch.id}>
       <td><strong className="admin-branch-code">{branch.code}</strong></td>
-      <td>{branchLabel(branch)}</td>
+      <td><strong>{branchLabel(branch)}</strong></td>
       <td>{branch.address || "Alamat belum tersedia"}</td>
       <td>
-        {/* BACKEND CONTRACT — field dan definisi status cabang belum tersedia. */}
-        <AdminStatus>Belum tersedia</AdminStatus>
+        <AdminStatus variant="success">Aktif</AdminStatus>
       </td>
       <td>
         {/* BACKEND ACTION — edit menunggu kontrak endpoint dan validasi dari backend. */}
@@ -62,9 +62,6 @@ export default function AdminBranchesPage() {
     let active = true;
 
     async function loadBranches() {
-      setStatus("loading");
-      setError("");
-
       try {
         // BACKEND DATA — GET /branches; UI membaca id, code, name, dan address.
         const data = await getBranches({ signal: controller.signal });
@@ -82,10 +79,10 @@ export default function AdminBranchesPage() {
 
         setBranches(data);
         setStatus(data.length ? "ready" : "empty");
-      } catch (loadError) {
+      } catch {
         if (!active || controller.signal.aborted) return;
 
-        setError(loadError.message || "Gagal memuat daftar cabang.");
+        setError("Daftar cabang aktif gagal dimuat.");
         setStatus("error");
       }
     }
@@ -120,7 +117,7 @@ export default function AdminBranchesPage() {
       <AdminPageHeader
         eyebrow="06 / DASHBOARD ADMIN"
         title="Manajemen Cabang"
-        description="Kelola informasi lokasi dan status operasional cabang Metro."
+        description="Tinjau lokasi dan informasi cabang aktif Metro."
         action={(
           <div className="admin-branch-page__action-wrap">
             {/* BACKEND ACTION — tambah menunggu kontrak endpoint, field request, dan validasi. */}
@@ -142,20 +139,16 @@ export default function AdminBranchesPage() {
 
       <section className="admin-branch-metrics" aria-label="Ringkasan cabang">
         <BranchMetric
-          label="Total Cabang"
-          value={status === "ready" ? branches.length : "—"}
-          hint="Cabang yang dikembalikan API"
-        />
-        <BranchMetric
           label="Cabang Aktif"
-          value="—"
-          hint="Field status belum tersedia"
+          loading={status === "loading"}
+          value={status === "ready" || status === "empty" ? branches.length : "—"}
+          hint="Daftar publik hanya memuat cabang aktif"
           variant="active"
         />
         <BranchMetric
-          label="Cabang Nonaktif"
+          label="Total Cabang Terkonfigurasi"
           value="—"
-          hint="Field status belum tersedia"
+          hint="Daftar ini belum mencakup cabang nonaktif"
           variant="inactive"
         />
       </section>
@@ -166,7 +159,7 @@ export default function AdminBranchesPage() {
           description="Cari cabang berdasarkan kode, nama, atau alamat."
           action={(
             <AdminStatus>
-              {status === "ready" ? `${branches.length} CABANG` : "DATA CABANG"}
+              {status === "ready" || status === "empty" ? `${branches.length} cabang aktif` : "Cabang aktif"}
             </AdminStatus>
           )}
         />
@@ -186,13 +179,11 @@ export default function AdminBranchesPage() {
         </div>
 
         {/* BACKEND DATA — pemetaan kolom Kode, Nama Cabang, dan Alamat dari GET /branches. */}
-        <AdminDataTable columns={branchColumns} className="admin-branch-table">
+        <AdminDataTable columns={branchColumns} className="admin-branch-table" label="Daftar cabang aktif" busy={status === "loading"}>
           {status === "loading" && (
             <tr>
               <td className="admin-table__empty" colSpan={branchColumns.length}>
-                <div className="admin-branches-state" role="status" aria-busy="true">
-                  Memuat daftar cabang...
-                </div>
+                <AdminSkeleton label="Memuat daftar cabang" />
               </td>
             </tr>
           )}
@@ -203,10 +194,8 @@ export default function AdminBranchesPage() {
                   title="Daftar cabang gagal dimuat"
                   message={error}
                   icon="warning"
+                  action={<AdminButton onClick={retryBranches}>Coba lagi</AdminButton>}
                 />
-                <div className="admin-branches-retry">
-                  <AdminButton onClick={retryBranches}>Coba lagi</AdminButton>
-                </div>
               </td>
             </tr>
           )}
@@ -214,8 +203,8 @@ export default function AdminBranchesPage() {
             <tr>
               <td className="admin-table__empty" colSpan={branchColumns.length}>
                 <AdminEmptyState
-                  title="Belum ada cabang"
-                  message="Daftar cabang belum tersedia dari sistem."
+                  title="Belum ada cabang aktif"
+                  message="Sistem tidak mengembalikan cabang aktif."
                   icon="pin"
                 />
               </td>
