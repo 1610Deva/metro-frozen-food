@@ -141,9 +141,9 @@ export default function OrderSuccessPanel({ order, paymentOptions, hasCartItems,
 
       <div className="order-outcome-actions">
         <Link className="button button-primary" to="/catalog">Lanjut Belanja <Icon name="arrow" size={17} /></Link>
-        <Link className="button button-secondary" to="/">Kembali ke Beranda</Link>
+        <Link className="button button-secondary" to="/orders">Lihat Pesanan Saya</Link>
       </div>
-      {hasCartItems && <Link to="/cart" className="order-cart-link">Kembali ke Keranjang</Link>}
+      {!paymentOptions && hasCartItems && <Link to="/cart" className="order-cart-link">Kembali ke Keranjang</Link>}
     </section>
   );
 }

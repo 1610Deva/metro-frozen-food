@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import Icon from "../components/Icon";
 import { getPayment, savePayment } from "../services/payment.service";
 import { readOrderAttempt } from "../utils/order-attempt";
 import { formatRupiah } from "../utils/currency";
+import { paymentLabel } from "../utils/order-display";
 import OwnedOrderPage from "./OwnedOrderPage";
 import "./OrderPaymentPage.css";
 
@@ -112,7 +113,20 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
     }
   }
 
-  if (options.payment || !options.eligible) return <Navigate to={confirmation} replace />;
+  if (options.payment || !options.eligible) return (
+    <section className="order-success-panel owned-order-state" aria-labelledby="payment-state-title">
+      <header className="order-success-heading">
+        <span className="order-outcome-icon" data-attention={!options.payment}><Icon name="wallet" size={26} /></span>
+        <h1 id="payment-state-title">{options.payment ? "Pembayaran sudah tercatat" : "Pembayaran tidak tersedia"}</h1>
+        <p>{order.orderCode}</p>
+        <p role="status">{options.payment ? paymentLabel(options.payment) : "Pesanan ini tidak dapat menerima pengajuan pembayaran."}</p>
+      </header>
+      <div className="order-outcome-actions">
+        <Link className="button button-primary" to={"/orders/" + order.id}>Lihat Detail Pesanan</Link>
+        <Link className="button button-secondary" to="/orders">Kembali ke Pesanan Saya</Link>
+      </div>
+    </section>
+  );
   return <>
     <header className="checkout-hero payment-hero">
       <div>
@@ -226,5 +240,5 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
   </>;
 }
 export default function OrderPaymentPage() {
-  return <OwnedOrderPage title="Pembayaran" render={props => <PaymentForm {...props} />} />;
+  return <OwnedOrderPage title="Pembayaran" view="payment" render={props => <PaymentForm {...props} />} />;
 }

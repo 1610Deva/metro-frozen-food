@@ -9,10 +9,10 @@ export function cartOwnerFor(user) {
 export function postLoginDestination(role, from) {
   if (role !== "CUSTOMER") return homeFor(role);
   const pathname = from?.pathname;
-  if (["/", "/catalog", "/products", "/cart", "/checkout"].includes(pathname)) return pathname;
+  if (["/", "/catalog", "/products", "/cart", "/checkout", "/orders"].includes(pathname)) return pathname;
   if (typeof pathname !== "string") return homeFor(role);
   if (/^\/products\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pathname) ||
-    /^\/orders\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:confirmation|payment)$/i.test(pathname)) {
+    /^\/orders\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:\/(?:confirmation|payment))?$/i.test(pathname)) {
     return pathname;
   }
   return homeFor(role);

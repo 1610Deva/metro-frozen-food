@@ -3,6 +3,7 @@ import { z } from "zod";
 import { authenticate, authorize } from "../../middleware/auth.js";
 import { createOrder, findOwnedOrder, findOwnedOrderById, OrderError } from "./order.service.js";
 import { checkoutKeySchema, parseOrderInput } from "./order.validation.js";
+import { historyQuery, listOwnedOrders, ownedStatusHistory } from "./order-history.js";
 
 const router = Router();
 const orderIdSchema = z.uuid().transform((value) => value.toLowerCase());
@@ -48,12 +49,26 @@ router.post("/", orderWriteOrigin, async (req, res) => {
   }
 });
 
+router.get("/", async (req, res) => {
+  const query = historyQuery.safeParse(req.query);
+  if (!query.success) return res.status(400).json({ success: false, message: "Filter pesanan tidak valid." });
+  return res.json({ success: true, data: await listOwnedOrders(req.user.id, query.data) });
+});
+
 router.get("/by-checkout-key/:checkoutKey", async (req, res) => {
   const key = checkoutKeySchema.safeParse(req.params.checkoutKey);
   if (!key.success) return res.status(400).json({ success: false, message: "Kunci checkout tidak valid." });
   const order = await findOwnedOrder(req.user.id, key.data);
   if (!order) return res.status(404).json({ success: false, message: "Pesanan dengan kunci ini belum ditemukan." });
   return res.json({ success: true, data: { order } });
+});
+
+router.get("/:orderId/history", async (req, res) => {
+  const orderId = orderIdSchema.safeParse(req.params.orderId);
+  if (!orderId.success) return res.status(400).json({ success: false, message: "ID pesanan tidak valid." });
+  const history = await ownedStatusHistory(req.user.id, orderId.data);
+  if (!history) return res.status(404).json({ success: false, message: "Pesanan tidak ditemukan." });
+  return res.json({ success: true, data: { history } });
 });
 
 router.get("/:orderId", async (req, res) => {

@@ -90,7 +90,7 @@ test("order confirmation routes enforce ownership and return persisted snapshots
   assert.equal(guest.headers.get("cache-control"), "no-store");
   assert.equal((await get("/" + id, admin)).status, 403);
   assert.equal((await get("/invalid", customer)).status, 400);
-  assert.equal((await get("/", customer)).status, 404);
+  assert.equal((await get("/?unexpected=1", customer)).status, 400);
   assert.equal(detailReads, 0);
 
   const nonOwned = await get("/" + id, other);
