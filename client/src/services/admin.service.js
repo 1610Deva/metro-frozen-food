@@ -7,3 +7,11 @@ export async function getAdminOverview({ accountId, signal }) {
   });
   return data;
 }
+
+export async function requestAdminCatalog(path, { accountId, headers, ...options }) {
+  const { data } = await api("/admin/" + path, {
+    ...options,
+    headers: { ...headers, "X-Checkout-Account": accountId },
+  });
+  return data;
+}

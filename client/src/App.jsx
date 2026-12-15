@@ -18,6 +18,9 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminOverviewPage from "./pages/admin/AdminOverviewPage";
 import AdminBranchesPage from "./pages/admin/AdminBranchesPage";
+import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
+import AdminProductsPage from "./pages/admin/AdminProductsPage";
+import AdminProductForm from "./pages/admin/AdminProductForm";
 import {
   AdminAnalyticsPage,
   AdminBatchPage,
@@ -56,8 +59,8 @@ function CatalogAlias() {
 }
 
 function AdminHome() {
-  const { user, logout } = useAuth();
-  return <AdminDashboard user={user} onLogout={logout} />;
+  const { user, logout, sessionKey } = useAuth();
+  return <AdminDashboard key={sessionKey} user={user} onLogout={logout} />;
 }
 
 function AdminInventoryRoute() {
@@ -98,6 +101,10 @@ export default function App() {
               <Route path="inventory" element={<AdminInventoryRoute />} />
               <Route path="inventory/:branchSlug" element={<AdminInventoryRoute />} />
               <Route path="branches" element={<AdminBranchesPage />} />
+              <Route path="categories" element={<AdminCategoriesPage />} />
+              <Route path="products" element={<AdminProductsPage />} />
+              <Route path="products/new" element={<AdminProductForm key="new-product" />} />
+              <Route path="products/:id/edit" element={<AdminProductForm key="edit-product" />} />
             </Route>
           </Route>
 

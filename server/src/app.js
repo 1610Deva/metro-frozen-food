@@ -22,7 +22,15 @@ app.use(
   }),
 );
 
-app.use(express.json());
+app.use(["/api/admin/products", "/api/admin/categories", "/api/admin/branches"], (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+const parseJson = express.json();
+app.use((req, res, next) => {
+  if (req.method === "POST" && /^\/api\/admin\/products\/image\/?$/i.test(req.path)) return next();
+  return parseJson(req, res, next);
+});
 app.use(cookieParser());
 
 // Health check endpoint

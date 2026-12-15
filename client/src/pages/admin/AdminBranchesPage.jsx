@@ -1,231 +1,90 @@
-import { useEffect, useMemo, useState } from "react";
-import Icon from "../../components/Icon";
-import { getBranches } from "../../services/branch.service";
+import { useState } from "react";
+import { Link } from "react-router";
 import { branchLabel } from "../../utils/branch-display";
+import AdminCatalogDialog from "./AdminCatalogDialog";
 import {
-  AdminButton,
-  AdminDataTable,
-  AdminEmptyState,
-  AdminPageHeader,
-  AdminPanel,
-  AdminPanelHeader,
-  AdminSkeleton,
-  AdminStatus,
-} from "./AdminUi";
+  ActiveBadge, CatalogCounts, CatalogField, CatalogPagination, CatalogSearch,
+  ListFeedback, ResultNotice, StatusFilter,
+} from "./AdminCatalogUi";
+import { AdminButton, AdminDataTable, AdminPageHeader, AdminPanel } from "./AdminUi";
+import { useCatalogRead } from "./useAdminCatalog";
 
-const branchColumns = ["KODE", "NAMA CABANG", "ALAMAT", "STATUS", "AKSI"];
-
-function BranchMetric({ label, value, hint, variant = "default", loading = false }) {
-  return (
-    <article className={`admin-branch-metric admin-branch-metric--${variant}`}>
-      <span>{label}</span>
-      {loading ? <AdminSkeleton rows={1} label={`Memuat ${label}`} /> : <strong>{value}</strong>}
-      <small>{hint}</small>
-    </article>
-  );
+function branchInput(form, item) {
+  const values = Object.fromEntries([...form].map(([key, value]) => [key, value.trim()]));
+  if (!item) return { ...values, isActive: values.isActive === "true" };
+  return Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== item[key]));
 }
 
-function BranchRows({ branches }) {
-  return branches.map((branch) => (
-    <tr key={branch.id}>
-      <td><strong className="admin-branch-code">{branch.code}</strong></td>
-      <td><strong>{branchLabel(branch)}</strong></td>
-      <td>{branch.address || "Alamat belum tersedia"}</td>
-      <td>
-        <AdminStatus variant="success">Aktif</AdminStatus>
-      </td>
-      <td>
-        {/* BACKEND ACTION — edit menunggu kontrak endpoint dan validasi dari backend. */}
-        <button
-          className="admin-branch-edit"
-          type="button"
-          disabled
-          title="API untuk mengubah cabang belum tersedia"
-          aria-label={`Edit ${branchLabel(branch)}`}
-        >
-          Edit
-        </button>
-      </td>
-    </tr>
-  ));
+function BranchFields({ item, errors }) {
+  return <>
+    <CatalogField label="Kode" name="code" required maxLength={30} defaultValue={item?.code} error={errors.code} />
+    <CatalogField label="Nama cabang" name="name" required maxLength={150} defaultValue={item?.name} error={errors.name} />
+    <CatalogField label="Alamat" name="address" error={errors.address}>{(attrs) =>
+      <textarea {...attrs} required maxLength={1000} defaultValue={item?.address} />}
+    </CatalogField>
+    <CatalogField label="Lintang" name="latitude" required inputMode="decimal" pattern="-?[0-9]{1,3}(\.[0-9]{1,7})?"
+      defaultValue={item?.latitude} error={errors.latitude} />
+    <CatalogField label="Bujur" name="longitude" required inputMode="decimal" pattern="-?[0-9]{1,3}(\.[0-9]{1,7})?"
+      defaultValue={item?.longitude} error={errors.longitude} />
+    {!item && <CatalogField label="Status awal" name="isActive" error={errors.isActive}>{(attrs) =>
+      <select {...attrs} defaultValue="false"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>}
+    </CatalogField>}
+  </>;
 }
 
 export default function AdminBranchesPage() {
-  const [branches, setBranches] = useState([]);
-  const [status, setStatus] = useState("loading");
-  const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  const [requestVersion, setRequestVersion] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-
-    async function loadBranches() {
-      try {
-        // BACKEND DATA — GET /branches; UI membaca id, code, name, dan address.
-        const data = await getBranches({ signal: controller.signal });
-        if (!active) return;
-        if (
-          !Array.isArray(data) ||
-          data.some((branch) =>
-            typeof branch?.id !== "string" ||
-            typeof branch.name !== "string" ||
-            typeof branch.code !== "string",
-          )
-        ) {
-          throw new Error("Daftar cabang tidak dapat dibaca.");
-        }
-
-        setBranches(data);
-        setStatus(data.length ? "ready" : "empty");
-      } catch {
-        if (!active || controller.signal.aborted) return;
-
-        setError("Daftar cabang aktif gagal dimuat.");
-        setStatus("error");
-      }
-    }
-
-    loadBranches();
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [requestVersion]);
-
-  const filteredBranches = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase("id-ID");
-    if (!term) return branches;
-
-    return branches.filter((branch) =>
-      [branch.code, branchLabel(branch), branch.address]
-        .filter(Boolean)
-        .some((value) => value.toLocaleLowerCase("id-ID").includes(term)),
-    );
-  }, [branches, query]);
-
-  function retryBranches() {
-    setStatus("loading");
-    setError("");
-    setRequestVersion((version) => version + 1);
+  const [query, setQuery] = useState({ status: "all", page: 1 });
+  const [dialog, setDialog] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const request = useCatalogRead("branches", query);
+  const update = (fields) => setQuery((prev) => ({ ...prev, page: 1, ...fields }));
+  const item = dialog?.item;
+  const kind = dialog?.kind;
+  const labels = { create: "Tambah Cabang", edit: "Edit Cabang", delete: "Hapus Cabang",
+    toggle: item?.isActive ? "Nonaktifkan Cabang" : "Aktifkan Cabang" };
+  function finish(message, error = false) {
+    setDialog(null);
+    setNotice({ message, error });
+    if (!error && kind === "delete") update({ page: 1 });
+    request.reload();
   }
 
-  return (
-    <main className="admin-page admin-branches-page">
-      <AdminPageHeader
-        eyebrow="06 / DASHBOARD ADMIN"
-        title="Manajemen Cabang"
-        description="Tinjau lokasi dan informasi cabang aktif Metro."
-        action={(
-          <div className="admin-branch-page__action-wrap">
-            {/* BACKEND ACTION — tambah menunggu kontrak endpoint, field request, dan validasi. */}
-            <AdminButton
-              variant="primary"
-              disabled
-              title="API untuk menambahkan cabang belum tersedia"
-              aria-describedby="admin-branch-action-note"
-            >
-              <Icon name="plus" size={17} />
-              Tambah Cabang
-            </AdminButton>
-            <span id="admin-branch-action-note">
-              Aksi tambah dan edit menunggu API tersedia.
-            </span>
-          </div>
-        )}
-      />
-
-      <section className="admin-branch-metrics" aria-label="Ringkasan cabang">
-        <BranchMetric
-          label="Cabang Aktif"
-          loading={status === "loading"}
-          value={status === "ready" || status === "empty" ? branches.length : "—"}
-          hint="Daftar publik hanya memuat cabang aktif"
-          variant="active"
-        />
-        <BranchMetric
-          label="Total Cabang Terkonfigurasi"
-          value="—"
-          hint="Daftar ini belum mencakup cabang nonaktif"
-          variant="inactive"
-        />
-      </section>
-
-      <AdminPanel className="admin-table-panel admin-branches-panel">
-        <AdminPanelHeader
-          title="Daftar Cabang"
-          description="Cari cabang berdasarkan kode, nama, atau alamat."
-          action={(
-            <AdminStatus>
-              {status === "ready" || status === "empty" ? `${branches.length} cabang aktif` : "Cabang aktif"}
-            </AdminStatus>
-          )}
-        />
-
-        <div className="admin-table-toolbar admin-branches-toolbar">
-          <label className="admin-search">
-            <span className="admin-search__icon" aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label="Cari cabang"
-              placeholder="Cari cabang..."
-              disabled={status !== "ready"}
-            />
-          </label>
-        </div>
-
-        {/* BACKEND DATA — pemetaan kolom Kode, Nama Cabang, dan Alamat dari GET /branches. */}
-        <AdminDataTable columns={branchColumns} className="admin-branch-table" label="Daftar cabang aktif" busy={status === "loading"}>
-          {status === "loading" && (
-            <tr>
-              <td className="admin-table__empty" colSpan={branchColumns.length}>
-                <AdminSkeleton label="Memuat daftar cabang" />
-              </td>
-            </tr>
-          )}
-          {status === "error" && (
-            <tr>
-              <td className="admin-table__empty" colSpan={branchColumns.length}>
-                <AdminEmptyState
-                  title="Daftar cabang gagal dimuat"
-                  message={error}
-                  icon="warning"
-                  action={<AdminButton onClick={retryBranches}>Coba lagi</AdminButton>}
-                />
-              </td>
-            </tr>
-          )}
-          {status === "empty" && (
-            <tr>
-              <td className="admin-table__empty" colSpan={branchColumns.length}>
-                <AdminEmptyState
-                  title="Belum ada cabang aktif"
-                  message="Sistem tidak mengembalikan cabang aktif."
-                  icon="pin"
-                />
-              </td>
-            </tr>
-          )}
-          {status === "ready" && filteredBranches.length > 0 && (
-            <BranchRows branches={filteredBranches} />
-          )}
-          {status === "ready" && filteredBranches.length === 0 && (
-            <tr>
-              <td className="admin-table__empty" colSpan={branchColumns.length}>
-                <AdminEmptyState
-                  title="Cabang tidak ditemukan"
-                  message="Coba kata pencarian lain."
-                  icon="search"
-                />
-              </td>
-            </tr>
-          )}
+  return <main className="admin-page admin-branches-page">
+    <AdminPageHeader title="Manajemen Cabang" description="Kelola cabang aktif dan nonaktif. Cabang demo tetap diberi label; stok saat ini merupakan simulasi."
+      action={<AdminButton variant="primary" disabled={request.loading || Boolean(request.error)}
+        onClick={() => setDialog({ kind: "create" })}>Tambah Cabang</AdminButton>} />
+    <ResultNotice notice={notice} />
+    <CatalogCounts summary={request.data?.summary} label="Cabang" />
+    <AdminPanel>
+      <CatalogSearch placeholder="Cari kode, nama, atau alamat" onSearch={(search) => update({ search })}>
+        <StatusFilter value={query.status} onChange={(status) => update({ status })} />
+      </CatalogSearch>
+      <ListFeedback request={request} empty={!request.data?.items.length}>
+        <AdminDataTable columns={["KODE / CABANG", "ALAMAT", "KOORDINAT", "STATUS", "TINDAKAN"]} label="Daftar cabang">
+          {request.data?.items.map((row) => <tr key={row.id}>
+            <td><strong>{branchLabel(row)}</strong><small className="admin-cell-detail">{row.code}</small></td>
+            <td>{row.address}</td><td>{row.latitude}<br />{row.longitude}</td><td><ActiveBadge active={row.isActive} /></td>
+            <td><div className="admin-catalog-inline">
+              <AdminButton onClick={() => setDialog({ kind: "edit", item: row })}>Edit</AdminButton>
+              <AdminButton onClick={() => setDialog({ kind: "toggle", item: row })}>{row.isActive ? "Nonaktifkan" : "Aktifkan"}</AdminButton>
+              {row.canDelete ? <AdminButton onClick={() => setDialog({ kind: "delete", item: row })}>Hapus</AdminButton> :
+                <small>Hapus tidak tersedia. Cabang memiliki riwayat atau stok.</small>}
+              {row.isActive && <Link className="admin-text-link" to={`/admin/inventory/${row.id}`}>Lihat stok</Link>}
+            </div></td>
+          </tr>)}
         </AdminDataTable>
-      </AdminPanel>
-    </main>
-  );
+      </ListFeedback>
+      <CatalogPagination meta={request.data?.meta} onPage={(page) => update({ page })} />
+    </AdminPanel>
+    {dialog && <AdminCatalogDialog title={labels[kind]} resource="branches" item={item}
+      method={kind === "create" ? "POST" : kind === "delete" ? "DELETE" : "PATCH"}
+      buildInput={kind === "delete" ? undefined : (form) => kind === "toggle" ? { isActive: !item.isActive } : branchInput(form, item)}
+      fields={["create", "edit"].includes(kind) ? (errors) => <BranchFields item={item} errors={errors} /> : undefined}
+      actionLabel={["create", "edit"].includes(kind) ? "Simpan" : labels[kind]}
+      onClose={() => setDialog(null)} onSaved={() => finish("Perubahan cabang berhasil disimpan.")}
+      onRefresh={() => { setDialog(null); request.reload(); }}>
+      {kind === "delete" && <p>Hapus permanen {branchLabel(item)}? Aksi ini hanya tersedia untuk cabang tanpa stok, pesanan, atau batch.</p>}
+      {kind === "toggle" && <p>{branchLabel(item)}. Cabang nonaktif tidak bisa dipilih untuk pesanan baru. Pesanan atau batch yang masih terbuka akan menghalangi penonaktifan.</p>}
+    </AdminCatalogDialog>}
+  </main>;
 }
