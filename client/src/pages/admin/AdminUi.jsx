@@ -87,7 +87,10 @@ export function AdminSkeleton({ rows = 3, label = "Memuat data" }) {
   );
 }
 
-export function AdminModal({ title, eyebrow, onClose, children, footer, className = "" }) {
+let openAdminDialogs = 0;
+let savedOverflow;
+
+export function AdminModal({ title, eyebrow, onClose, children, footer, className = "", role, describedBy, initialFocus }) {
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const titleId = useId();
@@ -96,22 +99,27 @@ export function AdminModal({ title, eyebrow, onClose, children, footer, classNam
     const dialog = dialogRef.current;
     const trigger = document.activeElement;
     const root = document.documentElement;
-    const previousOverflow = root.style.overflow;
+    if (openAdminDialogs === 0) savedOverflow = root.style.overflow;
+    openAdminDialogs += 1;
     dialog.showModal();
-    closeRef.current?.focus();
+    const initial = initialFocus === "primary" ? dialog.querySelector("[data-admin-modal-primary]") : closeRef.current;
+    initial?.focus();
     root.style.overflow = "hidden";
     return () => {
       dialog.close();
-      root.style.overflow = previousOverflow;
+      openAdminDialogs -= 1;
+      if (openAdminDialogs === 0) root.style.overflow = savedOverflow;
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
-  }, []);
+  }, [initialFocus]);
 
   return (
       <dialog
         ref={dialogRef}
         className={`admin-modal ${className}`.trim()}
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
+        role={role}
         onCancel={(event) => { event.preventDefault(); onClose(); }}
         onClick={(event) => {
           if (event.target !== event.currentTarget) return;

@@ -1,0 +1,617 @@
+{
+  "info": {
+    "name": "Metro Objective 19 - Admin Catalog QA",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use a local API connected to an isolated disposable QA database. Sign in with a disposable account using the existing auth flow and keep its session cookie in the jar. Credentials are not included. Run read cases individually with matching roles. Write checks require explicit allowCatalogWrites=DISPOSABLE_QA_ONLY plus adminAccountId from /api/auth/me. Never aim this collection at merchant or shared data. The generated category and inactive product are retained together until the disposable database is torn down."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "trustedOrigin",
+      "value": "http://localhost:5173"
+    },
+    {
+      "key": "adminAccountId",
+      "value": ""
+    },
+    {
+      "key": "allowCatalogWrites",
+      "value": "NO"
+    },
+    { "key": "allowQaImageUpload", "value": "NO" },
+    { "key": "qaImageType", "value": "image/png" },
+    { "key": "qaUploadedImageUrl", "value": "" },
+    {
+      "key": "qaPrefix",
+      "value": ""
+    },
+    {
+      "key": "qaCategoryId",
+      "value": ""
+    },
+    {
+      "key": "qaProductId",
+      "value": ""
+    },
+    {
+      "key": "qaBranchId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Read checks",
+      "item": [
+        {
+          "name": "ADMIN - products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/products?status=all&page=1&limit=5&sort=name_asc",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Page and no-store', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'); pm.expect(pm.response.json().data.meta.limit).to.eql(5); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN - categories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/categories?page=1&limit=5",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN - all branches",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/branches?status=all&page=1&limit=5",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CUSTOMER session - deny admin list",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/products",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest cookie jar - deny admin list",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/products",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Opt-in disposable QA writes",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const host = pm.variables.get('baseUrl') || '';",
+              "const account = pm.variables.get('adminAccountId');",
+              "if (pm.variables.get('allowCatalogWrites') !== 'DISPOSABLE_QA_ONLY' || !/^http:\\/\\/(localhost|127\\.0\\.0\\.1):[0-9]+$/.test(host) || !account) {",
+              "  console.warn('Write skipped: explicit opt-in, local QA API and admin account ID are required.');",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "QA product images",
+          "description": "Run each image request separately. Successful upload creates an immutable object in the dedicated QA bucket. See the QA guide for reconciliation.",
+          "item": [
+            {
+              "name": "Upload one local QA fixture and record URL (run individually)",
+              "request": {
+                "description": "Choose a real JPEG, PNG, or WebP as Body > binary. Set qaImageType to its MIME, then set allowQaImageUpload=YES for this request. Requires the parent disposable QA write opt-in. The response is not a product update.",
+                "method": "POST",
+                "url": "{{baseUrl}}/api/admin/products/image",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{trustedOrigin}}"
+                  },
+                  {
+                    "key": "X-Checkout-Account",
+                    "value": "{{adminAccountId}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "{{qaImageType}}"
+                  }
+                ],
+                "body": {
+                  "mode": "file",
+                  "file": {
+                    "src": null
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.variables.get('allowQaImageUpload') !== 'YES' || !['image/jpeg','image/png','image/webp'].includes(pm.variables.get('qaImageType'))) pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "if (pm.response.code === 200) { const url = pm.response.json().data.imageUrl; pm.test('Dedicated public digest URL', () => pm.expect(url).to.match(/\\/storage\\/v1\\/object\\/public\\/metro-product-images\\/v1\\/[0-9a-f]{64}\\.webp$/)); pm.collectionVariables.set('qaUploadedImageUrl', url); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject text disguised as PNG",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/admin/products/image",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{trustedOrigin}}"
+                  },
+                  {
+                    "key": "X-Checkout-Account",
+                    "value": "{{adminAccountId}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "image/png"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "QA fixture is not an image"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400 and IMAGE_INVALID', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().errors.code).to.eql('IMAGE_INVALID'); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Start QA run and create category",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/categories",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{qaPrefix}}-CAT\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for (const key of ['qaCategoryId','qaProductId','qaBranchId']) pm.collectionVariables.unset(key);",
+                  "pm.collectionVariables.set('qaPrefix', 'QA19-' + pm.variables.replaceIn('{{$guid}}').slice(0, 12));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201 && pm.response.json().data.name.startsWith(pm.collectionVariables.get('qaPrefix'))) pm.collectionVariables.set('qaCategoryId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename own QA category",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/categories/{{qaCategoryId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{qaPrefix}}-RENAMED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[0-9a-f-]{36}$/i.test(pm.collectionVariables.get('qaCategoryId') || '')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create inactive QA product",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/products",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{qaPrefix}}-SKU\",\n  \"name\": \"{{qaPrefix}} product\",\n  \"categoryId\": \"{{qaCategoryId}}\",\n  \"price\": \"25000.37\",\n  \"isActive\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[0-9a-f-]{36}$/i.test(pm.collectionVariables.get('qaCategoryId') || '')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201 && pm.response.json().data.sku.startsWith(pm.collectionVariables.get('qaPrefix'))) pm.collectionVariables.set('qaProductId', pm.response.json().data.id);",
+                  "pm.test('Exact decimal', () => pm.expect(pm.response.json().data.price).to.eql('25000.37'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Referenced QA category delete rejected",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/admin/categories/{{qaCategoryId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[0-9a-f-]{36}$/i.test(pm.collectionVariables.get('qaCategoryId') || '')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Activate QA product",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/products/{{qaProductId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[0-9a-f-]{36}$/i.test(pm.collectionVariables.get('qaProductId') || '')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate QA product for cleanup",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/products/{{qaProductId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[0-9a-f-]{36}$/i.test(pm.collectionVariables.get('qaProductId') || '')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create inactive QA branch",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/branches",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{qaPrefix}}-BR\",\n  \"name\": \"{{qaPrefix}} branch\",\n  \"address\": \"Synthetic QA only\",\n  \"latitude\": \"-7.1234567\",\n  \"longitude\": \"112.1234567\",\n  \"isActive\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^QA19-[0-9a-f-]+$/i.test(pm.collectionVariables.get('qaPrefix') || '')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201 && pm.response.json().data.code.startsWith(pm.collectionVariables.get('qaPrefix'))) pm.collectionVariables.set('qaBranchId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete own unused QA branch",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/admin/branches/{{qaBranchId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[0-9a-f-]{36}$/i.test(pm.collectionVariables.get('qaBranchId') || '')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.unset('qaBranchId');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

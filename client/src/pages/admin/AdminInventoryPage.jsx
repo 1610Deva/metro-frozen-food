@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import Icon from "../../components/Icon";
+import AdminCatalogImage from "./AdminCatalogImage";
 import { FormField, inputClass } from "../../components/FormField";
 import { getBranchInventory, getBranches } from "../../services/branch.service";
 import { getProducts } from "../../services/product.service";
@@ -456,9 +457,7 @@ export default function AdminInventoryPage() {
                 <tr key={product.id}>
                   <td>
                     <div className="admin-product-cell">
-                      <span className="admin-product-cell__mark" aria-hidden="true">
-                        {(product.name?.[0] || "P").toUpperCase()}
-                      </span>
+                      <AdminCatalogImage key={product.imageUrl} src={product.imageUrl} fallback={(product.name?.[0] || "P").toUpperCase()} />
                       <span className="admin-product-cell__copy">
                         <strong>{product.name}</strong>
                         <small>{product.sku || "—"}</small>
@@ -503,9 +502,7 @@ export default function AdminInventoryPage() {
                 <tr key={product.id}>
                   <td>
                     <div className="admin-product-cell">
-                      <span className="admin-product-cell__mark" aria-hidden="true">
-                        {(product.name?.[0] || "P").toUpperCase()}
-                      </span>
+                      <AdminCatalogImage key={product.imageUrl} src={product.imageUrl} fallback={(product.name?.[0] || "P").toUpperCase()} />
                       <span className="admin-product-cell__copy">
                         <strong>{product.name}</strong>
                         <small>{product.sku || "—"}</small>

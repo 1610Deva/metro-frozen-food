@@ -1,9 +1,13 @@
 const temporaryDatabaseErrors = new Set(["P1001", "P1002", "P1008", "P1017", "P2024"]);
 
+export function isTemporaryDatabaseError(error) {
+  return temporaryDatabaseErrors.has(error.code ?? error.errorCode);
+}
+
 // Express identifies error middleware by its four-argument signature.
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
-  if (temporaryDatabaseErrors.has(error.code ?? error.errorCode)) {
+  if (isTemporaryDatabaseError(error)) {
     return res.status(503).json({
       success: false,
       message: "Layanan sementara tidak tersedia. Silakan coba lagi.",

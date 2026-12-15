@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authenticate, authorize } from "../../middleware/auth.js";
 import { getAdminOverview } from "./admin-overview.service.js";
+import catalogRoutes from "./catalog.routes.js";
 
 const router = Router();
 
@@ -16,5 +17,7 @@ router.get("/overview", noStore, authenticate, authorize("ADMIN"), async (req, r
   }
   return res.json({ success: true, data: await getAdminOverview() });
 });
+
+router.use(catalogRoutes);
 
 export default router;

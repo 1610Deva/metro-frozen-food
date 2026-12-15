@@ -9,6 +9,8 @@ const navigationItems = [
   { label: "Manajemen Pesanan", icon: "document", to: "/admin/orders" },
   { label: "Batch Delivery", icon: "box", to: "/admin/batches" },
   { label: "Analytics", icon: "analytics", to: "/admin/analytics" },
+  { label: "Manajemen Produk", icon: "box", to: "/admin/products" },
+  { label: "Manajemen Kategori", icon: "inventory", to: "/admin/categories" },
   { label: "Pengelolaan Stok", icon: "inventory", to: "/admin/inventory" },
   { label: "Manajemen Cabang", icon: "pin", to: "/admin/branches" },
 ];
@@ -19,6 +21,9 @@ const navigationGroups = [
 ];
 
 const routeLabels = [
+  { prefix: "/admin/products/new", label: "Tambah Produk" },
+  { prefix: "/admin/products", label: "Manajemen Produk" },
+  { prefix: "/admin/categories", label: "Manajemen Kategori" },
   { prefix: "/admin/orders", label: "Manajemen Pesanan" },
   { prefix: "/admin/batches", label: "Batch Delivery" },
   { prefix: "/admin/analytics", label: "Analytics" },
@@ -131,7 +136,8 @@ export default function AdminDashboard({ user, onLogout }) {
           <nav className="admin-breadcrumb" aria-label="Lokasi halaman">
             <Link to="/admin">Admin</Link>
             <span aria-hidden="true">/</span>
-            <span aria-current="page">{currentRoute?.label || "Overview"}</span>
+            <span aria-current="page">{pathname.startsWith("/admin/products/") && pathname.endsWith("/edit")
+              ? "Edit Produk" : currentRoute?.label || "Overview"}</span>
           </nav>
         </header>
 
