@@ -122,6 +122,10 @@ export default function Header() {
             <Link to="/#tentang-kami" onClick={() => setMenuOpen(false)}>
               Tentang Kami
             </Link>
+            {user?.role === "CUSTOMER" && <Link to="/orders"
+              className={pathname.startsWith("/orders") ? "active" : ""}
+              aria-current={pathname === "/orders" ? "page" : undefined}
+              onClick={() => setMenuOpen(false)}>Pesanan Saya</Link>}
             <button
               type="button"
               className="min-[721px]:hidden min-h-[43px] text-left text-[11px] font-bold"

@@ -50,9 +50,14 @@ export async function findOwnedOrder(customerId, checkoutKey, db = prisma) {
 export async function findOwnedOrderById(customerId, orderId, db = prisma) {
   const order = await db.order.findUnique({
     where: { id: orderId, customerId },
-    select: publicSelect,
+    select: { ...publicSelect, recipientName: true, deliveryAddress: true },
   });
-  return order ? publicOrder(order) : null;
+  if (!order) return null;
+  return {
+    ...publicOrder(order),
+    recipientName: order.recipientName,
+    deliveryAddress: order.fulfillmentMethod === "SELF_PICKUP" ? undefined : order.deliveryAddress,
+  };
 }
 
 function inventoryConflict(issues) {

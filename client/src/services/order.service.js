@@ -31,3 +31,15 @@ export async function recoverOrder(checkoutKey, account, signal) {
   });
   return readOrder(response);
 }
+
+export async function getOrders(params, account, signal) {
+  const { data } = await api("/orders", { params, signal, headers: { "X-Checkout-Account": account } });
+  return data;
+}
+
+export async function getOrderHistory(id, account, signal) {
+  const { data } = await api("/orders/" + encodeURIComponent(id) + "/history", {
+    signal, headers: { "X-Checkout-Account": account },
+  });
+  return data.history;
+}

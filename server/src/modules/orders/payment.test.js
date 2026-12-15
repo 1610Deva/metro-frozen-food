@@ -101,9 +101,10 @@ test("concurrent unique-key winner is recovered after rollback", async () => {
 
 test("payment HTTP boundary enforces session, account, origin, owner and strict cash input", async t => {
   const users = [{id:owner,role:"CUSTOMER"}, {id:"other",role:"CUSTOMER"}, {id:"staff",role:"ADMIN"}];
+  const persisted = fixture();
   for (const [key, delegate] of Object.entries({
     user: {findUnique: ({where}) => users.find(u => u.id === where.id)},
-    order: fixture().db.order,
+    order: persisted.db.order,
   })) {
     const original = prisma[key];
     t.after(() => { prisma[key] = original; });
@@ -123,7 +124,26 @@ test("payment HTTP boundary enforces session, account, origin, owner and strict 
   assert.equal((await request(null)).status, 401);
   const read = await request(users[0]);
   assert.equal(read.status, 200);
-  assert.equal((await read.json()).data.payment, null);
+  const pickup = (await read.json()).data;
+  assert.equal(pickup.payment, null);
+  assert.equal(pickup.eligible, true);
+  assert.equal(pickup.cash, "PAY_AT_STORE");
+  persisted.record.fulfillmentMethod = "DIRECT_DELIVERY";
+  const direct = (await (await request(users[0])).json()).data;
+  assert.equal(direct.eligible, true);
+  assert.equal(direct.cash, "COD");
+  persisted.record.payment = { method: "COD", status: "PENDING_PAYMENT",
+    amount: persisted.record.totalAmount, proofObjectKey: null };
+  const configured = (await (await request(users[0])).json()).data;
+  assert.equal(configured.eligible, false);
+  assert.deepEqual(configured.payment, { method: "COD", status: "PENDING_PAYMENT", amount: "123.45" });
+  assert.equal(configured.hasProof, false);
+  persisted.record.payment = null;
+  persisted.record.status = "CANCELLED";
+  assert.equal((await (await request(users[0])).json()).data.eligible, false);
+  persisted.record.status = "PENDING";
+  persisted.record.fulfillmentMethod = "SELF_PICKUP";
+  assert.equal(persisted.created(), 0);
   assert.equal((await request(users[2])).status, 403);
   assert.equal((await request(users[1])).status, 404);
   assert.equal((await request(users[1],null,{},"/proof")).status, 404);

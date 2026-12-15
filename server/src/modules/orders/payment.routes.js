@@ -34,7 +34,7 @@ router.get(resource, ...customer, async (req, res) => {
   const order = await paymentOrder(req.user.id, req.params.orderId);
   const options = paymentOptions(order, null);
   if (options.eligible) options.bank = await availableBank();
-  res.json({ success: true, data: options });
+  res.json({ success: true, data: { ...options, hasProof: Boolean(order.payment?.proofObjectKey) } });
 });
 
 router.post(resource, ...customer, async (req, res, next) => {

@@ -41,7 +41,7 @@
               "  const order = pm.response.json().data.order;",
               "  pm.expect(order.id).to.eql(pm.variables.get(\"orderId\").toLowerCase());",
               "  [\"subtotal\", \"shippingFee\", \"totalAmount\"].forEach((field) => pm.expect(order[field]).to.match(/^\\d+\\.\\d{2}$/));",
-              "  [\"checkoutKey\", \"recipientName\", \"recipientPhone\", \"statusHistory\", \"paymentStatus\"].forEach((field) => pm.expect(order).not.to.have.property(field));",
+              "  [\"checkoutKey\", \"recipientPhone\", \"statusHistory\", \"paymentStatus\"].forEach((field) => pm.expect(order).not.to.have.property(field));",
               "});"
             ]
           }

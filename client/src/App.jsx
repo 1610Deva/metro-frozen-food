@@ -9,6 +9,8 @@ import CatalogPage from "./pages/CatalogPage";
 import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import OrderPaymentPage from "./pages/OrderPaymentPage";
+import OrderHistoryPage from "./pages/OrderHistoryPage";
+import OrderDetailPage from "./pages/OrderDetailPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
@@ -78,6 +80,8 @@ export default function App() {
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/orders/:orderId/payment" element={<OrderPaymentPage />} />
             <Route path="/orders/:orderId/confirmation" element={<OrderConfirmationPage />} />
+            <Route path="/orders" element={<OrderHistoryPage />} />
+            <Route path="/orders/:orderId" element={<OrderDetailPage />} />
           </Route>
 
           <Route element={<GuestRoute />}>

@@ -104,7 +104,12 @@ function CheckoutSummary({ cart, snapshot, method, orderEnabled, retry, onCreate
         </>
       )}
       <p>Stok di semua cabang merupakan data simulasi, termasuk cabang yang mewakili toko aktual.</p>
-      <button type="button" className="button button-primary button-wide" disabled={!orderEnabled} onClick={onCreateOrder}>
+      {method?.id === "BATCH_DELIVERY" && <div className="checkout-batch-notice" id="checkout-batch-notice" role="status">
+        <strong>Pengiriman Gabungan Belum Tersedia</strong>
+        <p>Tarif pengiriman gabungan saat ini tersedia untuk simulasi. Silakan pilih metode pengiriman lain untuk melanjutkan pemesanan.</p>
+      </div>}
+      <button type="button" className="button button-primary button-wide" disabled={!orderEnabled}
+        aria-describedby={method?.id === "BATCH_DELIVERY" ? "checkout-batch-notice" : undefined} onClick={onCreateOrder}>
         {retry ? "Kirim ulang data asli" : "Lanjut ke Pembayaran"} <Icon name="arrow" size={17} />
       </button>
       <p>Melanjutkan akan membuat pesanan berstatus menunggu verifikasi dan mengalokasikan stok. Anda memilih cara bayar pada halaman berikutnya.</p>
