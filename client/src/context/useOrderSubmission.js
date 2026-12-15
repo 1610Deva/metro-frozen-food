@@ -68,17 +68,20 @@ export function useOrderSubmission(cart, onSuccess, onConflict) {
       ? latest.current.cart.reconcileOrder(attempt)
       : { ok: false, message: "Data pemulihan berbeda dari pesanan server. Periksa keranjang sebelum mengubah isinya." };
     let message = reconciled.message ?? "";
+    let confirmationReady = false;
     if (reconciled.ok) {
       try {
         clearOrderAttempt(ownerId, attempt.checkoutKey);
-        setRecovery({ attempt: null });
+        const pendingAttempt = readOrderAttempt(ownerId);
+        confirmationReady = pendingAttempt === null;
+        setRecovery({ attempt: pendingAttempt });
       } catch {
         message = recoveryStorageError;
       }
     }
     originalDetails.current = null;
     latest.current.onSuccess();
-    setFeedback({ order, message });
+    setFeedback({ order, message, confirmationReady });
   }
 
   function handleAuth(error) {

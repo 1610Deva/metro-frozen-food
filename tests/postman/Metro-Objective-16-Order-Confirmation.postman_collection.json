@@ -1,0 +1,190 @@
+{
+  "info": {
+    "name": "Metro Objective 16 • Read-only order confirmation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run each GET with the session named in the request. Use the existing login/logout flow separately and keep the cookie jar on the same hostname. Populate orderId and checkoutKey from an existing synthetic order. Set missingOrderId to an unused UUID. No request in this collection creates orders, changes stock or updates status. Repeat the owner request to verify stable historical amounts. On a disposable QA environment, record the first owner response, update only the product catalog price and demo tariff through the established QA setup, and repeat the GET. The stored unit prices, line subtotals, shipping fee and order total must match the first response."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "missingOrderId",
+      "value": ""
+    },
+    {
+      "key": "checkoutKey",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Owned order",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/{{orderId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Private response is no-store\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+              "pm.test(\"Persisted order detail and no private fields\", () => {",
+              "  const order = pm.response.json().data.order;",
+              "  pm.expect(order.id).to.eql(pm.variables.get(\"orderId\").toLowerCase());",
+              "  [\"subtotal\", \"shippingFee\", \"totalAmount\"].forEach((field) => pm.expect(order[field]).to.match(/^\\d+\\.\\d{2}$/));",
+              "  [\"checkoutKey\", \"recipientName\", \"recipientPhone\", \"statusHistory\", \"paymentStatus\"].forEach((field) => pm.expect(order).not.to.have.property(field));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guest (clear auth cookie first)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/{{orderId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Private response is no-store\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADMIN session",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/{{orderId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Private response is no-store\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Different CUSTOMER session",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/{{orderId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Private response is no-store\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown order (owner session)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/{{missingOrderId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Private response is no-store\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid ID (owner session)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/invalid-id"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Private response is no-store\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing ID (owner session)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Checkout-key recovery (owner session)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/by-checkout-key/{{checkoutKey}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Private response is no-store\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+              "pm.test(\"Persisted order detail and no private fields\", () => {",
+              "  const order = pm.response.json().data.order;",
+              "  pm.expect(order.id).to.eql(pm.variables.get(\"orderId\").toLowerCase());",
+              "  [\"subtotal\", \"shippingFee\", \"totalAmount\"].forEach((field) => pm.expect(order[field]).to.match(/^\\d+\\.\\d{2}$/));",
+              "  [\"checkoutKey\", \"recipientName\", \"recipientPhone\", \"statusHistory\", \"paymentStatus\"].forEach((field) => pm.expect(order).not.to.have.property(field));",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

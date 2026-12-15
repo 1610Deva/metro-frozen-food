@@ -50,13 +50,14 @@ export class ApiError extends Error {
 
 export async function api(
   path,
-  { method = "GET", body, params, signal, timeout, headers } = {},
+  { method = "GET", body, params, signal, timeout, headers, onUploadProgress } = {},
 ) {
   try {
     const response = await apiClient.request({
       url: path,
       method,
       data: body,
+      onUploadProgress,
       params,
       signal,
       headers,

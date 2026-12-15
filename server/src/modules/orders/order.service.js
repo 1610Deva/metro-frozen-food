@@ -47,6 +47,14 @@ export async function findOwnedOrder(customerId, checkoutKey, db = prisma) {
   return order ? publicOrder(order) : null;
 }
 
+export async function findOwnedOrderById(customerId, orderId, db = prisma) {
+  const order = await db.order.findUnique({
+    where: { id: orderId, customerId },
+    select: publicSelect,
+  });
+  return order ? publicOrder(order) : null;
+}
+
 function inventoryConflict(issues) {
   return new RolledBackOrderConflict("CHECKOUT_CONFLICT", "Pesanan belum dapat dibuat. Periksa kembali keranjang.", { issues });
 }

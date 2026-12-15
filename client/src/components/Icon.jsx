@@ -18,6 +18,9 @@ const paths = {
   chevron: <path d="m9 5 7 7-7 7" />,
   shield: <><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5l-8-3Z" /><path d="m8.5 12 2.5 2.5 5-5" /></>,
   lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 1 1 8 0v3" /></>,
+  bank: <><path d="m3 8 9-5 9 5v2H3zM3 21h18M6 13v5m6-5v5m6-5v5" /></>,
+  wallet: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M21 10h-5a2 2 0 0 0 0 4h5m-5-2h.01" /></>,
+  upload: <path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" />,
 };
 
 export default function Icon({ name, size = 20, strokeWidth = 1.8, className = "" }) {

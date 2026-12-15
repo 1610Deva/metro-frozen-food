@@ -16,6 +16,15 @@ export async function postOrder(body, account, signal) {
   return readOrder(response);
 }
 
+export async function getOrderById(orderId, account, signal) {
+  const response = await api("/orders/" + encodeURIComponent(orderId), {
+    signal, headers: { "X-Checkout-Account": account },
+  });
+  const order = readOrder(response);
+  if (order.id !== orderId.toLowerCase()) throw new Error("Detail pesanan tidak sesuai.");
+  return order;
+}
+
 export async function recoverOrder(checkoutKey, account, signal) {
   const response = await api("/orders/by-checkout-key/" + encodeURIComponent(checkoutKey), {
     signal, headers: { "X-Checkout-Account": account },
