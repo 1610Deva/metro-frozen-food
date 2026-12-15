@@ -1,10 +1,11 @@
+import { useEffect, useId, useRef } from "react";
 import Icon from "../../components/Icon";
 
 export function AdminPageHeader({ eyebrow, title, description, action }) {
   return (
     <div className="admin-page__heading">
       <div>
-        <span className="admin-overview__eyebrow">{eyebrow}</span>
+        {eyebrow && <span className="admin-overview__eyebrow">{eyebrow}</span>}
         <h1>{title}</h1>
         <p>{description}</p>
       </div>
@@ -13,7 +14,7 @@ export function AdminPageHeader({ eyebrow, title, description, action }) {
   );
 }
 
-export function AdminEmptyState({ title, message, icon = "box" }) {
+export function AdminEmptyState({ title, message, icon = "box", action }) {
   return (
     <div className="admin-empty-panel" role="status">
       <span className="admin-empty-panel__icon" aria-hidden="true">
@@ -21,6 +22,7 @@ export function AdminEmptyState({ title, message, icon = "box" }) {
       </span>
       <strong>{title}</strong>
       <p>{message}</p>
+      {action}
     </div>
   );
 }
@@ -38,15 +40,15 @@ export function AdminPanelHeader({ eyebrow, title, description, action }) {
   );
 }
 
-export function AdminDataTable({ columns, children, className = "" }) {
+export function AdminDataTable({ columns, children, className = "", label = "Tabel data", busy = false }) {
   return (
-    <div className={`admin-table-scroll ${className}`.trim()}>
+    <div className={`admin-table-scroll ${className}`.trim()} role="region" aria-label={label} tabIndex={0} aria-busy={busy}>
       <table className="admin-table">
         <thead>
           <tr>
             {columns.map((column) => typeof column === "string"
-              ? <th key={column}>{column}</th>
-              : <th key={column.key}>{column.content}</th>)}
+              ? <th scope="col" key={column}>{column}</th>
+              : <th scope="col" key={column.key} className={column.className}>{column.content}</th>)}
           </tr>
         </thead>
         <tbody>{children}</tbody>
@@ -75,28 +77,59 @@ export function AdminStatus({ children, variant = "neutral" }) {
   return <span className={`admin-status admin-status--${variant}`}>{children}</span>;
 }
 
-export function AdminModal({ title, eyebrow, onClose, children, footer }) {
+export function AdminSkeleton({ rows = 3, label = "Memuat data" }) {
   return (
-    <div className="admin-modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section
-        className="admin-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onMouseDown={(event) => event.stopPropagation()}
+    <div className="admin-skeleton" role="status" aria-label={label}>
+      {Array.from({ length: rows }, (_, index) => (
+        <span key={index} className="admin-skeleton__line" aria-hidden="true" />
+      ))}
+    </div>
+  );
+}
+
+export function AdminModal({ title, eyebrow, onClose, children, footer, className = "" }) {
+  const dialogRef = useRef(null);
+  const closeRef = useRef(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const trigger = document.activeElement;
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    dialog.showModal();
+    closeRef.current?.focus();
+    root.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      root.style.overflow = previousOverflow;
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, []);
+
+  return (
+      <dialog
+        ref={dialogRef}
+        className={`admin-modal ${className}`.trim()}
+        aria-labelledby={titleId}
+        onCancel={(event) => { event.preventDefault(); onClose(); }}
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return;
+          const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onClose();
+        }}
       >
         <div className="admin-modal__heading">
           <div>
             {eyebrow && <span className="admin-overview-panel__eyebrow">{eyebrow}</span>}
-            <h2>{title}</h2>
+            <h2 id={titleId}>{title}</h2>
           </div>
-          <button className="admin-modal__close" type="button" onClick={onClose} aria-label="Tutup dialog">
+          <button ref={closeRef} className="admin-modal__close" type="button" onClick={onClose} aria-label="Tutup dialog">
             <Icon name="close" size={18} />
           </button>
         </div>
         <div className="admin-modal__body">{children}</div>
         {footer && <div className="admin-modal__footer">{footer}</div>}
-      </section>
-    </div>
+      </dialog>
   );
 }

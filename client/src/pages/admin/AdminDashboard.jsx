@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import Icon from "../../components/Icon";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { AdminModal } from "./AdminUi";
 import "./AdminDashboard.css";
 
 const navigationItems = [
@@ -9,6 +11,11 @@ const navigationItems = [
   { label: "Analytics", icon: "analytics", to: "/admin/analytics" },
   { label: "Pengelolaan Stok", icon: "inventory", to: "/admin/inventory" },
   { label: "Manajemen Cabang", icon: "pin", to: "/admin/branches" },
+];
+
+const navigationGroups = [
+  { label: "Umum", items: navigationItems.slice(0, 1) },
+  { label: "Manajemen", items: navigationItems.slice(1) },
 ];
 
 const routeLabels = [
@@ -31,15 +38,12 @@ function initialsFor(name) {
     .toUpperCase();
 }
 
-function Sidebar({ user, onLogout }) {
-  const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Admin Preview";
-  const roleLabel = user?.role === "ADMIN"
-    ? "Administrator"
-    : user?.role || "Pratinjau lokal";
+function Sidebar({ user, onLogout, onNavigate, mobile = false }) {
+  const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Administrator";
 
   return (
-    <aside className="admin-sidebar">
-      <Link className="admin-sidebar__brand" to="/admin" aria-label="Metro Frozen, Overview">
+    <aside className={`admin-sidebar ${mobile ? "admin-sidebar--mobile" : "admin-sidebar--desktop"}`}>
+      <Link className="admin-sidebar__brand" to="/admin" onClick={onNavigate} aria-label="Metro Frozen, Overview">
         <span className="admin-sidebar__brand-icon">
           <Icon name="store" size={18} />
         </span>
@@ -54,20 +58,23 @@ function Sidebar({ user, onLogout }) {
         <span><small>Area Operasional</small><strong>Surabaya</strong></span>
       </div>
 
-      <div className="admin-sidebar__section-label">RUANG KERJA</div>
       <nav className="admin-sidebar__nav" aria-label="Navigasi Admin">
-        {navigationItems.map((item) => (
-          <NavLink
-            className={({ isActive }) =>
-              `admin-sidebar__nav-item${isActive ? " is-active" : ""}`
-            }
-            to={item.to}
-            end={item.end}
-            key={item.label}
-          >
-            <Icon name={item.icon} size={19} />
-            <span>{item.label}</span>
-          </NavLink>
+        {navigationGroups.map(({ label, items }) => (
+          <div className="admin-sidebar__nav-group" key={label}>
+            <div className="admin-sidebar__section-label">{label}</div>
+            {items.map((item) => (
+              <NavLink
+                key={item.to}
+                className={({ isActive }) => `admin-sidebar__nav-item${isActive ? " is-active" : ""}`}
+                to={item.to}
+                end={item.end}
+                onClick={onNavigate}
+              >
+                <Icon name={item.icon} size={19} />
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
 
@@ -75,7 +82,7 @@ function Sidebar({ user, onLogout }) {
         <span className="admin-sidebar__avatar" aria-hidden="true">{initialsFor(displayName)}</span>
         <span className="admin-sidebar__account-copy" title={user?.email || displayName}>
           <strong>{displayName}</strong>
-          <small>{roleLabel}</small>
+          <small>Administrator</small>
         </span>
         <button className="admin-sidebar__logout" type="button" onClick={onLogout} aria-label="Keluar">
           <Icon name="logout" size={17} />
@@ -85,8 +92,33 @@ function Sidebar({ user, onLogout }) {
   );
 }
 
+function MobileNavigation({ user, onLogout }) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 820px)");
+    const onResize = (event) => { if (!event.matches) setOpen(false); };
+    mobile.addEventListener("change", onResize);
+    return () => mobile.removeEventListener("change", onResize);
+  }, []);
+
+  return (
+    <div className="admin-mobile-navigation">
+      <button className="admin-button admin-button--secondary" type="button" aria-haspopup="dialog"
+        aria-expanded={open} onClick={() => setOpen(true)}>
+        <Icon name="menu" size={18} /> Menu
+      </button>
+      {open && (
+        <AdminModal title="Navigasi admin" className="admin-navigation-drawer" onClose={() => setOpen(false)}>
+          <Sidebar user={user} onLogout={onLogout} onNavigate={() => setOpen(false)} mobile />
+        </AdminModal>
+      )}
+    </div>
+  );
+}
+
 export default function AdminDashboard({ user, onLogout }) {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const currentRoute = routeLabels.find((route) => pathname.startsWith(route.prefix));
 
   return (
@@ -95,11 +127,12 @@ export default function AdminDashboard({ user, onLogout }) {
 
       <div className="admin-dashboard__workspace">
         <header className="admin-topbar">
-          <div className="admin-breadcrumb" aria-label="Lokasi halaman">
+          <MobileNavigation key={key} user={user} onLogout={onLogout} />
+          <nav className="admin-breadcrumb" aria-label="Lokasi halaman">
             <Link to="/admin">Admin</Link>
             <span aria-hidden="true">/</span>
-            <span>{currentRoute?.label || "Overview"}</span>
-          </div>
+            <span aria-current="page">{currentRoute?.label || "Overview"}</span>
+          </nav>
         </header>
 
         <Outlet />
