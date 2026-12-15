@@ -13,6 +13,15 @@ import OrderConfirmationPage from "./pages/OrderConfirmationPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminOverviewPage from "./pages/admin/AdminOverviewPage";
+import AdminBranchesPage from "./pages/admin/AdminBranchesPage";
+import {
+  AdminAnalyticsPage,
+  AdminBatchPage,
+  AdminOrdersPage,
+} from "./pages/admin/AdminViews";
+import AdminInventoryPage from "./pages/admin/AdminInventoryPage";
 import "./App.css";
 
 function ScrollToHash() {
@@ -44,21 +53,14 @@ function CatalogAlias() {
   return <Navigate to={{ pathname: "/catalog", search, hash }} replace />;
 }
 
-// Placeholder: diganti dashboard admin oleh Ida.
 function AdminHome() {
   const { user, logout } = useAuth();
-  return (
-    <div className="mx-auto max-w-4xl px-6 py-20">
-      <h1 className="text-3xl font-bold text-slate-900">Dashboard Admin</h1>
-      <p className="mt-4 text-slate-600">Masuk sebagai {user.email}.</p>
-      <button
-        onClick={logout}
-        className="mt-6 font-semibold text-blue-600 hover:underline"
-      >
-        Keluar
-      </button>
-    </div>
-  );
+  return <AdminDashboard user={user} onLogout={logout} />;
+}
+
+function AdminInventoryRoute() {
+  const { branchSlug } = useParams();
+  return <AdminInventoryPage key={branchSlug || "all-products"} />;
 }
 
 export default function App() {
@@ -84,7 +86,15 @@ export default function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
-            <Route path="/admin" element={<AdminHome />} />
+            <Route path="/admin" element={<AdminHome />}>
+              <Route index element={<AdminOverviewPage />} />
+              <Route path="orders" element={<AdminOrdersPage />} />
+              <Route path="batches" element={<AdminBatchPage />} />
+              <Route path="analytics" element={<AdminAnalyticsPage />} />
+              <Route path="inventory" element={<AdminInventoryRoute />} />
+              <Route path="inventory/:branchSlug" element={<AdminInventoryRoute />} />
+              <Route path="branches" element={<AdminBranchesPage />} />
+            </Route>
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
