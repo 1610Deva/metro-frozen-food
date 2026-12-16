@@ -1,5 +1,15 @@
 import { api } from "../lib/api";
 
+export async function getRecommendationAreas(signal) {
+  const response = await api("/ai/areas", { signal });
+  return response.data;
+}
+
+export async function recommendBranch(body, signal) {
+  const response = await api("/ai/branches/recommend", { method: "POST", body, signal });
+  return response.data;
+}
+
 export async function getBranches({ signal } = {}) {
   const response = await api("/branches", {
     signal,

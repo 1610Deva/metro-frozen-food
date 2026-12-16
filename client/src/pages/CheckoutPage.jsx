@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router";
+import BranchRecommendation from "../components/BranchRecommendation";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
@@ -255,6 +256,8 @@ export default function CheckoutPage() {
   const [confirmation, setConfirmation] = useState(null);
 
   const blocked = checkoutBlockReason(cart);
+  // Keep the branch picker mounted during stock checks. The pending cart still invalidates the quote.
+  const switchingBranch = cart.pending === "branch";
   const draftKey = checkoutQuoteKey(sessionKey, revision, cart, blocked);
   const { validation, checkOrder, cancelValidation, acknowledge } = useCheckoutValidation(draftKey);
   const snapshot = validation.status === "success" ? validation.snapshot : null;
@@ -353,7 +356,7 @@ export default function CheckoutPage() {
             <CheckoutSteps />
           </div>
           <OrderStatus submission={submission} />
-          {blocked ? (
+          {blocked && !switchingBranch ? (
             <section className="checkout-card checkout-blocked" aria-labelledby="checkout-blocked-title">
               <h2 id="checkout-blocked-title">Checkout belum bisa dilanjutkan</h2>
               <p role="status">{blocked}</p>
@@ -362,7 +365,7 @@ export default function CheckoutPage() {
           ) : (
             <div className="checkout-columns">
               <form className="checkout-card checkout-form" autoComplete="off" noValidate onSubmit={submit}>
-                <fieldset disabled={submission.busy} className="checkout-methods" aria-describedby={fields.fulfillmentMethod ? "checkout-method-error" : undefined}>
+                <fieldset disabled={submission.busy || switchingBranch} className="checkout-methods" aria-describedby={fields.fulfillmentMethod ? "checkout-method-error" : undefined}>
                   <legend>Metode Pengiriman</legend>
                   {METHODS.map((option) => (
                     <label className="checkout-method" key={option.id}>
@@ -380,6 +383,10 @@ export default function CheckoutPage() {
                   ))}
                   {fields.fulfillmentMethod && <p id="checkout-method-error" className="checkout-field-error">{fields.fulfillmentMethod}</p>}
                 </fieldset>
+
+                {method && !submission.busy && !retry && !submission.storageError && (
+                  <BranchRecommendation method={method.id} coordinates={delivery ? draft.coordinates : null} />
+                )}
 
                 {method?.id === "SELF_PICKUP" && (
                   <div className="checkout-notice">
@@ -435,7 +442,7 @@ export default function CheckoutPage() {
 
                 <p className="checkout-help">Informasi penerima tidak tersimpan setelah halaman dimuat ulang.</p>
                 <div className="checkout-actions">
-                  <button type="submit" className="button button-primary" disabled={submission.busy || validation.status === "pending"}>
+                  <button type="submit" className="button button-primary" disabled={submission.busy || switchingBranch || validation.status === "pending"}>
                     {validation.status === "pending" ? "Menghitung kuotasi…" : "Periksa Pesanan"}
                   </button>
                   <Link to="/cart">Kembali ke Keranjang</Link>
