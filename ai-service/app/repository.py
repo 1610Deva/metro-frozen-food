@@ -4,6 +4,7 @@ import time
 import httpx
 from .config import settings
 from .web_api import fetch_snapshot
+from tools.sync_web_data import derive
 
 SNAPSHOT_KEYS = ("categories", "products", "branches", "branch_stock")
 _cache = {"at": 0.0, "data": None}
@@ -36,9 +37,16 @@ def _from_backend():
                       headers={"x-internal-key": settings.internal_api_key})
         r.raise_for_status()
         data = r.json()
+        categories = {c["id"]: c["name"] for c in data["categories"]}
         for p in data["products"]:
             p["price"] = int(float(p["price"]))  # NUMERIC bisa datang sebagai string
             p.setdefault("sku", p["id"])
+            # Snapshot Metro membawa data mentah yang sama dengan API katalog publik.
+            if "weight_gram" in p and p.get("category_id") in categories and "is_lauk" not in p:
+                details = derive(p["name"], categories[p["category_id"]], p["weight_gram"])
+                for field, value in details.items():
+                    if p.get(field) is None:
+                        p[field] = value
             p.setdefault("aliases", [])
             # tanpa is_lauk + porsi, produk tidak dipakai penyusun budget (saus jangan jadi "lauk")
             p["is_lauk"] = bool(p.get("is_lauk")) and bool(p.get("servings_per_pack"))

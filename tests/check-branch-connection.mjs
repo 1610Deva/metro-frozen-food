@@ -13,7 +13,7 @@ async function read(url, options) {
 }
 
 const health = await read(ai + "/health");
-assert.equal(health.data, "web_api", "AI Service harus menggunakan WEB_API_URL untuk pemeriksaan ini.");
+assert.ok(["web_api", "backend"].includes(health.data), "AI Service harus menggunakan katalog website.");
 const [product] = (await read(web + "/products?limit=1")).data;
 assert.ok(product, "Katalog demo membutuhkan minimal satu produk aktif.");
 const { branches } = (await read(web + "/products/" + product.id + "/availability")).data;

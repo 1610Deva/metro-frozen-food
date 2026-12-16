@@ -47,3 +47,22 @@ def test_web_down_raises_instead_of_dummy(monkeypatch):
     monkeypatch.setitem(repository._cache, "data", None)
     with pytest.raises(repository.DataUnavailable):
         repository.load_catalog()
+
+
+def test_internal_snapshot_preserves_web_recipe_and_budget_fields(monkeypatch):
+    snapshot = {
+        "categories": [PRODUCT["category"]],
+        "branches": [BRANCH],
+        "products": [{"id": PRODUCT["id"], "category_id": PRODUCT["category"]["id"],
+                      "sku": PRODUCT["sku"], "name": PRODUCT["name"], "weight_gram": 500,
+                      "price": "30000.00", "brand": None}],
+        "branch_stock": [{"branch_id": "b-1", "product_id": "p-1", "stock_quantity": 7}],
+    }
+    monkeypatch.setattr(settings, "backend_snapshot_url", "http://web/api/internal/catalog/snapshot")
+    monkeypatch.setattr(repository, "_cache", {"data": None, "at": 0.0})
+    monkeypatch.setattr(repository.httpx, "get", lambda url, **kwargs: httpx.Response(
+        200, json=snapshot, request=httpx.Request("GET", url)))
+    catalog = repository.load_catalog()
+    product = catalog.product("p-1")
+    assert product["recipe_type"] == "nugget" and product["is_lauk"]
+    assert product["price"] == 30000 and catalog.stock("b-1", "p-1") == 7
