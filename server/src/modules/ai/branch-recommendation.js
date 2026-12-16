@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { callAI } from "./ai-client.js";
 
 const coordinates = {
   latitude: z.number().min(-90).max(90),
@@ -50,27 +51,10 @@ export function recommendBranch(req, res) {
 }
 
 async function requestAI(res, path, schema, body) {
-  const fail = (status, message) => res.status(status).json({ success: false, message });
-  const base = process.env.AI_SERVICE_URL?.trim().replace(/\/+$/, "");
-  const key = process.env.INTERNAL_API_KEY?.trim();
-  const unavailable = "Rekomendasi cabang sedang tidak tersedia. Silakan pilih cabang secara manual.";
-  if (!base || !key) return fail(503, unavailable);
-
-  const signal = AbortSignal.timeout(12_000);
-  try {
-    const response = await fetch(base + path, {
-      method: body ? "POST" : "GET", redirect: "error", signal,
-      headers: { "Content-Type": "application/json", "x-internal-key": key },
-      body: JSON.stringify(body),
-    });
-    if (response.status === 422) return fail(422, "Rekomendasi tidak tersedia untuk keranjang ini. Periksa produk atau pilih cabang secara manual.");
-    if (!response.ok) return fail(503, unavailable);
-
-    const result = schema.safeParse(await response.json());
-    if (!result.success) return fail(502, unavailable);
-    return res.json({ success: true, data: result.data });
-  } catch (error) {
-    if (signal.aborted) return fail(504, unavailable);
-    return fail(error instanceof SyntaxError ? 502 : 503, unavailable);
-  }
+  const { status, data } = await callAI(path, schema, body);
+  if (data) return res.json({ success: true, data });
+  const message = status === 422
+    ? "Rekomendasi tidak tersedia untuk keranjang ini. Periksa produk atau pilih cabang secara manual."
+    : "Rekomendasi cabang sedang tidak tersedia. Silakan pilih cabang secara manual.";
+  return res.status(status).json({ success: false, message });
 }

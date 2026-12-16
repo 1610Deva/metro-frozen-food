@@ -3,6 +3,7 @@ import { useLocation, useParams, Navigate, Route, Routes } from "react-router";
 import { BranchProvider } from "./context/BranchProvider";
 import { CartProvider } from "./context/CartProvider";
 import ProtectedRoute, { GuestRoute } from "./components/ProtectedRoute";
+import ShoppingAssistant from "./components/ShoppingAssistant";
 import { useAuth } from "./context/useAuth";
 import HomePage from "./pages/HomePage";
 import CatalogPage from "./pages/CatalogPage";
@@ -112,6 +113,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <ShoppingAssistant />
       </CartProvider>
     </BranchProvider>
   );
