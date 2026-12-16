@@ -4,10 +4,6 @@ data/raw/
 # Dataset hasil pengolahan
 data/processed/
 
-# File Excel
-*.xlsx
-*.xls
-
 # Jupyter Notebook
 .ipynb_checkpoints/
 
