@@ -1,164 +1,163 @@
 <div align="center">
 
-# ❄️ METRO FROZEN FOOD
+# ❄️ METRO
+### Platform Pemesanan Digital dan Batch Delivery untuk Metro Frozen Food Surabaya
 
-### Digital Ordering & Batch Delivery Platform for Metro Frozen Food Surabaya
-
-[![Project Status](https://img.shields.io/badge/Status-In%20Development-yellow?style=for-the-badge)](https://github.com)
+[![Status Proyek](https://img.shields.io/badge/Status-Dalam%20Pengembangan-yellow?style=for-the-badge)](https://github.com)
 [![Capstone](https://img.shields.io/badge/Asah%202026-Capstone%20Project-blue?style=for-the-badge)](https://github.com)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![Lisensi](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
-_Streamlining frozen food distribution with smart batch delivery optimization and seamless digital ordering._
+*Meningkatkan efisiensi distribusi frozen food melalui pengiriman gabungan dan pemesanan digital yang terintegrasi.*
 
-[Overview](#-overview) • [Tech Stack](#-tech-stack) • [Project Structure](#-project-structure) • [Getting Started](#-getting-started) • [Authentication](#-authentication--api)
+[Gambaran Umum](#-gambaran-umum) • [Teknologi](#-teknologi) • [Struktur Proyek](#-struktur-proyek) • [Panduan Instalasi](#-panduan-instalasi) • [Autentikasi dan API](#-autentikasi-dan-api)
 
 </div>
 
 ---
 
-## 📖 Overview
+## 📖 Gambaran Umum
 
-**METRO FROZEN FOOD** is a web-based ordering and delivery management platform designed for **Metro Frozen Food Surabaya**. Developed as part of the **Asah 2026 Capstone Project**, the platform integrates digital ordering, inventory management, payment verification, and delivery coordination to improve the efficiency of frozen food distribution.
+**METRO** adalah platform pemesanan dan pengelolaan pengiriman berbasis web yang dirancang untuk **UMKM Metro Frozen Food Surabaya**. Dikembangkan sebagai bagian dari **Capstone Project Asah 2026**, platform ini mengintegrasikan pemesanan digital, pengelolaan inventaris, verifikasi pembayaran, dan koordinasi pengiriman untuk meningkatkan efisiensi distribusi produk frozen food.
 
-### 🎯 Problem Statement
+### 🎯 Latar Belakang dan Permasalahan
 
-Metro Frozen Food Surabaya, a local micro, small, and medium enterprise (MSME), faces challenges in managing customer orders and coordinating deliveries efficiently. Small orders distributed across different locations can result in relatively high delivery costs per order when each order is delivered separately, particularly when the delivery cost represents a significant portion of the purchase value.
+Metro Frozen Food Surabaya menghadapi tantangan dalam mengelola pemesanan pelanggan dan mengoordinasikan pengiriman secara efisien. Pesanan dalam jumlah kecil yang tersebar di berbagai wilayah dapat menyebabkan biaya pengiriman per pesanan relatif tinggi apabila setiap pesanan dikirim secara terpisah, terutama ketika biaya tersebut merupakan bagian yang cukup besar dari nilai pembelian pelanggan.
 
-Coordinating product availability across branches, order information, payments, and delivery schedules also requires a structured and integrated workflow. Without efficient coordination, it is more difficult to consolidate compatible orders and identify opportunities to reduce delivery costs.
+Selain itu, koordinasi informasi ketersediaan produk di setiap cabang, data pesanan, pembayaran, dan jadwal pengiriman membutuhkan alur kerja yang terstruktur dan terintegrasi. Tanpa koordinasi yang efisien, proses penggabungan pesanan dengan tujuan yang berdekatan serta identifikasi peluang penghematan biaya pengiriman menjadi lebih sulit.
 
-### 💡 Proposed Solution
+### 💡 Solusi yang Ditawarkan
 
-METRO provides a centralized digital ordering platform that connects customers with available products and fulfillment branches while supporting administrative order management and delivery planning.
+METRO menghadirkan platform pemesanan digital terpusat yang menghubungkan pelanggan dengan produk dan cabang yang tersedia, sekaligus membantu admin mengelola pesanan dan merencanakan pengiriman.
 
-The platform offers three fulfillment methods:
+Platform ini menyediakan tiga metode pemenuhan pesanan:
 
-- **Self Pickup:** Customers collect their orders directly from the selected branch.
-- **Direct Delivery:** Orders are delivered individually to the customer's destination.
-- **Batch Delivery:** Compatible orders from the same fulfillment branch, delivery area, and scheduled delivery slot are grouped for combined delivery, subject to eligibility checks and administrative confirmation.
+- **Self Pickup (Ambil di Toko):** Pelanggan mengambil pesanan secara langsung di cabang yang dipilih.
+- **Direct Delivery (Pengiriman Langsung):** Pesanan dikirim secara individual ke alamat tujuan pelanggan.
+- **Batch Delivery (Pengiriman Gabungan):** Pesanan dengan cabang pemenuhan, wilayah pengiriman, dan slot jadwal yang kompatibel dikelompokkan untuk dikirim bersama setelah melalui pemeriksaan kelayakan dan konfirmasi admin.
 
-Batch Delivery is the project's core distribution-efficiency feature. Instead of treating every small order as an independent trip, the platform helps administrators identify compatible orders and compare the estimated operational costs of separate and combined deliveries. This approach aims to reduce unnecessary delivery trips, improve coordination, and create opportunities for more economical fulfillment.
+Batch Delivery merupakan fitur utama untuk meningkatkan efisiensi distribusi dalam proyek ini. Alih-alih mengirim setiap pesanan kecil secara terpisah, platform membantu admin mengidentifikasi kelompok pesanan yang dapat digabungkan serta membandingkan estimasi biaya operasional pengiriman terpisah dan pengiriman gabungan. Pendekatan ini bertujuan mengurangi perjalanan pengiriman yang tidak diperlukan, meningkatkan koordinasi, dan membuka peluang pemenuhan pesanan yang lebih ekonomis.
 
-The cost comparison is an estimate used for decision support, not a claim of realized savings. Customer delivery charges remain governed by the applicable shipping policy.
+Perbandingan biaya tersebut merupakan estimasi pendukung pengambilan keputusan, bukan klaim penghematan aktual. Biaya pengiriman yang dibebankan kepada pelanggan tetap mengikuti kebijakan tarif yang berlaku.
 
-The platform also supports branch recommendations and an AI-powered shopping assistant to help customers make informed purchasing decisions.
+Platform ini juga menyediakan rekomendasi cabang dan asisten belanja berbasis kecerdasan buatan untuk membantu pelanggan mengambil keputusan pembelian.
 
-> **📊 Dataset & Data Limitations:** The historical source dataset comes from primary business records provided by Metro Frozen Food. These records do not include customer IDs or actual historical delivery coordinates. The development environment also uses clearly identified demo data, including simulated inventory. Estimated delivery costs and savings are not measurements of actual operational outcomes.
+> **📊 Dataset dan Keterbatasan Data:** Dataset historis bersumber dari catatan primer UMKM Metro Frozen Food. Catatan tersebut belum mencakup ID pelanggan maupun koordinat alamat pengiriman historis yang sebenarnya. Lingkungan pengembangan juga menggunakan data demonstrasi yang diberi penanda jelas, termasuk stok simulasi. Estimasi biaya dan penghematan pengiriman bukan merupakan hasil pengukuran operasional aktual.
 
-### ✨ Key Capabilities
+### ✨ Fitur Utama
 
-- **Customer Storefront:** Product catalog browsing, branch selection, cart management, checkout, and order history.
-- **Admin Dashboard:** Centralized inventory control, order management, and manual payment verification; business analytics are in development.
-- **Batch Delivery & Cost Estimation:** Data-driven grouping of compatible orders and comparative delivery cost estimation. Demo coverage and scheduling apply; route optimization is in development.
-- **AI Integration:** Branch recommendations, an AI-powered shopping assistant, and persistent customer chat history under verification.
-
----
-
-## 🛠 Tech Stack
-
-| Domain             | Technologies                                                                                                                                                                                                                                                                                     |
-| :----------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Frontend**       | ![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=61DAFB) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat&logo=tailwind-css&logoColor=white) |
-| **Backend**        | ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white) ![Express.js](https://img.shields.io/badge/Express.js-000000?style=flat&logo=express&logoColor=white)                                                                                          |
-| **Database & ORM** | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=flat&logo=postgresql&logoColor=white) • ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat&logo=prisma&logoColor=white) • Supabase                                                                               |
-| **Data Science**   | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=flat&logo=jupyter&logoColor=white)                                                                                                     |
-| **AI Engineering** | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) • AI APIs                                                                                                                                                                                           |
+- **Halaman Pelanggan:** Penelusuran katalog produk, pemilihan cabang, keranjang belanja, checkout, serta riwayat pesanan.
+- **Dashboard Admin:** Pengelolaan inventaris terpusat, manajemen pesanan, dan verifikasi pembayaran manual. Analitik bisnis masih dalam pengembangan.
+- **Batch Delivery dan Estimasi Biaya:** Pengelompokan pesanan yang kompatibel berdasarkan data serta perbandingan estimasi biaya pengiriman. Cakupan dan jadwal pengiriman masih menggunakan konfigurasi demonstrasi; optimasi rute masih dalam pengembangan.
+- **Integrasi Kecerdasan Buatan (AI):** Rekomendasi cabang, asisten belanja berbasis AI, dan penyimpanan riwayat percakapan pelanggan yang masih dalam tahap verifikasi.
 
 ---
 
-## 📂 Project Structure
+## 🛠 Teknologi
+
+| Bidang | Teknologi |
+| :--- | :--- |
+| **Frontend** | ![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=61DAFB) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat&logo=tailwind-css&logoColor=white) |
+| **Backend** | ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white) ![Express.js](https://img.shields.io/badge/Express.js-000000?style=flat&logo=express&logoColor=white) |
+| **Basis Data dan ORM** | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=flat&logo=postgresql&logoColor=white) • ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat&logo=prisma&logoColor=white) • Supabase |
+| **Data Science** | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=flat&logo=jupyter&logoColor=white) |
+| **AI Engineering** | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) • API AI |
+
+---
+
+## 📂 Struktur Proyek
 
 ```text
 metro-frozen-food/
-├── client/          # Customer storefront and Admin web application (React + Vite)
-├── server/          # REST API, authentication, and core business logic (Express.js)
-├── data-science/    # Batch delivery algorithms, notebooks, and cost estimation models
-├── ai-service/      # Microservice for AI-powered features and integrations
-└── docs/            # Architecture diagrams, API specs, and technical documentation
+├── client/          # Aplikasi web pelanggan dan admin (React + Vite)
+├── server/          # REST API, autentikasi, dan logika bisnis (Express.js)
+├── data-science/    # Algoritma Batch Delivery, notebook, dan model estimasi biaya
+├── ai-service/      # Microservice untuk fitur dan integrasi berbasis AI
+└── docs/            # Diagram arsitektur, spesifikasi API, dan dokumentasi teknis
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Panduan Instalasi
 
-Follow these instructions to set up and run the project locally on your machine.
+Ikuti panduan berikut untuk menyiapkan dan menjalankan proyek secara lokal.
 
-### Prerequisites
+### Prasyarat
 
-- **Node.js** (a version compatible with the client and server package requirements)
-- **npm** or **yarn**
-- **PostgreSQL** (for database setup)
-- **Python 3.10+** (for Data Science & AI services)
+- **Node.js** dengan versi yang kompatibel dengan kebutuhan paket pada client dan server.
+- **npm** atau **yarn**.
+- **PostgreSQL** untuk konfigurasi basis data.
+- **Python 3.10+** untuk Data Science dan layanan AI.
 
-### 1. Backend & Database Setup
+### 1. Konfigurasi Backend dan Basis Data
 
-Navigate to the server directory, configure your environment variables for the designated development database, and verify migration status before running the application:
+Masuk ke direktori server, konfigurasi environment variable untuk basis data pengembangan yang telah ditentukan, lalu periksa status migrasi sebelum menjalankan aplikasi.
 
 ```bash
 cd server
 
-# Copy environment template and configure DATABASE_URL, JWT_SECRET, etc.
+# Salin template environment dan konfigurasi DATABASE_URL, JWT_SECRET, dll.
 cp .env.example .env
 
-# Install dependencies
+# Instal dependensi
 npm install
 
-# Check migration status and generate Prisma Client
+# Periksa status migrasi dan buat Prisma Client
 npx prisma migrate status
 npm run prisma:generate
 
-# Start the development server
+# Jalankan server pengembangan
 npm run dev
 ```
 
-> **Shared database:** If migrations are pending, coordinate with the project lead before applying them. Use only an approved database target; apply existing migrations with `npx prisma migrate deploy` when authorized. Seed only an explicitly designated development or QA database. Never reset or reseed the shared database without approval.
+> **Basis data bersama:** Jika terdapat migrasi yang belum diterapkan, koordinasikan terlebih dahulu dengan penanggung jawab proyek. Gunakan hanya target basis data yang telah disetujui; jalankan migrasi yang tersedia menggunakan `npx prisma migrate deploy` setelah memperoleh persetujuan. Lakukan seeding hanya pada basis data pengembangan atau QA yang telah ditentukan. Jangan melakukan reset atau seeding ulang pada basis data bersama tanpa persetujuan.
 
-### 2. Frontend Setup
+### 2. Konfigurasi Frontend
 
-Open a new terminal window, navigate to the client directory, and start the Vite development server:
+Buka terminal baru, masuk ke direktori client, lalu jalankan server pengembangan Vite.
 
 ```bash
 cd client
 
-# Install dependencies
+# Instal dependensi
 npm install
 
-# Start the frontend application
+# Jalankan aplikasi frontend
 npm run dev
 ```
 
 ---
 
-## 🔐 Authentication & API
+## 🔐 Autentikasi dan API
 
-The backend implements role-based access control (RBAC) using JWT. Protected routes are guarded using `authenticate` and `authorize("ADMIN")` middlewares.
+Backend menerapkan kontrol akses berdasarkan peran (*Role-Based Access Control* atau RBAC) menggunakan JWT. Endpoint yang dilindungi menggunakan middleware `authenticate` dan `authorize("ADMIN")` sesuai kebutuhan akses.
 
-### Core Auth Endpoints
+### Endpoint Autentikasi Utama
 
-| Method | Endpoint             | Description                             | Access        |
-| :----- | :------------------- | :-------------------------------------- | :------------ |
-| `POST` | `/api/auth/register` | Register a new customer account         | Public        |
-| `POST` | `/api/auth/login`    | Authenticate user and issue token       | Public        |
-| `POST` | `/api/auth/logout`   | Clear session / invalidate token        | Authenticated |
-| `GET`  | `/api/auth/me`       | Retrieve current logged-in user profile | Authenticated |
+| Metode | Endpoint | Deskripsi | Akses |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Mendaftarkan akun pelanggan baru | Publik |
+| `POST` | `/api/auth/login` | Mengautentikasi pengguna dan menerbitkan token | Publik |
+| `POST` | `/api/auth/logout` | Mengakhiri sesi atau membatalkan token | Terautentikasi |
+| `GET` | `/api/auth/me` | Mengambil profil pengguna yang sedang masuk | Terautentikasi |
 
 ---
 
-## 📌 Project Status
+## 📌 Status Proyek
 
-- [x] Initial repository & monorepo folder architecture
-- [x] Frontend & Backend boilerplate setup
-- [x] Role-based authentication & database seeding
-- [x] PostgreSQL (Supabase) & Prisma schema integration
-- [x] Core ordering, inventory, and manual payment workflows
-- [x] Admin-managed Batch Delivery and Data Science cost estimation (demo configuration)
-- [x] AI branch recommendations and shopping assistant integration
-- [x] Persistent AI chat history (implemented; verification tracked separately)
-- [ ] Delivery route optimization
-- [ ] Analytics & business insights
-- [ ] Comprehensive regression testing and production deployment
+- [x] Inisialisasi repository dan arsitektur folder monorepo
+- [x] Penyiapan dasar frontend dan backend
+- [x] Autentikasi berbasis peran dan seeding basis data
+- [x] Integrasi skema PostgreSQL (Supabase) dan Prisma
+- [x] Alur utama pemesanan, inventaris, dan pembayaran manual
+- [x] Batch Delivery yang dikelola admin dan estimasi biaya berbasis Data Science (konfigurasi demonstrasi)
+- [x] Integrasi rekomendasi cabang dan asisten belanja berbasis AI
+- [x] Penyimpanan riwayat percakapan AI (telah diimplementasikan; hasil verifikasi dicatat terpisah)
+- [ ] Optimasi rute pengiriman
+- [ ] Analitik dan wawasan bisnis
+- [ ] Pengujian regresi menyeluruh dan deployment production
 
 ---
 
 <div align="center">
-  <sub>Built with ❤️ by the <strong>A26 - C012 BaGuS Team</strong> — Asah 2026 Capstone Project</sub>
+  <sub>Dikembangkan dengan ❤️ oleh <strong>BaGuS Team</strong> — Capstone Project Asah 2026</sub>
 </div>
