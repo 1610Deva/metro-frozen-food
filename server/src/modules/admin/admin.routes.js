@@ -7,6 +7,7 @@ import catalogRoutes from "./catalog.routes.js";
 import inventoryRoutes from "./inventory.routes.js";
 import orderRoutes from "./admin-orders.routes.js";
 import batchRoutes from "./admin-batches.routes.js";
+import deliveryRouteRoutes from "./admin-delivery-route.routes.js";
 
 const router = Router();
 
@@ -25,6 +26,6 @@ router.get("/overview", noStore, authenticate, authorize("ADMIN"), async (req, r
 
 router.get("/analytics", ...guard, handle(req => getAnalytics(parse(analyticsQuery, req.query))));
 router.use("/analytics", handleAdminDatabaseError);
-router.use(orderRoutes, batchRoutes, inventoryRoutes, catalogRoutes);
+router.use(orderRoutes, batchRoutes, deliveryRouteRoutes, inventoryRoutes, catalogRoutes);
 
 export default router;
