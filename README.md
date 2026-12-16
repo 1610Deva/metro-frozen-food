@@ -128,5 +128,5 @@ The backend implements role-based access control (RBAC) using JWT. Protected rou
 ---
 
 <div align="center">
-  <sub>Built with ❤️ by the <strong>METRO Team</strong> — Asah 2026 Capstone Project</sub>
+  <sub>Built with ❤️ by the <strong>BaGuS Team</strong> — Asah 2026 Capstone Project</sub>
 </div>
