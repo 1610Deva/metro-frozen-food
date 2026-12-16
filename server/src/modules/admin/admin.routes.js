@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { authenticate, authorize } from "../../middleware/auth.js";
 import { getAdminOverview } from "./admin-overview.service.js";
+import { analyticsQuery, getAnalytics } from "./analytics.service.js";
+import { guard, handle, handleAdminDatabaseError, parse } from "./catalog.routes.js";
 import catalogRoutes from "./catalog.routes.js";
 import inventoryRoutes from "./inventory.routes.js";
 import orderRoutes from "./admin-orders.routes.js";
@@ -21,6 +23,8 @@ router.get("/overview", noStore, authenticate, authorize("ADMIN"), async (req, r
   return res.json({ success: true, data: await getAdminOverview() });
 });
 
+router.get("/analytics", ...guard, handle(req => getAnalytics(parse(analyticsQuery, req.query))));
+router.use("/analytics", handleAdminDatabaseError);
 router.use(orderRoutes, batchRoutes, inventoryRoutes, catalogRoutes);
 
 export default router;
