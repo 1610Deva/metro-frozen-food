@@ -1,0 +1,431 @@
+{
+  "info": {
+    "name": "Metro Objective 20 - Admin Inventory QA",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use a local API connected to disposable PostgreSQL. Read tests use existing role sessions. Stock writes are gated on explicit opt-in, loopback, fixture IDs, and the authenticated admin ID. Never run on shared or merchant inventory. See tests/OBJECTIVE-20-QA.md."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "legacySlug",
+      "value": ""
+    },
+    {
+      "key": "search",
+      "value": "QA-20"
+    },
+    {
+      "key": "businessDate",
+      "value": "2026-12-15"
+    },
+    {
+      "key": "writeOptIn",
+      "value": "NO"
+    },
+    {
+      "key": "trustedOrigin",
+      "value": "http://localhost:5173"
+    },
+    {
+      "key": "adminAccountId",
+      "value": ""
+    },
+    {
+      "key": "mutationKey",
+      "value": ""
+    },
+    {
+      "key": "qaSubmittedBody",
+      "value": ""
+    },
+    {
+      "key": "qaConfirmedKey",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "ADMIN - current branch scope overview",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/inventory?search={{search}}&limit=5&branchPage=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));",
+              "pm.test('Bounded branches', () => pm.expect(pm.response.json().data.branches.length).to.be.at.most(6));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADMIN - filtered branch stock",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/inventory/branches/{{branchId}}?categoryId={{categoryId}}&stockStatus=LOW_STOCK&limit=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));",
+              "pm.test('Only low-stock products', () => pm.response.json().data.items.forEach(row => pm.expect(row.stocks[0].status).to.eql('LOW_STOCK')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADMIN - branch/product snapshot",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/inventory/branches/{{branchId}}/products/{{productId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADMIN - legacy branch resolution",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/inventory/branches/by-slug/{{legacySlug}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADMIN - SALE history in WIB",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/inventory/movements?branchId={{branchId}}&productId={{productId}}&movementType=SALE&from={{businessDate}}&to={{businessDate}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));",
+              "pm.test('SALE balances', () => pm.response.json().data.items.forEach(row => { pm.expect(row.movementType).to.eql('SALE'); pm.expect(row.stockBefore + row.quantityChange).to.eql(row.stockAfter); }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADMIN - invalid limit",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/inventory?limit=51"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('No store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADMIN - mismatched account",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/inventory",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "different-qa-admin"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+              "pm.test('No store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CUSTOMER - sign in with customer cookie before running",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/inventory"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+              "pm.test('No store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guest - clear cookie jar before running",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/inventory/movements"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+              "pm.test('No store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Isolated stock writes — opt-in required",
+      "item": [
+        {
+          "name": "ADMIN - initial RESTOCK 5",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/inventory/branches/{{branchId}}/products/{{productId}}/movements",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{bodyForRequest}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get('baseUrl');",
+                  "const idFields = ['branchId', 'productId'];",
+                  "const validIds = idFields.every(key => /^[a-f0-9-]{36}$/i.test(pm.variables.get(key) || ''));",
+                  "if (pm.variables.get('writeOptIn') !== 'DISPOSABLE_QA_ONLY' || !/^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:[0-9]+)?\\/?$/.test(base) || !validIds || !pm.variables.get('adminAccountId')) { console.warn('Set opt-in and isolated QA fixture variables to run writes.'); pm.execution.skipRequest(); }",
+                  "const key = pm.variables.replaceIn('{{$guid}}');",
+                  "const payload = { operation: 'RESTOCK', quantity: 5, reason: 'QA initial', expected: null, mutationKey: key };",
+                  "pm.collectionVariables.set('mutationKey', key);",
+                  "pm.collectionVariables.set('qaSubmittedBody', JSON.stringify(payload));",
+                  "pm.collectionVariables.unset('qaConfirmedKey');",
+                  "pm.variables.set('bodyForRequest', JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Persisted initial ledger', () => { const {movement,replayed} = pm.response.json().data; pm.expect(replayed).to.be.false; pm.expect([movement.stockBefore, movement.quantityChange, movement.stockAfter]).to.eql([0, 5, 5]); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('qaConfirmedKey', pm.response.json().data.movement.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN - identical replay",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/inventory/branches/{{branchId}}/products/{{productId}}/movements",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{bodyForRequest}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get('baseUrl');",
+                  "const idFields = ['branchId', 'productId'];",
+                  "const validIds = idFields.every(key => /^[a-f0-9-]{36}$/i.test(pm.variables.get(key) || ''));",
+                  "if (pm.variables.get('writeOptIn') !== 'DISPOSABLE_QA_ONLY' || !/^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:[0-9]+)?\\/?$/.test(base) || !validIds || !pm.variables.get('adminAccountId')) { console.warn('Set opt-in and isolated QA fixture variables to run writes.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('qaSubmittedBody')) pm.execution.skipRequest();",
+                  "pm.variables.set('bodyForRequest', pm.collectionVariables.get('qaSubmittedBody'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Same immutable movement', () => { const {movement,replayed} = pm.response.json().data; pm.expect(replayed).to.be.true; pm.expect(movement.id).to.eql(pm.collectionVariables.get('mutationKey')); pm.expect(movement.stockAfter).to.eql(5); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN - owned recovery",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/inventory/movements/{{mutationKey}}",
+            "header": [
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Recover same movement', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.movement.id).to.eql(pm.collectionVariables.get('mutationKey')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN - changed reason conflicts",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/inventory/branches/{{branchId}}/products/{{productId}}/movements",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{trustedOrigin}}"
+              },
+              {
+                "key": "X-Checkout-Account",
+                "value": "{{adminAccountId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{bodyForRequest}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get('baseUrl');",
+                  "const idFields = ['branchId', 'productId'];",
+                  "const validIds = idFields.every(key => /^[a-f0-9-]{36}$/i.test(pm.variables.get(key) || ''));",
+                  "if (pm.variables.get('writeOptIn') !== 'DISPOSABLE_QA_ONLY' || !/^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:[0-9]+)?\\/?$/.test(base) || !validIds || !pm.variables.get('adminAccountId')) { console.warn('Set opt-in and isolated QA fixture variables to run writes.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('qaConfirmedKey') || pm.collectionVariables.get('qaConfirmedKey') !== pm.collectionVariables.get('mutationKey')) pm.execution.skipRequest();",
+                  "const body = JSON.parse(pm.collectionVariables.get('qaSubmittedBody'));",
+                  "pm.variables.set('bodyForRequest', JSON.stringify({ ...body, reason: 'QA changed intent' }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Intent mismatch', () => pm.expect(pm.response.json().errors.code).to.eql('MUTATION_KEY_MISMATCH'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

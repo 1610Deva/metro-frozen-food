@@ -24,14 +24,14 @@ function bindAccount(req, res, next) {
   next();
 }
 
-function requireJson(req, res, next) {
+export function requireJson(req, res, next) {
   if (!req.is("application/json")) {
     return res.status(400).json({ success: false, message: "Gunakan payload JSON." });
   }
   next();
 }
 
-function parse(schema, input) {
+export function parse(schema, input) {
   const result = schema.safeParse(input);
   if (result.success) return result.data;
   const fields = Object.fromEntries(result.error.issues.map((issue) => [
@@ -41,10 +41,11 @@ function parse(schema, input) {
   throw new CatalogError(400, "Data tidak valid. Periksa kembali isian.", "INVALID_INPUT", fields);
 }
 
-function handle(run, status = 200) {
+export function handle(run, status = 200) {
   return async (req, res) => {
     try {
-      return res.status(status).json({ success: true, data: await run(req) });
+      const data = await run(req);
+      return res.status(typeof status === "function" ? status(data) : status).json({ success: true, data });
     } catch (error) {
       if (!(error instanceof CatalogError)) throw error;
       return res.status(error.status).json({ success: false, message: error.message, errors: error.errors });
@@ -71,7 +72,7 @@ function readImage(req, res, next) {
   });
 }
 
-const guard = [prepare, authenticate, authorize("ADMIN"), bindAccount];
+export const guard = [prepare, authenticate, authorize("ADMIN"), bindAccount];
 router.post("/products/image", ...guard, readImage, handle(async (req) =>
   storeProductImage(await normalizeProductImage(req.body, imageType(req)))));
 
@@ -92,11 +93,13 @@ for (const [resource, schemas] of Object.entries(catalogSchemas)) {
   }));
 }
 
-router.use((error, req, res, next) => {
+export function handleAdminDatabaseError(error, req, res, next) {
   if (res.headersSent || !isTemporaryDatabaseError(error)) return next(error);
   return res.status(503).json({
     success: false, message: "Database sedang tidak dapat diakses.", errors: { code: "DATABASE_UNAVAILABLE" },
   });
-});
+}
+
+router.use(handleAdminDatabaseError);
 
 export default router;

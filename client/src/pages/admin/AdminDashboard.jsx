@@ -27,6 +27,7 @@ const routeLabels = [
   { prefix: "/admin/orders", label: "Manajemen Pesanan" },
   { prefix: "/admin/batches", label: "Batch Delivery" },
   { prefix: "/admin/analytics", label: "Analytics" },
+  { prefix: "/admin/inventory/movements", label: "Riwayat Pergerakan Stok" },
   { prefix: "/admin/inventory", label: "Pengelolaan Stok" },
   { prefix: "/admin/branches", label: "Manajemen Cabang" },
   { prefix: "/admin", label: "Overview" },
