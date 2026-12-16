@@ -15,6 +15,13 @@ const labels = {
   OUT_FOR_DELIVERY: "Sedang dikirim", COMPLETED: "Selesai", CANCELLED: "Dibatalkan",
 };
 
+const candidateBadges = {
+  READY: { label: "Bisa Digabung", variant: "success" },
+  WAITING: { label: "Menunggu Pasangan", variant: "warning" },
+  EXPIRED: { label: "Jadwal Terlewat", variant: "danger" },
+  REVIEW: { label: "Perlu Ditinjau", variant: "neutral" },
+};
+
 function BatchDetail({ batch, enabled, busy, onClose, onSubmit }) {
   const { costBreakdown: cost, status } = batch;
   const preview = !batch.id;
@@ -98,7 +105,11 @@ function Batches({ accountId, sessionKey, isCurrentSession, verifySession }) {
     setRevision(value => value + 1);
   }
 
-  const selectedGroup = data?.groups.find(group => group.orders.some(o => o.id === selection[0]));
+  const candidates = data ? [
+    ...data.groups.flatMap(group => group.orders.map(order => ({ ...order, group, candidateStatus: "READY" }))),
+    ...(data.unmatched ?? []),
+  ] : [];
+  const selectedGroup = candidates.find(order => order.id === selection[0])?.group;
   async function submit() {
     if (busy || !isCurrentSession(sessionKey)) return;
     setBusy(true);
@@ -141,29 +152,33 @@ function Batches({ accountId, sessionKey, isCurrentSession, verifySession }) {
     {!data && !error && <AdminSkeleton label="Memuat pengiriman gabungan" />}
     {data && <>
       <AdminPanel className="admin-batch-orders">
-        <AdminPanelHeader title="Pesanan Bisa Digabung"
-          description="Pilih 2–3 pesanan terverifikasi dari cabang, kecamatan, dan jadwal yang sama. Slot yang sudah berakhir tidak ditampilkan."
-          action={<AdminStatus>{data.enabled ? "Simulasi · " + data.count + " pesanan" : "Demo nonaktif"}</AdminStatus>} />
-        {!data.groups.length ? <AdminEmptyState title={data.enabled ? "Belum ada pasangan pesanan" : "Pengelompokan belum aktif"}
-          message={data.enabled ? "Pesanan tunggal tetap menunggu hingga ada pesanan yang sesuai."
+        <AdminPanelHeader title="Daftar Kandidat Batch"
+          description="Pilih 2–3 pesanan berstatus Bisa Digabung dari cabang, kecamatan, dan jadwal yang sama."
+          action={<AdminStatus>{data.enabled ? "Simulasi · " + candidates.length + " pesanan" : "Demo nonaktif"}</AdminStatus>} />
+        {!candidates.length ? <AdminEmptyState title={data.enabled ? "Belum ada kandidat batch" : "Pengelompokan belum aktif"}
+          message={data.enabled ? "Pesanan pengiriman gabungan akan muncul di sini setelah dikonfirmasi admin."
             : "Zona pengiriman demo perlu diaktifkan pada server."} /> :
           <AdminDataTable label="Kandidat pengiriman gabungan" columns={["PILIH", "PESANAN", "CABANG", "KECAMATAN", "JADWAL", "STATUS"]}>
-            {data.groups.map(group => group.orders.map(order => {
+            {candidates.map(order => {
+              const info = order.group ?? order;
+              const badge = candidateBadges[order.candidateStatus];
+              const selectable = order.group && (!selectedGroup || order.group === selectedGroup);
               const checked = selection.includes(order.id);
               return <tr key={order.id}>
                 <td><input type="checkbox" aria-label={"Pilih " + order.orderCode} checked={checked}
-                  disabled={busy || (!checked && (selection.length >= 3 || (selectedGroup && group !== selectedGroup)))}
+                  disabled={!selectable || busy || (!checked && selection.length >= 3)}
                   onChange={() => setSelection(checked ? selection.filter(id => id !== order.id) : [...selection, order.id])} /></td>
                 <td><Link className="admin-text-link" to={"/admin/orders/" + order.id}>{order.orderCode}</Link></td>
-                <td>{group.branch}</td><td>{group.zoneCode}</td><td>{batchWindow(group)}</td>
-                <td><AdminStatus variant="success">Bisa Digabung</AdminStatus></td>
+                <td>{info.branch}</td><td>{info.zoneCode || "—"}</td>
+                <td>{info.slotStart && info.slotEnd ? batchWindow(info) : "—"}</td>
+                <td><AdminStatus variant={badge.variant}>{badge.label}</AdminStatus></td>
               </tr>;
-            }))}
+            })}
           </AdminDataTable>}
-        {data.remaining > 0 && <p className="admin-batch-help">{data.remaining} pesanan masih menunggu pasangan atau perlu ditinjau.</p>}
-        {data.enabled && <p className="admin-batch-help">Jadwal terlewat sebelum batch terbentuk? Buka{" "}
-          <Link className="admin-text-link" to="/admin/orders?fulfillmentMethod=BATCH_DELIVERY">daftar pesanan gabungan</Link>
-          {" "}dan pilih Jadwalkan Ulang di detail pesanan.</p>}
+        {data.enabled && <p className="admin-batch-help">
+          {candidates.length > 0 && "Klik kode pesanan untuk melihat detail atau menjadwalkan ulang pengiriman yang terlewat. "}
+          <Link className="admin-text-link" to="/admin/orders?fulfillmentMethod=BATCH_DELIVERY">Lihat semua pesanan gabungan</Link>
+        </p>}
         {data.groups.length > 0 && <div className="admin-selection-summary">
           <span aria-live="polite">{selection.length} dari 3 pesanan dipilih</span>
           <AdminButton variant="primary" disabled={busy || selection.length < 2} onClick={submit}>

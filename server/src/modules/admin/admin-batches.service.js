@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { demoBatchSlot, generateBatches } from "../../../../data-science/src/batchDelivery.js";
-import { activeBatchSlot, demoZones, rescheduleNote, storedBatchSlot } from "../../config/batch-policy.js";
+import { activeBatchSlot, demoZones, replacementSlot, rescheduleNote, storedBatchSlot } from "../../config/batch-policy.js";
 import prisma from "../../lib/prisma.js";
 import { CatalogError } from "./catalog.service.js";
 import { hasSaleAllocation } from "./admin-orders.service.js";
@@ -45,27 +45,40 @@ function proposals(orders, zones, now) {
     slots.get(slot.slotStart).orders.push({ id, branchId, deliveryZone, createdAt, requestedSlotStart, requestedSlotEnd,
       fulfillmentMethod, status, batchId });
   }
-  return [...slots.values()].flatMap(slot => generateBatches(slot).batches);
+  const results = [...slots.values()].map(slot => generateBatches(slot));
+  return {
+    batches: results.flatMap(result => result.batches),
+    singleOrderIds: new Set(results.flatMap(result => result.singleOrderIds)),
+  };
 }
 
 export async function batchCandidates(tx = prisma, zones = demoZones(), now = new Date()) {
-  if (!zones) return { enabled: false, groups: [], remaining: 0 };
-  const orders = await tx.order.findMany({ where: { ...waiting, requestedSlotEnd: { gt: now } }, select: orderSelect,
+  if (!zones) return { enabled: false, groups: [], unmatched: [], count: 0, remaining: 0 };
+  const orders = await tx.order.findMany({ where: waiting, select: orderSelect,
     orderBy: [{ requestedSlotStart: "asc" }, { createdAt: "asc" }, { id: "asc" }] });
   const byId = new Map(orders.map(order => [order.id, order]));
-  const groups = proposals(orders, zones, now).map(({ zoneCode, slotStart, slotEnd, orderIds }) => ({
+  const { batches, singleOrderIds } = proposals(orders, zones, now);
+  const groups = batches.map(({ zoneCode, slotStart, slotEnd, orderIds }) => ({
     zoneCode, slotStart, slotEnd, branch: byId.get(orderIds[0]).branch.name,
     orders: orderIds.map(id => ({ id, orderCode: byId.get(id).orderCode })),
   }));
-  const count = groups.reduce((sum, group) => sum + group.orders.length, 0);
-  return { enabled: true, groups, count, remaining: orders.length - count };
+  const grouped = new Set(batches.flatMap(batch => batch.orderIds));
+  const unmatched = orders.filter(order => !grouped.has(order.id)).map(order => {
+    const nextSlot = replacementSlot(order, zones, now);
+    return {
+      id: order.id, orderCode: order.orderCode, branch: order.branch.name, zoneCode: order.deliveryZone,
+      slotStart: order.requestedSlotStart, slotEnd: order.requestedSlotEnd,
+      candidateStatus: nextSlot ? "EXPIRED" : singleOrderIds.has(order.id) ? "WAITING" : "REVIEW",
+    };
+  });
+  return { enabled: true, groups, unmatched, count: grouped.size, remaining: unmatched.length };
 }
 
 export async function quoteBatch(orderIds, tx = prisma, zones = demoZones(), now = new Date()) {
   if (!zones || orderIds.length < 2 || orderIds.length > 3 || new Set(orderIds).size !== orderIds.length) throw stale();
   const orders = await tx.order.findMany({ where: { ...waiting, id: { in: orderIds } },
     select: orderSelect, orderBy: { id: "asc" } });
-  const [batch] = proposals(orders, zones, now);
+  const [batch] = proposals(orders, zones, now).batches;
   if (!batch || orders.length !== orderIds.length || batch.orderIds.length !== orderIds.length ||
       orders.some(o => !batch.orderIds.includes(o.id) || o.branchId !== batch.branchId || o.deliveryZone !== batch.zoneCode ||
         o.requestedSlotStart.toISOString() !== batch.slotStart || o.requestedSlotEnd.toISOString() !== batch.slotEnd)) throw stale();
