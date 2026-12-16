@@ -19,6 +19,8 @@
 
 **METRO** is a comprehensive web-based ordering and delivery management platform built specifically for **Metro Frozen Food Surabaya**. Developed as part of the **Asah 2026 Capstone Project**, this platform bridges the gap between customer ordering convenience and efficient logistics management through data-driven batch delivery optimization and intelligent cost estimation.
 
+> **📊 Dataset & Data Limitations:** Seluruh dataset yang digunakan pada pengembangan dan pemodelan proyek ini bersumber **100% dari catatan primer UMKM Metro Frozen Food**, dengan keterbatasan alami berupa belum tersedianya ID pelanggan (*customer ID*) maupun log koordinat alamat pengiriman riil pada pencatatan historis.
+
 ### ✨ Key Capabilities (Planned & In-Progress)
 - **Customer Storefront:** Seamless product catalog browsing, cart management, and real-time order tracking.
 - **Admin Dashboard:** Centralized inventory control, order verification, and sales analytics.
@@ -48,7 +50,6 @@ metro-frozen-food/
 ├── data-science/    # Batch delivery algorithms, notebooks, and cost estimation models
 ├── ai-service/      # Microservice for AI-powered features and integrations
 └── docs/            # Architecture diagrams, API specs, and technical documentation
-```
 
 ---
 
