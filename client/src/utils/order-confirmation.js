@@ -4,7 +4,7 @@ const STATUS_LABELS = {
   PROCESSING: "Sedang Diproses",
   READY_FOR_PICKUP: "Siap Diambil",
   WAITING_FOR_BATCH: "Menunggu Pengiriman Gabungan",
-  BATCH_ASSIGNED: "Grup Pengiriman Ditentukan",
+  BATCH_ASSIGNED: "Dalam Pengiriman Gabungan (belum berangkat)",
   OUT_FOR_DELIVERY: "Sedang Dikirim",
   COMPLETED: "Selesai",
   CANCELLED: "Dibatalkan",
@@ -24,6 +24,9 @@ function nextSteps({ status, fulfillmentMethod }) {
     return "Tunggu kabar tentang proses pengiriman ke alamat tujuan.";
   }
   if (fulfillmentMethod === "BATCH_DELIVERY") {
+    if (status === "WAITING_FOR_BATCH") return "Pesanan menunggu pesanan lain yang searah dan konfirmasi admin.";
+    if (status === "BATCH_ASSIGNED") return "Pesanan sudah masuk grup dan menunggu keberangkatan.";
+    if (status === "OUT_FOR_DELIVERY") return "Pesanan sudah berangkat menuju alamat tujuan.";
     return "Tunggu informasi dari pengelola mengenai pengiriman gabungan.";
   }
   return null;

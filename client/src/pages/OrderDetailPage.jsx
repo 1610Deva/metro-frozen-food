@@ -8,7 +8,7 @@ import { branchLabel } from "../utils/branch-display";
 import { METHODS } from "../utils/checkout";
 import { formatRupiah } from "../utils/currency";
 import { orderConfirmationPresentation } from "../utils/order-confirmation";
-import { orderDate, paymentLabel, receiptPaymentNotice } from "../utils/order-display";
+import { batchWindow, orderDate, paymentLabel, receiptPaymentNotice } from "../utils/order-display";
 import "./CustomerOrders.css";
 
 const statusLabel = status => orderConfirmationPresentation({ status }).statusLabel;
@@ -107,6 +107,7 @@ function Receipt({ order, payment }) {
       <div><dt>Cabang</dt><dd>{branchLabel(order.branch)}</dd></div>
       <div><dt>Metode pengiriman</dt><dd>{fulfillmentLabel(order)}</dd></div>
       <div><dt>Status pesanan</dt><dd>{statusLabel(order.status)}</dd></div>
+      {order.batchSlot && <div><dt>Rencana pengiriman</dt><dd>{batchWindow(order.batchSlot)}</dd></div>}
       <div><dt>Pembayaran</dt><dd>{paymentLabel(payment)}</dd></div>
       {order.recipientName && <div><dt>Penerima</dt><dd>{order.recipientName}</dd></div>}
     </dl>
@@ -164,6 +165,7 @@ function OrderDetailContent({ order, options, ...request }) {
             <div><dt>Metode</dt><dd>{fulfillmentLabel(order)}</dd></div>
             {order.recipientName && <div><dt>Penerima</dt><dd>{order.recipientName}</dd></div>}
             {order.deliveryAddress && <div className="customer-order-address"><dt>Alamat pengiriman</dt><dd>{order.deliveryAddress}</dd></div>}
+            {order.batchSlot && <div><dt>Rencana pengiriman demo</dt><dd>{order.batchSlot.zoneCode} · {batchWindow(order.batchSlot)}</dd></div>}
           </dl>
         </section>
         <section className="customer-order-card">
@@ -183,6 +185,7 @@ function OrderDetailContent({ order, options, ...request }) {
             <div className="checkout-total"><dt>Total pesanan</dt><dd>{money(order.totalAmount)}</dd></div>
           </dl>
           <p>{paymentLabel(payment)}</p>
+          {options.batchExpired && <p>Jadwal pengiriman terlewat. Hubungi admin untuk menjadwalkan ulang sebelum membayar.</p>}
           <p>Stok di seluruh cabang merupakan simulasi.</p>
           {order.fulfillmentMethod !== "SELF_PICKUP" && <p>Tarif pengiriman pada alur demo digunakan untuk simulasi.</p>}
           <div className="customer-detail-actions">

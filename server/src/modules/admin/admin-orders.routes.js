@@ -22,9 +22,11 @@ const query = z.strictObject({
 }).refine(({ from, to }) => !from || !to || from <= to, { path: ["to"], message: "Rentang tanggal tidak valid." });
 const requiresReason = ["CANCEL", "REJECT_ORDER", "REJECT_TRANSFER"];
 const action = z.strictObject({
-  version, action: z.enum([...Object.keys(nextOrderStatus), "APPROVE_TRANSFER", "REJECT_TRANSFER", "CONFIRM_CASH"]),
+  version, action: z.enum([...Object.keys(nextOrderStatus), "APPROVE_TRANSFER", "REJECT_TRANSFER", "CONFIRM_CASH", "RESCHEDULE"]),
+  slotStart: z.iso.datetime().optional(),
   reason: z.string().trim().min(5).max(500).refine((value) => !value.includes("\0")).optional(),
-}).refine((value) => requiresReason.includes(value.action) === Boolean(value.reason),
+}).refine(value => (value.action === "RESCHEDULE") === Boolean(value.slotStart), { path: ["slotStart"], message: "Jadwal tidak sesuai." })
+  .refine((value) => requiresReason.includes(value.action) === Boolean(value.reason),
   { path: ["reason"], message: "Alasan wajib untuk tindakan penolakan atau pembatalan." });
 
 router.get("/orders", ...guard, handle((req) => listAdminOrders(parse(query, req.query))));

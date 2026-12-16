@@ -1,13 +1,23 @@
+import { activeBatchSlot, replacementSlot } from "../../config/batch-policy.js";
+
 const beforeHandoff = new Set(["PENDING", "CONFIRMED", "PROCESSING", "READY_FOR_PICKUP"]);
 
-export function orderActions(order) {
+export function orderReplacement(order, now = new Date()) {
+  if (order.fulfillmentMethod !== "BATCH_DELIVERY" || order.batchId ||
+      !["PENDING", "WAITING_FOR_BATCH"].includes(order.status)) return null;
+  return replacementSlot(order, undefined, now);
+}
+
+export function orderActions(order, nextSlot = orderReplacement(order)) {
   const { status, fulfillmentMethod, batchId, payment } = order;
   const pickup = fulfillmentMethod === "SELF_PICKUP";
-  if (batchId || (!pickup && fulfillmentMethod !== "DIRECT_DELIVERY")) return [];
+  const batch = fulfillmentMethod === "BATCH_DELIVERY";
+  if (nextSlot && status === "WAITING_FOR_BATCH") return ["RESCHEDULE"];
+  if (batchId || (batch && status !== "PENDING") || (!batch && !pickup && fulfillmentMethod !== "DIRECT_DELIVERY")) return [];
 
   const matchedAmount = payment?.amount.equals(order.totalAmount);
   const transfer = matchedAmount && payment.method === "BANK_TRANSFER";
-  const cashMethodMatches = matchedAmount && payment.method === (pickup ? "PAY_AT_STORE" : "COD");
+  const cashMethodMatches = !batch && matchedAmount && payment.method === (pickup ? "PAY_AT_STORE" : "COD");
   const paid = (transfer || cashMethodMatches) && payment.status === "PAID";
   const cash = cashMethodMatches && payment.status === "PENDING_PAYMENT";
   const actions = [];
@@ -26,6 +36,10 @@ export function orderActions(order) {
   if (beforeHandoff.has(status) && canRelease) {
     actions.push("CANCEL");
     if (status === "PENDING") actions.push("REJECT_ORDER");
+  }
+  if (batch && !activeBatchSlot(order)) {
+    if (nextSlot) actions.push("RESCHEDULE");
+    return actions.filter(action => action !== "APPROVE_TRANSFER" && action !== "CONFIRM");
   }
   return actions;
 }

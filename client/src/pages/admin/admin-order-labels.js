@@ -3,7 +3,7 @@ import { branchLabel } from "../../utils/branch-display";
 export const orderLabels = {
   PENDING: "Menunggu konfirmasi", CONFIRMED: "Dikonfirmasi", PROCESSING: "Diproses",
   READY_FOR_PICKUP: "Siap diambil", WAITING_FOR_BATCH: "Menunggu batch",
-  BATCH_ASSIGNED: "Batch terbentuk", OUT_FOR_DELIVERY: "Sedang dikirim", COMPLETED: "Selesai",
+  BATCH_ASSIGNED: "Dalam Pengiriman Gabungan (belum berangkat)", OUT_FOR_DELIVERY: "Sedang dikirim", COMPLETED: "Selesai",
   CANCELLED: "Dibatalkan", REJECTED: "Ditolak",
 };
 export const paymentLabels = {

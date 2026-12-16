@@ -1,10 +1,23 @@
 import prisma from "../../lib/prisma.js";
+import { activeBatchSlot } from "../../config/batch-policy.js";
 import { bankInstructions, PaymentError, proofKey, sanitizeProof, storeProof } from "./payment-proof.js";
 
 const select = { id: true, status: true, totalAmount: true, fulfillmentMethod: true,
+  branchId: true, deliveryZone: true, createdAt: true, requestedSlotStart: true, requestedSlotEnd: true,
   payment: { select: { id: true, method: true, status: true, amount: true, proofObjectKey: true, updatedAt: true } } };
 
 export const retryableTransfer = (payment) => payment?.method === "BANK_TRANSFER" && payment.status === "REJECTED";
+export const canChoosePayment = (order, zones) => order.status === "PENDING" &&
+  (!order.payment || retryableTransfer(order.payment)) &&
+  (Boolean(cashMethod(order.fulfillmentMethod)) ||
+    (order.fulfillmentMethod === "BATCH_DELIVERY" && Boolean(activeBatchSlot(order, zones))));
+
+export function paymentWindow(now = new Date()) {
+  return { OR: [
+    { fulfillmentMethod: { in: ["SELF_PICKUP", "DIRECT_DELIVERY"] } },
+    { fulfillmentMethod: "BATCH_DELIVERY", requestedSlotEnd: { gt: now } },
+  ] };
+}
 
 export function cashMethod(method) {
   if (method === "SELF_PICKUP") return "PAY_AT_STORE";
@@ -23,19 +36,22 @@ export function publicPayment(payment) {
   return { method: payment.method, status: payment.status, amount: payment.amount.toFixed(2) };
 }
 
-export function paymentOptions(order, bank = bankInstructions()) {
+export function paymentOptions(order, bank = bankInstructions(), zones) {
   const cash = cashMethod(order.fulfillmentMethod);
   const retry = retryableTransfer(order.payment);
-  const eligible = (!order.payment || retry) && order.status === "PENDING" && Boolean(cash);
+  const batch = order.fulfillmentMethod === "BATCH_DELIVERY";
+  const eligible = canChoosePayment(order, zones) && (!batch || bank?.demo === true);
+  const expired = batch && order.status === "PENDING" && (!order.payment || retry) &&
+    order.requestedSlotEnd && order.requestedSlotEnd <= new Date();
   return { payment: publicPayment(order.payment), eligible,
+    ...(expired && { batchExpired: true }),
     cash: eligible && !retry ? cash : null, bank: eligible ? bank : null };
 }
 
 function check(order, method, key, bank) {
   if (order.payment) {
     if (order.status === "PENDING" && retryableTransfer(order.payment) && method === "BANK_TRANSFER") {
-      if (!cashMethod(order.fulfillmentMethod)) throw new PaymentError(409, "Pengiriman tidak mendukung unggah ulang.");
-      if (!bank) throw new PaymentError(503, "Transfer bank belum tersedia.");
+      if (!paymentOptions(order, bank).bank) throw new PaymentError(503, "Transfer bank belum tersedia.");
       if (!key || order.payment.proofObjectKey === key) throw new PaymentError(400, "Unggah bukti transfer yang telah diperbaiki.");
       return null;
     }
@@ -45,7 +61,7 @@ function check(order, method, key, bank) {
   const options = paymentOptions(order, bank);
   if (!options.eligible) throw new PaymentError(409, "Status atau pengiriman pesanan ini tidak mendukung pengaturan pembayaran.");
   if (method === "BANK_TRANSFER") {
-    if (!bank) throw new PaymentError(503, "Transfer bank belum tersedia.");
+    if (!options.bank) throw new PaymentError(503, "Transfer bank belum tersedia.");
     if (!key) throw new PaymentError(400, "Bukti transfer wajib diunggah.");
   } else if (method !== options.cash || key) {
     throw new PaymentError(400, "Metode pembayaran tidak sesuai dengan pesanan.");

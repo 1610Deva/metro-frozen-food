@@ -1,5 +1,6 @@
 import { FulfillmentMethod, Prisma } from "@prisma/client";
 import { shippingPolicyFor } from "../../config/shipping-policy.js";
+import { checkoutSlot } from "../../config/batch-policy.js";
 import { MAX_ORDER_AMOUNT } from "../../lib/order-money.js";
 import { checkoutSchema } from "./checkout.validation.js";
 
@@ -38,6 +39,7 @@ export function buildShippingQuote(input, snapshot, { env, now = new Date() } = 
   }
 
   const method = input.fulfillmentMethod;
+  const batchSlot = checkoutSlot(input, now, env);
   const conditions = method === SELF_PICKUP
     ? ["Ambil pesanan di cabang setelah dikonfirmasi."]
     : ["Tarif demo untuk simulasi. Cakupan layanan dan waktu pengiriman belum diverifikasi."];
@@ -53,7 +55,10 @@ export function buildShippingQuote(input, snapshot, { env, now = new Date() } = 
       quote: {
         currency: policy.currency,
         policyId: policy.id,
-        policyVersion: policy.version,
+        policyVersion: batchSlot
+          ? [policy.version, batchSlot.zoneCode.replaceAll(" ", "_"), Date.parse(batchSlot.slotStart), Date.parse(batchSlot.slotEnd)].join(":")
+          : policy.version,
+        ...(batchSlot && { batchSlot }),
         policySource: policy.source,
         provisional: method === BATCH_DELIVERY,
         calculatedAt: now.toISOString(),

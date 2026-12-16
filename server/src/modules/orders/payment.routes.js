@@ -3,7 +3,7 @@ import { z } from "zod";
 import prisma from "../../lib/prisma.js";
 import { authenticate, authorize } from "../../middleware/auth.js";
 import { availableBank, PaymentError, proofLimit, proofTypes, readProof } from "./payment-proof.js";
-import { paymentOptions, paymentOrder, retryableTransfer, submitPayment } from "./payment.service.js";
+import { canChoosePayment, paymentOptions, paymentOrder, paymentWindow, retryableTransfer, submitPayment } from "./payment.service.js";
 
 const router = Router();
 const resource = "/:orderId/payment";
@@ -23,8 +23,7 @@ const customer = [privateResponse, authenticate, authorize("CUSTOMER"), validOrd
 router.get("/unfinished-payment", privateResponse, authenticate, authorize("CUSTOMER"), async (req, res) => {
   if (req.get("X-Checkout-Account") !== req.user.id) throw new PaymentError(403, "Akun aktif berubah.");
   const order = await prisma.order.findFirst({
-    where: { customerId: req.user.id, status: "PENDING", payment: null,
-      fulfillmentMethod: { in: ["SELF_PICKUP", "DIRECT_DELIVERY"] } },
+    where: { customerId: req.user.id, status: "PENDING", payment: null, ...paymentWindow() },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true },
   });
   res.json({ success: true, data: { order } });
@@ -32,8 +31,7 @@ router.get("/unfinished-payment", privateResponse, authenticate, authorize("CUST
 
 router.get(resource, ...customer, async (req, res) => {
   const order = await paymentOrder(req.user.id, req.params.orderId);
-  const options = paymentOptions(order, null);
-  if (options.eligible) options.bank = await availableBank();
+  const options = paymentOptions(order, canChoosePayment(order) ? await availableBank() : null);
   const decision = retryableTransfer(order.payment) ? await prisma.paymentDecision.findFirst({
     where: { paymentId: order.payment.id, status: "REJECTED" },
     orderBy: [{ decidedAt: "desc" }, { id: "desc" }], select: { reason: true },

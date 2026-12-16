@@ -2,6 +2,10 @@ export const orderDate = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta",
 });
 
+export function batchWindow({ slotStart, slotEnd }) {
+  return orderDate.formatRange(new Date(slotStart), new Date(slotEnd)) + " WIB";
+}
+
 const paymentStatuses = {
   PENDING_PAYMENT: "Menunggu pembayaran",
   AWAITING_VERIFICATION: "Menunggu verifikasi",

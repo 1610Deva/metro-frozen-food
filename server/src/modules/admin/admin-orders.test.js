@@ -6,6 +6,7 @@ import { Prisma } from "@prisma/client";
 import express from "express";
 import cookieParser from "cookie-parser";
 import { orderActions } from "./admin-order-policy.js";
+import { demoBatchSlot } from "../../../../data-science/src/batchDelivery.js";
 import { applyAdminOrderAction, getAdminOrder, listAdminOrders } from "./admin-orders.service.js";
 
 const amount = new Prisma.Decimal("42000.00");
@@ -42,6 +43,64 @@ function fixture({ status = "PENDING", method, paymentStatus, fulfillmentMethod 
   const db = { $transaction: async (work, options) => { isolation.push(options.isolationLevel); return work(tx); } };
   return { order, db, tx, calls, movements, isolation };
 }
+
+function enableDemo(t) {
+  for (const [key, value] of Object.entries({
+    NODE_ENV: "test", METRO_BATCH_DEMO_ENABLED: "true", METRO_BATCH_DEMO_ZONES: JSON.stringify({ branch: ["Rungkut"] }),
+  })) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+}
+
+test("admin can move expired unassigned orders without changing payment, stock or order status", async t => {
+  enableDemo(t);
+  for (const status of ["PENDING", "WAITING_FOR_BATCH"]) {
+    const f = fixture({ status, fulfillmentMethod: "BATCH_DELIVERY", method: "BANK_TRANSFER", paymentStatus: "PAID" });
+    const createdAt = new Date("2020-01-01T06:00:00Z");
+    const slot = demoBatchSlot("Rungkut", createdAt);
+    Object.assign(f.order, { createdAt, deliveryZone: slot.zoneCode,
+      requestedSlotStart: new Date(slot.slotStart), requestedSlotEnd: new Date(slot.slotEnd) });
+    const { nextSlot, version, actions } = await getAdminOrder("order", f.db);
+    assert.deepEqual(actions, ["RESCHEDULE"]);
+    const input = { action: "RESCHEDULE", version, slotStart: nextSlot.slotStart };
+    await assert.rejects(applyAdminOrderAction("order", "admin", { ...input, slotStart: slot.slotStart }, f.db), { status: 409 });
+    await applyAdminOrderAction("order", "admin", input, f.db);
+    assert.equal(f.order.status, status);
+    assert.equal(f.order.requestedSlotStart.toISOString(), nextSlot.slotStart);
+    assert.equal(f.order.requestedSlotEnd.toISOString(), nextSlot.slotEnd);
+    assert.equal(f.order.payment.status, "PAID");
+    assert.equal(f.calls.length, 2);
+    assert.match(f.calls[1].changeNote, /Jadwal pengiriman/);
+    assert.ok(!orderActions(f.order).includes("RESCHEDULE"));
+    await assert.rejects(applyAdminOrderAction("order", "admin", input, f.db), { status: 409 });
+    f.order.batchId = "assigned";
+    assert.deepEqual(orderActions(f.order), []);
+  }
+});
+
+test("verified batch enters the waiting pool and cannot be dispatched individually", async t => {
+  enableDemo(t);
+  const f = fixture({ method: "BANK_TRANSFER", paymentStatus: "AWAITING_VERIFICATION", fulfillmentMethod: "BATCH_DELIVERY" });
+  assert.deepEqual(orderActions(f.order), ["REJECT_TRANSFER"]);
+  const createdAt = new Date();
+  const slot = demoBatchSlot("Rungkut", createdAt);
+  Object.assign(f.order, { createdAt, deliveryZone: slot.zoneCode,
+    requestedSlotStart: new Date(slot.slotStart), requestedSlotEnd: new Date(slot.slotEnd) });
+  assert.deepEqual(orderActions(f.order), ["APPROVE_TRANSFER", "REJECT_TRANSFER"]);
+  for (const action of ["APPROVE_TRANSFER", "CONFIRM"]) {
+    const { version } = await getAdminOrder("order", f.db);
+    await applyAdminOrderAction("order", "admin", { action, version }, f.db);
+  }
+  assert.equal(f.order.status, "WAITING_FOR_BATCH");
+  assert.equal(f.order.verifiedById, "admin");
+  assert.deepEqual(orderActions(f.order), []);
+  assert.equal(f.calls.includes("stock"), false);
+});
 
 test("cash receipts require handoff state, completion requires payment, and batch stays read-only", () => {
   const cod = fixture({ method: "COD", paymentStatus: "PENDING_PAYMENT", fulfillmentMethod: "DIRECT_DELIVERY" }).order;
@@ -146,6 +205,7 @@ test("routes enforce guest/customer/admin boundaries, account and origin; stale 
   const { default: prisma } = await import("../../lib/prisma.js");
   const { COOKIE_NAME, signToken } = await import("../../lib/token.js");
   const { default: router } = await import("./admin-orders.routes.js");
+  const { default: batchRouter } = await import("./admin-batches.routes.js");
   const { errorHandler } = await import("../../middleware/error.js");
   const f = fixture({ method: "BANK_TRANSFER", paymentStatus: "AWAITING_VERIFICATION" });
   for (const [key, value] of Object.entries({
@@ -157,7 +217,7 @@ test("routes enforce guest/customer/admin boundaries, account and origin; stale 
     t.after(() => { prisma[key] = original; });
   }
   const app = express();
-  app.use(express.json(), cookieParser(), router, errorHandler);
+  app.use(express.json(), cookieParser(), router, batchRouter, errorHandler);
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await once(server, "listening");
@@ -165,6 +225,14 @@ test("routes enforce guest/customer/admin boundaries, account and origin; stale 
   const id = "310dc9de-c501-4be8-8067-8f73724d62f3";
   const cookie = (id) => COOKIE_NAME + "=" + signToken({ id });
   const admin = { Cookie: cookie("admin") };
+  assert.equal((await fetch(base + "/batches/candidates")).status, 401);
+  assert.equal((await fetch(base + "/batches", { headers: { Cookie: cookie("customer") } })).status, 403);
+  assert.equal((await fetch(base + "/batches", { method: "POST", headers: admin })).status, 403);
+  const headers = { ...admin, "Content-Type": "application/json", "X-Checkout-Account": "admin",
+    Origin: process.env.CLIENT_URL || "http://localhost:5173" };
+  for (const body of [{ orderIds: [id, id] }, { orderIds: [id, "880f4d52-e49f-456e-b3cc-ce030ba3cb3e"], estimatedCost: 1 }]) {
+    assert.equal((await fetch(base + "/batches/quote", { method: "POST", headers, body: JSON.stringify(body) })).status, 400);
+  }
   const proof = `/orders/${id}/proof?version=${"0".repeat(64)}`;
   assert.equal((await fetch(base + proof)).status, 401);
   assert.equal((await fetch(base + proof, { headers: { Cookie: cookie("customer") } })).status, 403);

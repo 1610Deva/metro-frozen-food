@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import prisma from "../../lib/prisma.js";
 import { buildCheckoutSnapshot, checkoutReads } from "../checkout/checkout.service.js";
 import { buildShippingQuote } from "../checkout/shipping-quote.service.js";
+import { checkoutSlot } from "../../config/batch-policy.js";
 import { byProductId, canonicalQuote, creationNote, currentQuote, INTENT_NOTE_PREFIX } from "./order-intent.js";
 
 export class OrderError extends Error {
@@ -50,13 +51,17 @@ export async function findOwnedOrder(customerId, checkoutKey, db = prisma) {
 export async function findOwnedOrderById(customerId, orderId, db = prisma) {
   const order = await db.order.findUnique({
     where: { id: orderId, customerId },
-    select: { ...publicSelect, recipientName: true, deliveryAddress: true },
+    select: { ...publicSelect, recipientName: true, deliveryAddress: true,
+      deliveryZone: true, requestedSlotStart: true, requestedSlotEnd: true },
   });
   if (!order) return null;
   return {
     ...publicOrder(order),
     recipientName: order.recipientName,
     deliveryAddress: order.fulfillmentMethod === "SELF_PICKUP" ? undefined : order.deliveryAddress,
+    ...(order.fulfillmentMethod === "BATCH_DELIVERY" && order.requestedSlotStart && order.requestedSlotEnd && {
+      batchSlot: { zoneCode: order.deliveryZone, slotStart: order.requestedSlotStart, slotEnd: order.requestedSlotEnd },
+    }),
   };
 }
 
@@ -85,7 +90,8 @@ async function createInside(tx, customerId, request, note, { env, makeOrderCode 
     return { order: publicOrder(persisted), replayed: true };
   }
 
-  if (input.fulfillmentMethod === "BATCH_DELIVERY") {
+  const now = new Date();
+  if (input.fulfillmentMethod === "BATCH_DELIVERY" && !checkoutSlot(input, now, env)) {
     throw new RolledBackOrderConflict("BATCH_POLICY_UNAVAILABLE",
       "Pesanan gabungan belum bisa dibuat. Zona dan jadwal pengiriman belum tersedia. Pilih metode lain dan tinjau kuotasi baru.");
   }
@@ -93,7 +99,7 @@ async function createInside(tx, customerId, request, note, { env, makeOrderCode 
   const [branch, products] = await Promise.all(checkoutReads(input, tx));
   const validation = buildCheckoutSnapshot(input, branch, products);
   if (validation.issues) throw inventoryConflict(validation.issues);
-  const quote = buildShippingQuote(input, validation.snapshot, { env });
+  const quote = buildShippingQuote(input, validation.snapshot, { env, now });
   if (quote.issues) throw inventoryConflict(quote.issues);
   if (quote.unavailable) {
     throw new OrderError(503, "SHIPPING_POLICY_UNAVAILABLE",
@@ -102,6 +108,7 @@ async function createInside(tx, customerId, request, note, { env, makeOrderCode 
   }
 
   const { snapshot } = quote;
+  const slot = snapshot.quote.batchSlot;
   const authoritative = currentQuote(snapshot);
   if (JSON.stringify(canonicalQuote(acceptedQuote)) !== JSON.stringify(authoritative)) {
     throw new RolledBackOrderConflict("QUOTE_CHANGED",
@@ -114,6 +121,8 @@ async function createInside(tx, customerId, request, note, { env, makeOrderCode 
     data: {
       customerId, checkoutKey, branchId: input.branchId, orderCode: makeOrderCode(),
       fulfillmentMethod: input.fulfillmentMethod, status: "PENDING",
+      ...(slot && { createdAt: now, deliveryZone: slot.zoneCode,
+        requestedSlotStart: slot.slotStart, requestedSlotEnd: slot.slotEnd }),
       recipientName: input.recipientName, recipientPhone: input.recipientPhone,
       deliveryAddress: input.deliveryAddress ?? null,
       deliveryLatitude: input.coordinates ? new Prisma.Decimal(input.coordinates.latitude) : null,

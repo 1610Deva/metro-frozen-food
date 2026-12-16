@@ -92,8 +92,17 @@ test("history routes read only scoped snapshots, enforce filters and omit intern
   assert.equal(data.orders[0].totalAmount, "25.37");
   assert.equal(data.orders[0].items[0].productName, "Nama saat checkout");
   assert.equal(data.orders[0].canResumePayment, true);
+  assert.ok(query.where.AND[0].AND[0].OR.some(method =>
+    method.fulfillmentMethod === "BATCH_DELIVERY" && method.requestedSlotEnd.gt instanceof Date));
   assert.equal(data.orders[0].payment, null);
   assert.deepEqual((await (await get("/", other)).json()).data.orders, []);
+
+  row.fulfillmentMethod = "BATCH_DELIVERY";
+  row.requestedSlotEnd = new Date("2020-01-03T10:00:00Z");
+  const expired = (await (await get("/", owner)).json()).data.orders[0];
+  assert.equal(expired.canResumePayment, false);
+  row.fulfillmentMethod = "DIRECT_DELIVERY";
+  delete row.requestedSlotEnd;
 
   payment = { method: "COD", status: "PENDING_PAYMENT", amount };
   assert.equal((await (await get("/", owner)).json()).data.orders[0].canResumePayment, false);

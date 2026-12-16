@@ -3,7 +3,9 @@ import test from "node:test";
 import { Prisma } from "@prisma/client";
 import { createOrder, findOwnedOrder } from "./order.service.js";
 import { parseOrderInput } from "./order.validation.js";
-import { creationNote } from "./order-intent.js";
+import { creationNote, currentQuote } from "./order-intent.js";
+import { buildShippingQuote } from "../checkout/shipping-quote.service.js";
+import { paymentOptions } from "./payment.service.js";
 import { orderWriteOrigin } from "./order.routes.js";
 import { authenticate, authorize } from "../../middleware/auth.js";
 import { errorHandler } from "../../middleware/error.js";
@@ -91,7 +93,7 @@ function fixture({ stock = 3, active = true, availableBranch = true, hasInventor
           create: ({ data }) => {
             trace.push("order");
             staged.order = {
-              ...data, id: checkoutKey, branch, createdAt: new Date("2030-01-01"),
+              ...data, id: checkoutKey, branch, createdAt: data.createdAt ?? new Date("2030-01-01"),
               subtotal: decimal(data.subtotal), shippingFee: decimal(data.shippingFee), totalAmount: decimal(data.totalAmount),
               items: data.items.create.map((item) => ({ ...item, unitPrice: decimal(item.unitPrice), subtotal: decimal(item.subtotal) })),
             };
@@ -170,6 +172,51 @@ test("direct freezes current demo fee and does not promote entered area to a ver
   assert.equal(fake.state.order.deliveryZone, undefined);
   assert.equal(fake.state.order.requestedSlotStart, undefined);
   assert.equal(result.order.deliveryAddress, undefined);
+});
+
+test("batch requires covered demo district and reviewed slot, then stores it once with demo transfer only", async () => {
+  const fake = fixture();
+  const env = {
+    METRO_SHIPPING_DEMO_ENABLED: "true", METRO_SHIPPING_DEMO_DIRECT_FEE_IDR: "10000",
+    METRO_SHIPPING_DEMO_BATCH_FEE_IDR: "8000", METRO_BATCH_DEMO_ENABLED: "true",
+    METRO_BATCH_DEMO_ZONES: JSON.stringify({ [branchId]: ["Rungkut"] }),
+    METRO_BANK_MODE: "DEMO", METRO_BANK_NAME: "Uji", METRO_BANK_HOLDER: "Uji", METRO_BANK_ACCOUNT: "00000",
+    METRO_PROOF_STORAGE_URL: "https://test.invalid", METRO_PROOF_BUCKET: "test", METRO_PROOF_SERVICE_KEY: "synthetic",
+  };
+  const input = { ...parsed.input, fulfillmentMethod: "BATCH_DELIVERY", deliveryArea: " rungkut ",
+    deliveryAddress: "Alamat sintetis" };
+  const quote = (changes = {}, config = env, now) =>
+    buildShippingQuote({ ...input, ...changes }, payload.acceptedQuote, { env: config, now }).snapshot;
+  assert.equal(quote({ deliveryArea: "Gubeng" }).quote.batchSlot, undefined);
+  assert.equal(quote({}, { ...env, NODE_ENV: "production" }).quote.batchSlot, undefined);
+  assert.equal(quote({}, { ...env, METRO_BANK_MODE: "LIVE" }).quote.batchSlot, undefined);
+  const old = quote({}, env, new Date(Date.now() - 3 * 86400000));
+  await assert.rejects(createOrder(owner, { ...parsed, input, acceptedQuote: currentQuote(old) },
+    { db: fake.db, env }), error => error.details.code === "QUOTE_CHANGED" && error.details.outcome === "REJECTED_NO_ORDER");
+  assert.equal(fake.state.stock, 3);
+  const snapshot = quote();
+  const request = parseOrderInput({ ...input, checkoutKey, acceptedQuote: currentQuote(snapshot) });
+  await createOrder(owner, request, { db: fake.db, env });
+  await createOrder(owner, request, { db: fake.db, env });
+  assert.equal(fake.state.order.deliveryZone, "Rungkut");
+  assert.equal(fake.state.order.requestedSlotStart, snapshot.quote.batchSlot.slotStart);
+  assert.equal(fake.state.order.requestedSlotEnd, snapshot.quote.batchSlot.slotEnd);
+  assert.equal(fake.state.order.shippingFee.toFixed(2), "8000.00");
+  assert.equal(fake.state.movements.length, 1);
+  const zones = JSON.parse(env.METRO_BATCH_DEMO_ZONES);
+  const order = { ...fake.state.order, requestedSlotStart: new Date(snapshot.quote.batchSlot.slotStart),
+    requestedSlotEnd: new Date(snapshot.quote.batchSlot.slotEnd) };
+  assert.equal(paymentOptions(order, { demo: true }, zones).cash, null);
+  assert.equal(paymentOptions(order, { demo: true }, zones).bank.demo, true);
+  const expired = { ...order, requestedSlotStart: new Date(old.quote.batchSlot.slotStart),
+    requestedSlotEnd: new Date(old.quote.batchSlot.slotEnd), createdAt: new Date(old.quote.calculatedAt) };
+  assert.equal(paymentOptions(expired, { demo: true }, zones).eligible, false);
+  assert.equal(paymentOptions(expired, { demo: true }, zones).batchExpired, true);
+  assert.equal(paymentOptions(expired, { demo: true }, zones).bank, null);
+  assert.equal(paymentOptions({ ...expired, payment: { method: "BANK_TRANSFER", amount: order.totalAmount, status: "REJECTED" } },
+    { demo: true }, zones).eligible, false);
+  assert.equal(paymentOptions(order, { demo: true }, null).bank, null);
+  assert.equal(paymentOptions(order, { demo: false }, zones).bank, null);
 });
 
 test("batch policy, missing inventory, insufficient stock and inactive entities cause no writes", async () => {

@@ -3,7 +3,8 @@ import prisma from "../../lib/prisma.js";
 import { CatalogError } from "./catalog.service.js";
 import { businessDates } from "./inventory.service.js";
 import { maxStock } from "./inventory.validation.js";
-import { nextOrderStatus, orderActions } from "./admin-order-policy.js";
+import { nextOrderStatus, orderActions, orderReplacement } from "./admin-order-policy.js";
+import { rescheduleNote } from "../../config/batch-policy.js";
 
 const payment = {
   id: true, method: true, status: true, amount: true, proofObjectKey: true,
@@ -18,6 +19,7 @@ const summarySelect = {
 const detailSelect = {
   ...summarySelect, branchId: true, batchId: true, updatedAt: true,
   recipientName: true, recipientPhone: true, deliveryAddress: true, deliveryZone: true,
+  requestedSlotStart: true, requestedSlotEnd: true,
   subtotal: true, shippingFee: true, payment: { select: payment },
   items: { orderBy: { id: "asc" }, select: {
     id: true, productId: true, productNameSnapshot: true, quantity: true, unitPrice: true, subtotal: true,
@@ -84,19 +86,27 @@ async function restorationPlan(tx, order) {
       select: { id: true, branchId: true, productId: true, stockQuantity: true, updatedAt: true },
     } },
   });
+  if (!hasSaleAllocation(order, movements)) throw allocationConflict();
   const items = new Map(order.items.map((item) => [item.productId, item]));
-  if (!items.size || movements.length !== items.size) throw allocationConflict();
   return movements.map((movement) => {
     const stock = movement.branchStock;
-    const item = stock && items.get(stock.productId);
-    if (!item || item.quantity <= 0 || stock.branchId !== order.branchId ||
-        movement.movementType !== "SALE" || movement.quantityChange !== -item.quantity ||
-        movement.stockBefore + movement.quantityChange !== movement.stockAfter) throw allocationConflict();
-    items.delete(stock.productId);
+    const item = items.get(stock.productId);
     if (stock.stockQuantity > maxStock - item.quantity) {
       throw conflict("RESTORATION_OVERFLOW", "Kapasitas saldo stok tidak mencukupi untuk pengembalian ini.");
     }
     return { stock, productId: item.productId, quantity: item.quantity, productName: item.productNameSnapshot };
+  });
+}
+
+export function hasSaleAllocation(order, movements) {
+  const items = new Map(order.items.map(item => [item.productId, item.quantity]));
+  if (!items.size || items.size !== order.items.length || movements.length !== items.size) return false;
+  return movements.every(({ branchStock, movementType, quantityChange, stockBefore, stockAfter }) => {
+    const quantity = items.get(branchStock?.productId);
+    if (!quantity || quantity < 0 || branchStock.branchId !== order.branchId) return false;
+    items.delete(branchStock.productId);
+    return movementType === "SALE" && quantityChange === -quantity && stockAfter >= 0 &&
+      stockBefore + quantityChange === stockAfter;
   });
 }
 
@@ -110,9 +120,10 @@ export function getAdminOrder(id, db = prisma) {
     });
     const history = rows.map(({ changeNote, previousStatus, ...event }) => ({
       ...event, previousStatus,
-      ...((previousStatus && ["CANCELLED", "REJECTED"].includes(event.newStatus)) && { reason: changeNote }),
+      ...((previousStatus && (previousStatus === event.newStatus || ["CANCELLED", "REJECTED"].includes(event.newStatus))) && { reason: changeNote }),
     }));
-    let actions = orderActions(order);
+    const nextSlot = orderReplacement(order);
+    let actions = orderActions(order, nextSlot);
     let restoration = [];
     let restorationIssue = null;
     if (actions.includes("CANCEL")) {
@@ -129,7 +140,7 @@ export function getAdminOrder(id, db = prisma) {
       orderBy: [{ decidedAt: "desc" }, { id: "desc" }], take: 20,
       select: { id: true, status: true, amount: true, reason: true, decidedAt: true, actor: { select: { name: true } } },
     }) : [];
-    return { ...header, version: version(order), actions, restoration, restorationIssue, history,
+    return { ...header, version: version(order), actions, nextSlot, restoration, restorationIssue, history,
       subtotal: subtotal.toFixed(2), shippingFee: shippingFee.toFixed(2), totalAmount: totalAmount.toFixed(2),
       items: items.map((item) => ({ ...item, unitPrice: item.unitPrice.toFixed(2), subtotal: item.subtotal.toFixed(2) })),
       payment: p && { method: p.method, status: p.status, amount: p.amount.toFixed(2),
@@ -170,18 +181,24 @@ export async function applyAdminOrderAction(id, actor, input, db = prisma) {
     return await db.$transaction(async (tx) => {
       const order = await ownedByAdminScope(tx, id);
       if (version(order) !== input.version) throw stale();
-      if (!orderActions(order).includes(input.action)) {
+      const now = new Date();
+      const nextSlot = orderReplacement(order, now);
+      if (!orderActions(order, nextSlot).includes(input.action)) {
         throw conflict("ORDER_ACTION_FORBIDDEN", "Tindakan tidak sesuai dengan status pesanan atau pembayaran.");
       }
-      const now = new Date();
-      const status = nextOrderStatus[input.action];
+      const reschedule = input.action === "RESCHEDULE";
+      if (reschedule && input.slotStart !== nextSlot.slotStart) throw stale();
+      const changeNote = reschedule ? rescheduleNote(order.requestedSlotStart, nextSlot) : input.reason ?? null;
+      const status = reschedule ? order.status : input.action === "CONFIRM" && order.fulfillmentMethod === "BATCH_DELIVERY"
+        ? "WAITING_FOR_BATCH" : nextOrderStatus[input.action];
       const releasing = status === "CANCELLED" || status === "REJECTED";
       const plan = releasing ? await restorationPlan(tx, order) : [];
       // Every admin write claims the same order row, including payment-only decisions.
       const claimed = await tx.order.updateMany({
         where: { id, status: order.status, updatedAt: order.updatedAt },
         data: { updatedAt: now, ...(status && { status }),
-          ...(status === "CONFIRMED" && { verifiedAt: now, verifiedById: actor }) },
+          ...(reschedule && { requestedSlotStart: new Date(nextSlot.slotStart), requestedSlotEnd: new Date(nextSlot.slotEnd) }),
+          ...(input.action === "CONFIRM" && { verifiedAt: now, verifiedById: actor }) },
       });
       if (claimed.count !== 1) throw stale();
       if (!status) {
@@ -198,7 +215,7 @@ export async function applyAdminOrderAction(id, actor, input, db = prisma) {
       }
       if (releasing) await restore(tx, order, actor, input.reason, plan);
       await tx.orderStatusHistory.create({ data: { orderId: id, changedById: actor,
-        previousStatus: order.status, newStatus: status, changeNote: input.reason ?? null, changedAt: now } });
+        previousStatus: order.status, newStatus: status, changedAt: now, changeNote } });
       return { status, paymentStatus: order.payment?.status ?? null };
     }, { isolationLevel: "Serializable", timeout: 15000 });
   } catch (error) {

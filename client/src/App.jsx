@@ -21,10 +21,8 @@ import AdminBranchesPage from "./pages/admin/AdminBranchesPage";
 import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
 import AdminProductsPage from "./pages/admin/AdminProductsPage";
 import AdminProductForm from "./pages/admin/AdminProductForm";
-import {
-  AdminAnalyticsPage,
-  AdminBatchPage,
-} from "./pages/admin/AdminViews";
+import { AdminAnalyticsPage } from "./pages/admin/AdminViews";
+import AdminBatchPage from "./pages/admin/AdminBatchPage";
 import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
 import AdminOrderDetailPage from "./pages/admin/AdminOrderDetailPage";
 import AdminInventoryPage from "./pages/admin/AdminInventoryPage";

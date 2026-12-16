@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 const DAY = 86_400_000;
+const CYCLE = 2 * DAY;
 const ANCHOR = Date.parse("2026-09-01T00:00:00+07:00");
 
 // Daftar zona mengikuti notebook. Cabang tetap berasal dari Order.branchId.
@@ -21,8 +22,27 @@ function timestamp(value) {
 }
 
 function shippingDate(time) {
-  const period = Math.floor((time - ANCHOR) / (2 * DAY));
-  return ANCHOR + (period + 1) * 2 * DAY;
+  const period = Math.floor((time - ANCHOR) / CYCLE);
+  return ANCHOR + (period + 1) * CYCLE;
+}
+
+function zoneFor(area) {
+  const name = typeof area === "string" ? area.trim().replace(/\s+/g, " ").toLowerCase() : "";
+  return zones.find(zone => zone.toLowerCase() === name);
+}
+
+// Slot simulasi 15.00–17.00 WIB pada hari kirim menurut siklus notebook.
+export function demoBatchSlot(area, createdAt, notBefore = createdAt) {
+  const zoneCode = zoneFor(area);
+  const first = shippingDate(timestamp(createdAt)) + 15 * 3_600_000;
+  const cycles = Math.max(0, Math.ceil((timestamp(notBefore) - first) / CYCLE));
+  const start = first + cycles * CYCLE;
+  if (!zoneCode || !Number.isFinite(start)) return null;
+  return {
+    zoneCode,
+    slotStart: new Date(start).toISOString(),
+    slotEnd: new Date(start + 2 * 3_600_000).toISOString(),
+  };
 }
 
 export function calculateDeliveryCost(stopCount) {
@@ -60,12 +80,16 @@ export function generateBatches({ orders, slotStart, slotEnd }) {
     }
     seen.add(id);
 
-    const name = typeof deliveryZone === "string" ? deliveryZone.trim().replace(/\s+/g, " ").toLowerCase() : "";
-    const zoneCode = zones.find(zone => zone.toLowerCase() === name);
+    const zoneCode = zoneFor(deliveryZone);
     const time = timestamp(order.createdAt);
     const day = shippingDate(time);
-    const fitsSchedule = day <= start && end <= day + DAY &&
-      timestamp(order.requestedSlotStart) <= start && end <= timestamp(order.requestedSlotEnd);
+    const requestedStart = timestamp(order.requestedSlotStart);
+    const requestedEnd = timestamp(order.requestedSlotEnd);
+    // Jadwal ulang harus persis sesuai slot demo yang tersimpan. Urutan tetap berdasarkan waktu pesan.
+    const later = start >= day + CYCLE && requestedStart === start && requestedEnd === end
+      ? demoBatchSlot(zoneCode, order.createdAt, order.requestedSlotStart) : null;
+    const fitsSchedule = (day <= start && end <= day + DAY && requestedStart <= start && end <= requestedEnd) ||
+      (later && timestamp(later.slotStart) === start && timestamp(later.slotEnd) === end);
     if (!zoneCode || typeof branchId !== "string" || !branchId.trim() || !fitsSchedule) {
       reviewOrderIds.push(id);
       continue;
