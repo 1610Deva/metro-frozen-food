@@ -35,7 +35,13 @@ export default function LocationMap({ center, zoom = 12, markers = [], line, onM
     group.clearLayers();
     for (const mk of markers) {
       const marker = L.marker([mk.latitude, mk.longitude], { icon: mk.icon, draggable: Boolean(mk.draggable) });
-      if (mk.popup) marker.bindPopup(mk.popup);
+      if (mk.popup) {
+        // Selalu teks biasa (bukan HTML) supaya data pelanggan tidak bisa menyisipkan skrip.
+        const box = document.createElement("div");
+        box.style.whiteSpace = "pre-line";
+        box.textContent = mk.popup;
+        marker.bindPopup(box);
+      }
       if (mk.onDragEnd) marker.on("dragend", () => {
         const p = marker.getLatLng();
         mk.onDragEnd({ latitude: p.lat, longitude: p.lng });

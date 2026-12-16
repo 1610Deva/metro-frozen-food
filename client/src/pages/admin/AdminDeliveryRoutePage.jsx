@@ -93,7 +93,7 @@ function RoutePlanner({ accountId }) {
     if (branch) list.push({ id: "branch", ...branch, icon: icons.branch(true), popup: branch.name });
     route.forEach((s, i) => list.push({
       id: s.id, latitude: s.latitude, longitude: s.longitude, icon: icons.stop(i + 1),
-      popup: `<b>${i + 1}. ${s.orderCode}</b><br>${s.recipientName}<br>${s.deliveryAddress ?? ""}`,
+      popup: `${i + 1}. ${s.orderCode}\n${s.recipientName}\n${s.deliveryAddress ?? ""}`,
     }));
     (data?.orders ?? []).filter((o) => o.branchId === branchId && done.has(o.id)).forEach((o) => list.push({
       id: o.id, latitude: o.latitude, longitude: o.longitude, icon: icons.stop("✓", true), popup: o.orderCode + " (selesai)",
