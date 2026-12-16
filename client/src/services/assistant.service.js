@@ -1,11 +1,18 @@
 import { api } from "../lib/api";
 
-export async function askAssistant(message, context, branchId, signal) {
+const binding = account => ({ "X-Checkout-Account": account });
+
+export async function askAssistant(body, account, signal) {
   const response = await api("/ai/chat", {
     method: "POST",
-    body: { message, context, ...(branchId && { branch_id: branchId }) },
+    body, headers: binding(account),
     signal,
     timeout: 36000,
   });
+  return response.data;
+}
+
+export async function readAssistant(path, params, account, signal) {
+  const response = await api("/ai/chat/" + path, { params, headers: binding(account), signal });
   return response.data;
 }

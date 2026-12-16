@@ -39,7 +39,13 @@
 }
 
 .metro-assistant::backdrop { background: rgb(15 34 55 / 20%); }
-.metro-chat-body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+.metro-chat-body { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100%; }
+.metro-history-nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.metro-history-nav button, .metro-history button { min-height: 36px; padding: 6px 10px; border: 1px solid #c3cfdd; border-radius: 10px; background: white; text-align: left; font-weight: 700; }
+.metro-history-nav button[aria-expanded="true"], .metro-history button[aria-current] { background: #fff3bf; border-color: #d2a416; }
+.metro-history ul { display: grid; gap: 6px; margin-block: 8px; }
+.metro-history li button { width: 100%; overflow-wrap: anywhere; }
+.metro-assistant :is(button, a, input):focus-visible { outline: 2px solid #a36c00; outline-offset: 2px; }
 .metro-chat-head, .metro-composer > div, .metro-product, .metro-contact, .metro-welcome button {
   display: flex;
   align-items: center;
