@@ -1,7 +1,7 @@
 import { FulfillmentMethod, OrderStatus, PaymentStatus } from "@prisma/client";
 import { z } from "zod";
 import prisma from "../../lib/prisma.js";
-import { cashMethod, paymentOptions } from "./payment.service.js";
+import { canChoosePayment, paymentWindow } from "./payment.service.js";
 
 const positiveInteger = (max) => z.string().regex(/^[1-9][0-9]*$/).transform(Number)
   .pipe(z.number().int().max(max));
@@ -16,19 +16,17 @@ export const historyQuery = z.strictObject({
 });
 
 const cancelled = ["CANCELLED", "REJECTED"];
-const eligible = {
-  status: "PENDING",
-  OR: [{ payment: { is: null } }, { payment: { is: { method: "BANK_TRANSFER", status: "REJECTED" } } }],
-  fulfillmentMethod: { in: Object.values(FulfillmentMethod).filter(cashMethod) },
-};
-const categories = {
-  "awaiting-payment": eligible,
-  processing: { status: { notIn: ["COMPLETED", ...cancelled] }, NOT: eligible },
-  completed: { status: "COMPLETED" },
-  cancelled: { status: { in: cancelled } },
-};
-
 export async function listOwnedOrders(customerId, filters, db = prisma) {
+  const eligible = {
+    status: "PENDING", AND: [paymentWindow()],
+    OR: [{ payment: { is: null } }, { payment: { is: { method: "BANK_TRANSFER", status: "REJECTED" } } }],
+  };
+  const categories = {
+    "awaiting-payment": eligible,
+    processing: { status: { notIn: ["COMPLETED", ...cancelled] }, NOT: eligible },
+    completed: { status: "COMPLETED" },
+    cancelled: { status: { in: cancelled } },
+  };
   const { page = 1, limit = 10, search, category, status, paymentStatus, fulfillmentMethod } = filters;
   const where = { customerId, AND: [
     category && categories[category],
@@ -46,6 +44,7 @@ export async function listOwnedOrders(customerId, filters, db = prisma) {
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: {
           id: true, orderCode: true, createdAt: true, status: true, fulfillmentMethod: true,
+          deliveryZone: true, requestedSlotStart: true, requestedSlotEnd: true,
           subtotal: true, shippingFee: true, totalAmount: true,
           branch: { select: { id: true, code: true, name: true } },
           payment: { select: { method: true, status: true, amount: true } },
@@ -62,14 +61,16 @@ export async function listOwnedOrders(customerId, filters, db = prisma) {
     }) : [];
     const byOrder = new Map(quantities.map(row => [row.orderId, row._sum.quantity]));
     return {
-      orders: orders.map(({ items, _count, subtotal, shippingFee, totalAmount, payment, ...order }) => ({
+      orders: orders.map(({ items, _count, subtotal, shippingFee, totalAmount, payment,
+        deliveryZone, requestedSlotStart, requestedSlotEnd, ...order }) => ({
         ...order, subtotal: subtotal.toFixed(2), shippingFee: shippingFee.toFixed(2), totalAmount: totalAmount.toFixed(2),
         items: items.map(({ productNameSnapshot, unitPrice, ...item }) => ({
           ...item, productName: productNameSnapshot, unitPrice: unitPrice.toFixed(2),
         })),
         distinctItems: _count.items, quantity: byOrder.get(order.id) ?? 0,
         payment: payment ? { method: payment.method, status: payment.status } : null,
-        canResumePayment: paymentOptions({ ...order, payment }, null).eligible,
+        canResumePayment: canChoosePayment({ ...order, payment, branchId: order.branch.id,
+          deliveryZone, requestedSlotStart, requestedSlotEnd }),
       })),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };

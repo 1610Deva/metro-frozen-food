@@ -825,7 +825,10 @@
   gap: 20px;
 }
 
-.admin-overview-panel.admin-batch-orders,
+.admin-overview-panel.admin-batch-orders {
+  padding: 22px;
+}
+
 .admin-overview-panel.admin-batch-map {
   min-height: 545px;
   padding: 22px;
@@ -1003,7 +1006,36 @@
 .admin-batch-preview__summary p {
   margin: 4px 0 0;
   color: var(--admin-muted);
-  font-size: 10px;
+  font-size: 13px;
+}
+
+.admin-batch-orders input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--admin-navy);
+}
+
+.admin-batch-members {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-batch-cost > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 9px 0;
+  border-bottom: 1px solid #e2eaf0;
+  font-size: 14px;
+}
+
+.admin-batch-cost dd,
+.admin-batch-cost > div:last-child {
+  font-weight: 700;
+  color: var(--admin-navy);
 }
 
 .admin-analytics-metrics {

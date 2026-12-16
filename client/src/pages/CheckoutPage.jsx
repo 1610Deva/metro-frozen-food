@@ -11,6 +11,7 @@ import { useCart } from "../context/useCart";
 import { useCheckoutValidation } from "../context/useCheckoutValidation";
 import { useOrderSubmission } from "../context/useOrderSubmission";
 import { sameOrderCart } from "../utils/order-attempt";
+import { batchWindow } from "../utils/order-display";
 import { branchLabel } from "../utils/branch-display";
 import { checkoutBlockReason, checkoutRequest, METHODS, validCoordinates } from "../utils/checkout";
 import { checkoutQuoteKey, reviewedQuoteChanged } from "../utils/checkout-quote-state";
@@ -64,6 +65,7 @@ function CheckoutField({ name, label, error, multiline, ...props }) {
 }
 
 function CheckoutSummary({ cart, snapshot, method, orderEnabled, retry, onCreateOrder }) {
+  const slot = snapshot?.quote.batchSlot;
   const items = snapshot?.items ?? cart.cartItems.map((item, index) => ({
     ...item,
     productName: item.product?.name ?? `Produk ${index + 1}`,
@@ -105,8 +107,12 @@ function CheckoutSummary({ cart, snapshot, method, orderEnabled, retry, onCreate
       )}
       <p>Stok di semua cabang merupakan data simulasi, termasuk cabang yang mewakili toko aktual.</p>
       {method?.id === "BATCH_DELIVERY" && <div className="checkout-batch-notice" id="checkout-batch-notice" role="status">
-        <strong>Pengiriman Gabungan Belum Tersedia</strong>
-        <p>Tarif pengiriman gabungan saat ini tersedia untuk simulasi. Silakan pilih metode pengiriman lain untuk melanjutkan pemesanan.</p>
+        <strong>{slot ? "Rencana pengiriman demo · " + slot.zoneCode : "Pengiriman gabungan"}</strong>
+        {slot ? <>
+          <p>{batchWindow(slot)}</p>
+          <p>Transfer demo saja. Jadwal dua hari sekali, bergantung pada pesanan searah dan konfirmasi admin. Waktu pengiriman belum dijamin.</p>
+        </> : <p>{snapshot ? "Slot demo belum tersedia untuk cabang dan kecamatan ini. Periksa kecamatan atau pilih metode lain."
+          : "Hitung ongkir untuk memeriksa ketersediaan slot demo."}</p>}
       </div>}
       <button type="button" className="button button-primary button-wide" disabled={!orderEnabled}
         aria-describedby={method?.id === "BATCH_DELIVERY" ? "checkout-batch-notice" : undefined} onClick={onCreateOrder}>
@@ -268,7 +274,7 @@ export default function CheckoutPage() {
   const eligibleRetry = retry && submission.checked && sameOrderCart(submission.attempt, currentInput.body);
   const orderEnabled = !blocked && !submission.busy && !submission.storageError &&
     (!retry || eligibleRetry) && Boolean(snapshot && validation.acknowledged) &&
-    !Object.keys(currentInput.fields).length && method?.id !== "BATCH_DELIVERY";
+    !Object.keys(currentInput.fields).length && (method?.id !== "BATCH_DELIVERY" || Boolean(snapshot?.quote.batchSlot));
   const reviewed = useRef(null);
   useLayoutEffect(() => {
     reviewed.current = validation.acknowledged ? snapshot : null;
@@ -400,13 +406,13 @@ export default function CheckoutPage() {
                       value={draft.deliveryAddress} error={fields.deliveryAddress}
                       onChange={(event) => change("deliveryAddress", event.target.value)} />
                     <CheckoutField name="deliveryArea"
-                      label={method.id === "BATCH_DELIVERY" ? "Area pengiriman" : "Area pengiriman (opsional)"}
+                      label={method.id === "BATCH_DELIVERY" ? "Kecamatan tujuan" : "Area pengiriman (opsional)"}
                       required={method.id === "BATCH_DELIVERY"} maxLength={80}
                       value={draft.deliveryArea} error={fields.deliveryArea}
                       onChange={(event) => change("deliveryArea", event.target.value)} />
                     <p className="checkout-help">
-                      Area yang Anda masukkan belum diverifikasi sebagai zona layanan.
-                      {method.id === "BATCH_DELIVERY" && " Pemetaan zona dan pilihan jadwal pengiriman gabungan belum tersedia."}
+                      {method.id === "BATCH_DELIVERY" ? "Isi nama kecamatan sesuai alamat, misalnya Rungkut. Slot mengikuti cakupan demo cabang."
+                        : "Area yang Anda masukkan belum diverifikasi sebagai zona layanan."}
                     </p>
                     <div className="checkout-location">
                       <button type="button" className="button button-secondary" disabled={!hasDeviceLocation}

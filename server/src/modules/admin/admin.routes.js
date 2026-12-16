@@ -4,6 +4,7 @@ import { getAdminOverview } from "./admin-overview.service.js";
 import catalogRoutes from "./catalog.routes.js";
 import inventoryRoutes from "./inventory.routes.js";
 import orderRoutes from "./admin-orders.routes.js";
+import batchRoutes from "./admin-batches.routes.js";
 
 const router = Router();
 
@@ -20,6 +21,6 @@ router.get("/overview", noStore, authenticate, authorize("ADMIN"), async (req, r
   return res.json({ success: true, data: await getAdminOverview() });
 });
 
-router.use(orderRoutes, inventoryRoutes, catalogRoutes);
+router.use(orderRoutes, batchRoutes, inventoryRoutes, catalogRoutes);
 
 export default router;

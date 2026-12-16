@@ -1,4 +1,5 @@
 import prisma from "../../lib/prisma.js";
+import { batchCandidates } from "./admin-batches.service.js";
 
 const timezone = "Asia/Jakarta";
 const dayLength = 24 * 60 * 60 * 1000;
@@ -23,7 +24,7 @@ export async function getAdminOverview(now = new Date(), db = prisma) {
   return db.$transaction(async (tx) => {
     const [
       ordersToday, verifiedPayments, pendingOrders, withoutPayment, awaitingVerification,
-      cashSubmitted, active, recentOrders, batches,
+      cashSubmitted, active, recentOrders, batches, candidates,
     ] = await Promise.all([
       tx.order.count({ where: { createdAt: day } }),
       tx.payment.aggregate({ where: { status: "PAID", verifiedAt: day }, _sum: { amount: true } }),
@@ -51,6 +52,7 @@ export async function getAdminOverview(now = new Date(), db = prisma) {
           branch: { select: branchSelect }, _count: { select: { orders: true } },
         },
       }),
+      batchCandidates(tx, undefined, now),
     ]);
 
     return {
@@ -60,7 +62,8 @@ export async function getAdminOverview(now = new Date(), db = prisma) {
         verifiedPaymentsToday: verifiedPayments._sum.amount?.toFixed(2) ?? "0.00",
         pendingOrders,
         pendingBreakdown: { withoutPayment, awaitingVerification, cashSubmitted },
-        batchReady: { count: null, reason: "BATCH_ELIGIBILITY_UNAVAILABLE" },
+        batchReady: candidates.enabled ? { count: candidates.count, reason: null }
+          : { count: null, reason: "BATCH_ELIGIBILITY_UNAVAILABLE" },
       },
       branchSummary: { active },
       recentOrders: recentOrders.map(({ totalAmount, customer, ...order }) => ({

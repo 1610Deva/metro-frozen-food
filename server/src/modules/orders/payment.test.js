@@ -144,6 +144,18 @@ test("payment HTTP boundary enforces session, account, origin, owner and strict 
       "Content-Type": "application/json", ...extra }, body: body ? JSON.stringify(body) : undefined });
   }
   assert.equal((await request(null)).status, 401);
+  persisted.db.order.findFirst = ({ where }) => {
+    assert.equal(where.customerId, owner);
+    assert.equal(where.payment, null);
+    assert.ok(where.OR.some(method => method.fulfillmentMethod === "BATCH_DELIVERY" &&
+      method.requestedSlotEnd.gt instanceof Date));
+    return null;
+  };
+  const unfinished = await fetch(new URL("/unfinished-payment", url), { headers: {
+    Cookie: COOKIE_NAME + "=" + signToken(users[0]), "X-Checkout-Account": owner,
+  } });
+  assert.equal(unfinished.status, 200);
+  assert.equal((await unfinished.json()).data.order, null);
   const read = await request(users[0]);
   assert.equal(read.status, 200);
   const pickup = (await read.json()).data;

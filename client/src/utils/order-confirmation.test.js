@@ -18,6 +18,14 @@ test("confirmation distinguishes pending, completed, rejected and cancelled orde
   }
 });
 
+test("batch assignment does not tell the customer the order has departed", () => {
+  const present = status => orderConfirmationPresentation({ status, fulfillmentMethod: "BATCH_DELIVERY" });
+  assert.match(present("WAITING_FOR_BATCH").statusLabel, /Menunggu/);
+  assert.match(present("BATCH_ASSIGNED").statusLabel, /belum berangkat/);
+  assert.match(present("OUT_FOR_DELIVERY").guidance, /sudah berangkat/);
+  assert.equal(present("COMPLETED").guidance, null);
+});
+
 test("login return only accepts an internal confirmation path for a customer", () => {
   const pathname = "/orders/69c6acf8-e6db-4a7a-9ae8-15bf8fbdbeab/confirmation";
   assert.equal(postLoginDestination("CUSTOMER", { pathname }), pathname);

@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateDeliveryCost, generateBatches, validateBatch } from "./batchDelivery.js";
+import { calculateDeliveryCost, demoBatchSlot, generateBatches, validateBatch } from "./batchDelivery.js";
+
+test("slot demo memetakan kecamatan dan berganti tepat pada tengah malam WIB", () => {
+  assert.deepEqual(demoBatchSlot(" gunung  ANYAR ", "2026-09-30T23:59:59+07:00"), {
+    zoneCode: "Gunung Anyar", slotStart: "2026-10-01T08:00:00.000Z", slotEnd: "2026-10-01T10:00:00.000Z",
+  });
+  assert.equal(demoBatchSlot("Rungkut", "2026-10-01T00:00:00+07:00").slotStart, "2026-10-03T08:00:00.000Z");
+  assert.equal(demoBatchSlot("Zona lain", new Date()), null);
+  assert.equal(demoBatchSlot("Rungkut", "2026-10-01"), null);
+});
 
 const slot = {
   slotStart: "2026-09-03T15:00:00+07:00",
@@ -18,6 +27,18 @@ function order(id, changes = {}) {
 }
 
 const generate = orders => generateBatches({ orders, ...slot });
+
+test("jadwal ulang mengikuti siklus dua hari dan dapat digabung dengan pesanan baru", () => {
+  const first = order("A");
+  const next = demoBatchSlot("Rungkut", first.createdAt, "2026-09-07T15:01:00+07:00");
+  assert.equal(next.slotStart, "2026-09-09T08:00:00.000Z");
+  const moved = { requestedSlotStart: next.slotStart, requestedSlotEnd: next.slotEnd };
+  const orders = [order("B", { ...moved, createdAt: "2026-09-08T10:00:00+07:00" }), order("A", moved)];
+  assert.deepEqual(generateBatches({ orders, ...next }).batches[0].orderIds, ["A", "B"]);
+  const wrongDay = { slotStart: "2026-09-08T08:00:00Z", slotEnd: "2026-09-08T10:00:00Z" };
+  const invalid = order("A", { requestedSlotStart: wrongDay.slotStart, requestedSlotEnd: wrongDay.slotEnd });
+  assert.deepEqual(generateBatches({ orders: [invalid], ...wrongDay }).reviewOrderIds, ["A"]);
+});
 
 test("input kosong dan pesanan yang tidak memenuhi syarat diabaikan", () => {
   const empty = { batches: [], singleOrderIds: [], reviewOrderIds: [] };

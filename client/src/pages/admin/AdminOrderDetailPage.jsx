@@ -5,7 +5,7 @@ import { useAuth } from "../../context/useAuth";
 import { api } from "../../lib/api";
 import { branchName, isDemoBranch } from "../../utils/branch-display";
 import { formatRupiah } from "../../utils/currency";
-import { orderDate } from "../../utils/order-display";
+import { batchWindow, orderDate } from "../../utils/order-display";
 import { fulfillmentLabels, methodLabels } from "./admin-order-labels";
 import OrderBadge from "./AdminOrderBadge";
 import AdminFeedbackModal from "./AdminFeedbackModal";
@@ -16,6 +16,7 @@ import { useCatalogRead, useCatalogWrite } from "./useAdminCatalog";
 import "./AdminOrders.css";
 
 const definitions = {
+  RESCHEDULE: ["Jadwalkan Ulang", "Pindahkan pesanan ke slot demo berikutnya. Status, pembayaran, dan stok tetap sama."],
   APPROVE_TRANSFER: ["Setujui Transfer", "Pastikan dana benar-benar diterima dan nominalnya sesuai. Pembayaran akan tercatat sebagai terverifikasi."],
   REJECT_TRANSFER: ["Tolak Transfer", "Pelanggan dapat memperbaiki bukti transfer. Pesanan dan alokasi stok tetap tercatat."],
   CONFIRM_CASH: ["Catat Penerimaan Tunai", "Lanjutkan setelah uang tunai diterima sesuai total pesanan saat penyerahan barang."],
@@ -32,6 +33,7 @@ const needsReason = (action) => releases.has(action) || action === "REJECT_TRANS
 const date = (value) => orderDate.format(new Date(value)) + " WIB";
 const paymentActions = new Set(["APPROVE_TRANSFER", "REJECT_TRANSFER", "CONFIRM_CASH"]);
 const results = {
+  RESCHEDULE: ["Jadwal Diperbarui", "Pesanan sudah dipindahkan ke jadwal baru."],
   APPROVE_TRANSFER: ["Pembayaran Terverifikasi", "Transfer telah diverifikasi."],
   REJECT_TRANSFER: ["Pembayaran Ditolak", "Alasan penolakan tersimpan. Pelanggan dapat mengajukan bukti baru."],
   CONFIRM_CASH: ["Penerimaan Tunai Tercatat", "Pembayaran tunai telah diverifikasi."],
@@ -114,6 +116,7 @@ function OrderWorkspace({ id }) {
     if (pending || feedback || !order || !definitions[dialog]) return;
     const action = dialog;
     const result = await save(path + "/actions", "POST", { action, version: order.version,
+      ...(action === "RESCHEDULE" && { slotStart: order.nextSlot.slotStart }),
       ...(needsReason(action) && { reason: reasons[action]?.trim() }) });
     if (!result) return;
     setDialog(null);
@@ -129,7 +132,8 @@ function OrderWorkspace({ id }) {
       return;
     }
     setReasons((current) => ({ ...current, [action]: "" }));
-    const [title, description] = results[action];
+    const [title, description] = action === "CONFIRM" && order.fulfillmentMethod === "BATCH_DELIVERY"
+      ? ["Pesanan Berhasil Dikonfirmasi", "Pesanan sekarang menunggu pengelompokan."] : results[action];
     setFeedback({ title, description: `${order.orderCode} · ${description}`, action: "Tutup", success: true });
   }
 
@@ -213,6 +217,8 @@ function OrderWorkspace({ id }) {
                   </div>
                   {order.deliveryAddress && <div><dt>Alamat</dt><dd>{order.deliveryAddress}</dd></div>}
                   {order.deliveryZone && <div><dt>Zona</dt><dd>{order.deliveryZone}</dd></div>}
+                  {order.requestedSlotStart && order.requestedSlotEnd && <div><dt>Rencana pengiriman</dt>
+                    <dd>{batchWindow({ slotStart: order.requestedSlotStart, slotEnd: order.requestedSlotEnd })}</dd></div>}
                 </dl>
               </section>
             </div>
@@ -279,7 +285,10 @@ function OrderWorkspace({ id }) {
               <p>Tinjau transfer yang masih menunggu keputusan sebelum membatalkan pesanan.</p>}
             {order.payment?.status === "PAID" && !["COMPLETED", "CANCELLED", "REJECTED"].includes(order.status) &&
               <p>Pembatalan pembayaran terverifikasi memerlukan proses pengembalian dana.</p>}
-            {order.fulfillmentMethod === "BATCH_DELIVERY" && <p>Pesanan batch tersedia untuk ditinjau. Tindakan batch mengikuti Objective 22.</p>}
+            {order.fulfillmentMethod === "BATCH_DELIVERY" && <p>
+              {order.status === "PENDING" ? "Cocokkan kecamatan dengan alamat. Persetujuan hanya tersedia selama zona dan jadwal demo aktif." :
+                <Link to="/admin/batches">Lihat pengiriman gabungan</Link>}
+            </p>}
             {!order.actions.length && <p>Tidak ada tindakan yang tersedia untuk status saat ini.</p>}
           </AdminPanel>
         </aside>
@@ -301,7 +310,10 @@ function OrderWorkspace({ id }) {
           <div className="admin-order-cell"><strong>{order.orderCode}</strong>
             <span>{formatRupiah(order.totalAmount)}</span></div>
         </div>
-        <p id={consequenceId}>{definitions[dialog][1]}</p>
+        <p id={consequenceId}>{dialog === "CONFIRM" && order.fulfillmentMethod === "BATCH_DELIVERY"
+          ? "Pastikan kecamatan sesuai alamat. Pesanan akan menunggu pengelompokan dan belum dikirim."
+          : definitions[dialog][1]}</p>
+        {dialog === "RESCHEDULE" && order.nextSlot && <p>Jadwal baru · {batchWindow(order.nextSlot)}</p>}
         {releases.has(dialog) && <ul>{order.restoration.map(({ productId, productName, quantity }) =>
           <li key={productId}>{productName} × {quantity}</li>)}</ul>}
         {needsReason(dialog) && <CatalogField label="Alasan" name="reason">{(attrs) =>

@@ -96,7 +96,7 @@ function DailyBatch({ summary, loading }) {
         </ul>
       )}
       {summary?.hasMore && <p className="admin-batch-help">Menampilkan 10 slot pertama hari ini.</p>}
-      <Link className="admin-batch-cta" to="/admin/batches">Buka Pratinjau Batch <Icon name="arrow" size={16} /></Link>
+      <Link className="admin-batch-cta" to="/admin/batches">Kelola Batch <Icon name="arrow" size={16} /></Link>
     </AdminPanel>
   );
 }
@@ -161,7 +161,7 @@ function Overview({ accountId, sessionKey, isCurrentSession, verifySession }) {
         <MetricCard label="Perlu Diproses" icon="clock" helper="Menunggu verifikasi pesanan, semua tanggal."
           value={metrics && count.format(metrics.pendingOrders)} loading={initialLoading} />
         <MetricCard label="Siap Digabung" icon="box"
-          helper={metrics?.batchReady.reason === "BATCH_ELIGIBILITY_UNAVAILABLE" ? "Aturan zona dan slot batch belum tersedia." : "Kesiapan batch belum tersedia."}
+          helper={metrics?.batchReady.count == null ? "Aturan zona dan slot batch belum tersedia." : "Pesanan dengan cabang, zona, dan jadwal yang sama."}
           value={metrics?.batchReady.count} loading={initialLoading} />
       </section>
       {breakdown && (

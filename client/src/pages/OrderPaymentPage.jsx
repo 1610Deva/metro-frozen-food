@@ -123,9 +123,11 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
     <section className="order-success-panel owned-order-state" aria-labelledby="payment-state-title">
       <header className="order-success-heading">
         <span className="order-outcome-icon" data-attention={!options.payment}><Icon name="wallet" size={26} /></span>
-        <h1 id="payment-state-title">{options.payment ? "Pembayaran sudah tercatat" : "Pembayaran tidak tersedia"}</h1>
+        <h1 id="payment-state-title">{options.batchExpired ? "Jadwal pengiriman terlewat"
+          : options.payment ? "Pembayaran sudah tercatat" : "Pembayaran tidak tersedia"}</h1>
         <p>{order.orderCode}</p>
-        <p role="status">{options.payment ? paymentLabel(options.payment) : "Pesanan ini tidak dapat menerima pengajuan pembayaran."}</p>
+        <p role="status">{options.batchExpired ? "Hubungi admin untuk menjadwalkan ulang sebelum melanjutkan pembayaran."
+          : options.payment ? paymentLabel(options.payment) : "Pesanan ini tidak dapat menerima pengajuan pembayaran."}</p>
       </header>
       <div className="order-outcome-actions">
         <Link className="button button-primary" to={"/orders/" + order.id}>Lihat Detail Pesanan</Link>
@@ -165,7 +167,9 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
         {options.payment?.status === "REJECTED" && <p className="checkout-notice" role="status">
           <strong>Bukti transfer ditolak.</strong> {options.rejectionReason || "Periksa kembali bukti transfer Anda."}
         </p>}
-        {!options.bank && <p className="checkout-notice">Transfer bank belum tersedia.{options.cash ? " Anda dapat memilih pembayaran tunai." : " Coba lagi setelah layanan tersedia."}</p>}
+        {!options.bank && <p className="checkout-notice">{order.fulfillmentMethod === "BATCH_DELIVERY"
+          ? "Transfer demo atau jadwal pengiriman gabungan tidak tersedia. Hubungi admin untuk memeriksa pesanan."
+          : "Transfer bank belum tersedia." + (options.cash ? " Anda dapat memilih pembayaran tunai." : " Coba lagi setelah layanan tersedia.")}</p>}
         {bank && options.bank && <>
           <section className="payment-detail" aria-labelledby="payment-bank">
             {options.bank.demo && <p className="payment-demo"><strong>Mode demo.</strong> Jangan transfer uang. Gunakan bukti sintetis.</p>}

@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import { branchLabel } from "../utils/branch-display";
+import { batchWindow } from "../utils/order-display";
 import { formatRupiah } from "../utils/currency";
 import Icon from "./Icon";
 import "./OrderOutcome.css";
@@ -93,6 +94,7 @@ export default function OrderConfirmationDialog({
         </div>
         <p>Ongkos kirim {formatRupiah(Number(snapshot.shippingFee))}</p>
         {snapshot.quote.policySource === "DEMO" && <p>Ongkos kirim menggunakan tarif demo.</p>}
+        {snapshot.quote.batchSlot && <p>Usulan jadwal {snapshot.quote.batchSlot.zoneCode} · {batchWindow(snapshot.quote.batchSlot)}. Menunggu pengelompokan admin.</p>}
       </section>
 
       <ul className="order-outcome-notes">
