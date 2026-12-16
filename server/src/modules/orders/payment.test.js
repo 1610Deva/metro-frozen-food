@@ -87,6 +87,28 @@ test("storage failure preserves order, lost database acknowledgement recovers th
   await assert.rejects(submitPayment(owner,id,{ ...transfer, bytes: Buffer.from("replacement") },f.options), { status: 409 });
   assert.equal(f.created(), 1);
 });
+
+test("owner can replace a rejected transfer while pending and retry the replacement safely", async () => {
+  const f = fixture();
+  await submitPayment(owner, id, transfer, f.options);
+  f.record.payment = { ...f.record.payment, status: "REJECTED", id: "payment", updatedAt: new Date() };
+  assert.equal(paymentOptions(f.record, bank).eligible, true);
+  assert.equal(paymentOptions(f.record, bank).cash, null);
+  await assert.rejects(submitPayment(owner, id, transfer, f.options), { status: 400 });
+  const replacement = { ...transfer, bytes: Buffer.from("corrected synthetic proof") };
+  f.db.$transaction = (work) => work({ order: f.db.order, payment: {
+    updateMany: async ({ where, data }) => {
+      assert.equal(where.proofObjectKey, f.record.payment.proofObjectKey);
+      assert.equal(where.status, "REJECTED");
+      f.record.payment = { ...f.record.payment, ...data };
+      return { count: 1 };
+    },
+  } });
+  const submitted = await submitPayment(owner, id, replacement, f.options);
+  assert.equal(submitted.status, "AWAITING_VERIFICATION");
+  assert.deepEqual(await submitPayment(owner, id, replacement, f.options), submitted);
+  assert.equal(f.created(), 1);
+});
 test("concurrent unique-key winner is recovered after rollback", async () => {
   const f = fixture();
   f.db.$transaction = async () => {

@@ -1,0 +1,688 @@
+{
+  "info": {
+    "name": "Metro Objective 21 - Admin Orders (isolated QA)",
+    "description": "Use the matching session cookie in Postman's cookie jar. Leave writeOptIn=false until QA database and private Storage isolation are confirmed. Set orderId to the intended synthetic fixture. Load detail immediately before a write to capture its version.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "trustedOrigin",
+      "value": "http://localhost:5173"
+    },
+    {
+      "key": "adminId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "version",
+      "value": ""
+    },
+    {
+      "key": "writeOptIn",
+      "value": "false"
+    }
+  ],
+  "item": [
+    {
+      "name": "List: guest (clear cookie jar)",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "Clear cookies for baseUrl before sending.",
+        "header": [],
+        "url": "{{baseUrl}}/api/admin/orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List: customer (use customer cookie)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/admin/orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List: ADMIN",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders?page=1&limit=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List: strict filters",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders?unknown=true"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Load authoritative detail",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set('version', pm.response.json().data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get private proof for reviewed version",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/proof?version={{version}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Proof: customer forbidden (use customer cookie)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/proof?version={{version}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "APPROVE_TRANSFER (use eligible fixture and fresh detail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"APPROVE_TRANSFER\",\n  \"version\": \"{{version}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REJECT_TRANSFER (use eligible fixture and fresh detail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"REJECT_TRANSFER\",\n  \"version\": \"{{version}}\",\n  \"reason\": \"Alasan pengujian sintetis Objective 21\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CONFIRM_CASH (use eligible fixture and fresh detail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"CONFIRM_CASH\",\n  \"version\": \"{{version}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CONFIRM (use eligible fixture and fresh detail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"CONFIRM\",\n  \"version\": \"{{version}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PROCESS (use eligible fixture and fresh detail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"PROCESS\",\n  \"version\": \"{{version}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "READY_FOR_PICKUP (use eligible fixture and fresh detail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"READY_FOR_PICKUP\",\n  \"version\": \"{{version}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DISPATCH (use eligible fixture and fresh detail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"DISPATCH\",\n  \"version\": \"{{version}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "COMPLETE (use eligible fixture and fresh detail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"COMPLETE\",\n  \"version\": \"{{version}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CANCEL (use eligible fixture and fresh detail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"CANCEL\",\n  \"version\": \"{{version}}\",\n  \"reason\": \"Alasan pengujian sintetis Objective 21\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REJECT_ORDER (use eligible fixture and fresh detail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"REJECT_ORDER\",\n  \"version\": \"{{version}}\",\n  \"reason\": \"Alasan pengujian sintetis Objective 21\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeat CANCEL with original version",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Checkout-Account",
+            "value": "{{adminId}}"
+          },
+          {
+            "key": "Origin",
+            "value": "{{trustedOrigin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"CANCEL\",\n  \"version\": \"{{version}}\",\n  \"reason\": \"Alasan pengujian sintetis Objective 21\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('writeOptIn') !== 'ISOLATED_QA') pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

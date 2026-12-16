@@ -3,6 +3,7 @@ import { authenticate, authorize } from "../../middleware/auth.js";
 import { getAdminOverview } from "./admin-overview.service.js";
 import catalogRoutes from "./catalog.routes.js";
 import inventoryRoutes from "./inventory.routes.js";
+import orderRoutes from "./admin-orders.routes.js";
 
 const router = Router();
 
@@ -19,6 +20,6 @@ router.get("/overview", noStore, authenticate, authorize("ADMIN"), async (req, r
   return res.json({ success: true, data: await getAdminOverview() });
 });
 
-router.use(inventoryRoutes, catalogRoutes);
+router.use(orderRoutes, inventoryRoutes, catalogRoutes);
 
 export default router;

@@ -22,7 +22,7 @@ app.use(
   }),
 );
 
-app.use(["/api/admin/products", "/api/admin/categories", "/api/admin/branches", "/api/admin/inventory"], (req, res, next) => {
+app.use(["/api/admin/products", "/api/admin/categories", "/api/admin/branches", "/api/admin/inventory", "/api/admin/orders"], (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });

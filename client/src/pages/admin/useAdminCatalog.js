@@ -2,30 +2,34 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/useAuth";
 import { requestAdminCatalog } from "../../services/admin.service";
 
-export function useCatalogRead(path, params = {}, { enabled = true } = {}) {
+export function useCatalogRead(path, params = {}, { enabled = true, keepDataOnReload = false } = {}) {
   const { user, sessionKey, isCurrentSession, verifySession } = useAuth();
   const accountId = user?.id;
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState(null);
   const query = JSON.stringify(params);
-  const key = JSON.stringify([sessionKey, accountId, path, query, revision]);
+  const scope = JSON.stringify([sessionKey, accountId, path, query]);
+  const key = JSON.stringify([scope, revision]);
 
   useEffect(() => {
     if (!accountId || !enabled) return undefined;
     const controller = new AbortController();
     const current = () => !controller.signal.aborted && isCurrentSession(sessionKey);
     requestAdminCatalog(path, { accountId, params: JSON.parse(query), signal: controller.signal })
-      .then((data) => { if (current()) setResult({ key, data }); })
+      .then((data) => { if (current()) setResult({ key, scope, data }); })
       .catch((error) => {
         if (!current()) return;
         setResult({ key, error });
         if ([401, 403].includes(error.status)) void verifySession(sessionKey).catch(() => {});
       });
     return () => controller.abort();
-  }, [accountId, enabled, path, query, key, sessionKey, isCurrentSession, verifySession]);
+  }, [accountId, enabled, path, query, key, scope, sessionKey, isCurrentSession, verifySession]);
 
   const visible = enabled && result?.key === key && isCurrentSession(sessionKey) ? result : null;
-  return { ...visible, loading: enabled && !visible, reload: () => setRevision((value) => value + 1) };
+  const previous = keepDataOnReload && enabled && !visible && result?.scope === scope &&
+    isCurrentSession(sessionKey) ? result.data : undefined;
+  return { ...visible, ...(previous && { data: previous }), refreshing: Boolean(previous),
+    loading: enabled && !visible && !previous, reload: () => setRevision((value) => value + 1) };
 }
 
 export function useCatalogWrite() {
