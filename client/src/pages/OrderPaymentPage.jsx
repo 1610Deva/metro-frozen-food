@@ -21,7 +21,7 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
   const navigate = useNavigate();
   const confirmation = "/orders/" + order.id + "/confirmation";
   const [options, setOptions] = useState(initial);
-  const [method, setMethod] = useState("");
+  const [method, setMethod] = useState(initial.eligible && initial.payment?.status === "REJECTED" ? "BANK_TRANSFER" : "");
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [message, setMessage] = useState("");
@@ -38,6 +38,7 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
   const total = formatRupiah(order.totalAmount);
   const proofLocked = busy || uncertain;
   const blockedReason = !method ? "Pilih metode pembayaran untuk melanjutkan."
+    : bank && !options.bank ? "Transfer bank sedang tidak tersedia."
     : bank && !file ? "Unggah bukti transfer untuk mengaktifkan pengiriman." : "";
 
   useEffect(() => () => active.current?.abort(), []);
@@ -88,11 +89,16 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
       if (recover) {
         const updated = await getPayment(order.id, accountId, controller.signal);
         if (!current()) return;
-        if (!updated.payment) {
+        if (updated.eligible) {
           setOptions(updated);
           setUncertain(false);
           if (!updated.bank && bank) { setMethod(""); resetFile(); }
-          setMessage("Metode belum tercatat. Anda dapat mengirim kembali pilihan untuk pesanan ini.");
+          setMessage("Pengajuan belum tercatat. Periksa informasi pembayaran sebelum mengirim kembali.");
+          return;
+        }
+        if (!updated.payment || updated.payment.status === "REJECTED") {
+          setOptions(updated);
+          setUncertain(false);
           return;
         }
       } else {
@@ -113,7 +119,7 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
     }
   }
 
-  if (options.payment || !options.eligible) return (
+  if (!options.eligible) return (
     <section className="order-success-panel owned-order-state" aria-labelledby="payment-state-title">
       <header className="order-success-heading">
         <span className="order-outcome-icon" data-attention={!options.payment}><Icon name="wallet" size={26} /></span>
@@ -156,7 +162,10 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
             </label>
           ))}</div>
         </fieldset>
-        {!options.bank && <p className="checkout-notice">Transfer bank belum tersedia. Anda dapat memilih pembayaran tunai.</p>}
+        {options.payment?.status === "REJECTED" && <p className="checkout-notice" role="status">
+          <strong>Bukti transfer ditolak.</strong> {options.rejectionReason || "Periksa kembali bukti transfer Anda."}
+        </p>}
+        {!options.bank && <p className="checkout-notice">Transfer bank belum tersedia.{options.cash ? " Anda dapat memilih pembayaran tunai." : " Coba lagi setelah layanan tersedia."}</p>}
         {bank && options.bank && <>
           <section className="payment-detail" aria-labelledby="payment-bank">
             {options.bank.demo && <p className="payment-demo"><strong>Mode demo.</strong> Jangan transfer uang. Gunakan bukti sintetis.</p>}

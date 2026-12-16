@@ -3,7 +3,7 @@ import { z } from "zod";
 import prisma from "../../lib/prisma.js";
 import { authenticate, authorize } from "../../middleware/auth.js";
 import { availableBank, PaymentError, proofLimit, proofTypes, readProof } from "./payment-proof.js";
-import { paymentOptions, paymentOrder, submitPayment } from "./payment.service.js";
+import { paymentOptions, paymentOrder, retryableTransfer, submitPayment } from "./payment.service.js";
 
 const router = Router();
 const resource = "/:orderId/payment";
@@ -34,7 +34,12 @@ router.get(resource, ...customer, async (req, res) => {
   const order = await paymentOrder(req.user.id, req.params.orderId);
   const options = paymentOptions(order, null);
   if (options.eligible) options.bank = await availableBank();
-  res.json({ success: true, data: { ...options, hasProof: Boolean(order.payment?.proofObjectKey) } });
+  const decision = retryableTransfer(order.payment) ? await prisma.paymentDecision.findFirst({
+    where: { paymentId: order.payment.id, status: "REJECTED" },
+    orderBy: [{ decidedAt: "desc" }, { id: "desc" }], select: { reason: true },
+  }) : null;
+  res.json({ success: true, data: { ...options, hasProof: Boolean(order.payment?.proofObjectKey),
+    ...(decision && { rejectionReason: decision.reason }) } });
 });
 
 router.post(resource, ...customer, async (req, res, next) => {

@@ -2,7 +2,9 @@ import prisma from "../../lib/prisma.js";
 import { bankInstructions, PaymentError, proofKey, sanitizeProof, storeProof } from "./payment-proof.js";
 
 const select = { id: true, status: true, totalAmount: true, fulfillmentMethod: true,
-  payment: { select: { method: true, status: true, amount: true, proofObjectKey: true } } };
+  payment: { select: { id: true, method: true, status: true, amount: true, proofObjectKey: true, updatedAt: true } } };
+
+export const retryableTransfer = (payment) => payment?.method === "BANK_TRANSFER" && payment.status === "REJECTED";
 
 export function cashMethod(method) {
   if (method === "SELF_PICKUP") return "PAY_AT_STORE";
@@ -23,13 +25,20 @@ export function publicPayment(payment) {
 
 export function paymentOptions(order, bank = bankInstructions()) {
   const cash = cashMethod(order.fulfillmentMethod);
-  const eligible = !order.payment && order.status === "PENDING" && Boolean(cash);
+  const retry = retryableTransfer(order.payment);
+  const eligible = (!order.payment || retry) && order.status === "PENDING" && Boolean(cash);
   return { payment: publicPayment(order.payment), eligible,
-    cash: eligible ? cash : null, bank: eligible ? bank : null };
+    cash: eligible && !retry ? cash : null, bank: eligible ? bank : null };
 }
 
 function check(order, method, key, bank) {
   if (order.payment) {
+    if (order.status === "PENDING" && retryableTransfer(order.payment) && method === "BANK_TRANSFER") {
+      if (!cashMethod(order.fulfillmentMethod)) throw new PaymentError(409, "Pengiriman tidak mendukung unggah ulang.");
+      if (!bank) throw new PaymentError(503, "Transfer bank belum tersedia.");
+      if (!key || order.payment.proofObjectKey === key) throw new PaymentError(400, "Unggah bukti transfer yang telah diperbaiki.");
+      return null;
+    }
     if (order.payment.method === method && order.payment.proofObjectKey === key) return order.payment;
     throw new PaymentError(409, "Metode pembayaran telah tersimpan. Periksa status pembayaran.");
   }
@@ -49,7 +58,8 @@ export async function submitPayment(customerId, orderId, { method, bytes, type }
 } = {}) {
   const key = bytes?.length ? proofKey(orderId, bytes) : null;
   const owned = () => paymentOrder(customerId, orderId, db);
-  const existing = check(await owned(), method, key, bank);
+  const initial = await owned();
+  const existing = check(initial, method, key, bank);
   if (existing) return publicPayment(existing);
   if (key) await upload(key, await sanitize(bytes, type));
   try {
@@ -57,6 +67,19 @@ export async function submitPayment(customerId, orderId, { method, bytes, type }
       const order = await paymentOrder(customerId, orderId, tx);
       const replay = check(order, method, key, bank);
       if (replay) return replay;
+      if (initial.payment || order.payment) {
+        const previous = initial.payment;
+        if (!retryableTransfer(previous) || !retryableTransfer(order.payment) ||
+            previous.id !== order.payment.id || previous.proofObjectKey !== order.payment.proofObjectKey ||
+            previous.updatedAt.getTime() !== order.payment.updatedAt.getTime()) {
+          throw new PaymentError(409, "Status pembayaran berubah. Muat ulang pesanan.");
+        }
+        const updated = await tx.payment.updateMany({ where: {
+          id: previous.id, status: "REJECTED", updatedAt: previous.updatedAt, proofObjectKey: previous.proofObjectKey,
+        }, data: { status: "AWAITING_VERIFICATION", proofObjectKey: key, verifiedAt: null, verifiedById: null } });
+        if (updated.count !== 1) throw new PaymentError(409, "Status pembayaran berubah. Muat ulang pesanan.");
+        return { ...order.payment, status: "AWAITING_VERIFICATION" };
+      }
       return tx.payment.create({ data: { orderId, method, amount: order.totalAmount,
         status: key ? "AWAITING_VERIFICATION" : "PENDING_PAYMENT", proofObjectKey: key } });
     }, { isolationLevel: "Serializable" });

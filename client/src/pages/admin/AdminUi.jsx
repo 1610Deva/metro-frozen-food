@@ -40,10 +40,15 @@ export function AdminPanelHeader({ eyebrow, title, description, action }) {
   );
 }
 
-export function AdminDataTable({ columns, children, className = "", label = "Tabel data", busy = false }) {
+export function AdminDataTable({ columns, children, className = "", label = "Tabel data", busy = false, describedBy }) {
   return (
-    <div className={`admin-table-scroll ${className}`.trim()} role="region" aria-label={label} tabIndex={0} aria-busy={busy}>
+    <div className={`admin-table-scroll ${className}`.trim()} role="region" aria-label={label}
+      aria-describedby={describedBy} tabIndex={0} aria-busy={busy}>
       <table className="admin-table">
+        {columns.some((column) => typeof column !== "string" && column.width) && <colgroup>
+          {columns.map((column) => typeof column === "string" ? <col key={column} />
+            : <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}
+        </colgroup>}
         <thead>
           <tr>
             {columns.map((column) => typeof column === "string"

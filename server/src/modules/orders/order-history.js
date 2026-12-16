@@ -18,7 +18,7 @@ export const historyQuery = z.strictObject({
 const cancelled = ["CANCELLED", "REJECTED"];
 const eligible = {
   status: "PENDING",
-  payment: { is: null },
+  OR: [{ payment: { is: null } }, { payment: { is: { method: "BANK_TRANSFER", status: "REJECTED" } } }],
   fulfillmentMethod: { in: Object.values(FulfillmentMethod).filter(cashMethod) },
 };
 const categories = {

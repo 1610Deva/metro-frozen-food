@@ -21,7 +21,9 @@ export default function OrderSuccessPanel({ order, paymentOptions, hasCartItems,
   const payment = paymentOptions?.payment;
   let paymentText = "Pengaturan pembayaran belum selesai.";
   if (payment?.status === "PAID") paymentText = "Pembayaran telah diverifikasi.";
-  else if (payment?.status === "REJECTED") paymentText = "Pembayaran ditolak. Hubungi pengelola dengan kode pesanan Anda.";
+  else if (payment?.status === "REJECTED") paymentText = paymentOptions.eligible
+    ? "Bukti transfer ditolak. Lanjutkan pembayaran untuk melihat alasan dan unggah bukti yang diperbaiki."
+    : "Pembayaran ditolak. Hubungi pengelola dengan kode pesanan Anda.";
   else if (payment?.status === "AWAITING_VERIFICATION") paymentText = "Transfer Bank · Menunggu Verifikasi Pembayaran";
   else if (payment?.method === "COD") paymentText = "Bayar Saat Pesanan Diterima";
   else if (payment?.method === "PAY_AT_STORE") paymentText = "Bayar Saat Pengambilan";

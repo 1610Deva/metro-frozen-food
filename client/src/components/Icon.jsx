@@ -1,5 +1,8 @@
 const paths = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+  refresh: <><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6 8a7 7 0 0 1 11.8-2L20 9M4 15l2.2 3A7 7 0 0 0 18 16" /></>,
+  filter: <path d="M4 5h16l-6 7v5l-4 2v-7L4 5Z" />,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
   cart: <><path d="M3 4h2l2.1 11.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.96-1.6L21 8H6" /><circle cx="10" cy="21" r="1" /><circle cx="18" cy="21" r="1" /></>,
   pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.6" /></>,
   arrow: <path d="M5 12h14m-7-7 7 7-7 7" />,
