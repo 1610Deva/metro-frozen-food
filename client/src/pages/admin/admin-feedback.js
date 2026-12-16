@@ -37,11 +37,35 @@ export function normalizeAdminError(error, { resource, input, stage = "save" } =
     : info("Cabang Masih Digunakan", "Cabang memiliki stok, pesanan, atau batch yang tersimpan.", "Pertimbangkan penonaktifan jika cabang tidak memiliki pekerjaan terbuka.");
   if (code === "BRANCH_HAS_OPEN_WORK") return info("Cabang Masih Beroperasi", "Masih ada pesanan atau batch yang belum berstatus terminal.",
     "Tunggu hingga pesanan dan batch tersebut selesai atau mencapai status terminal sebelum menonaktifkan cabang.");
-  if (status === 404) return info(resource === "products" ? "Produk Tidak Ditemukan" :
+  if (status === 404 && resource !== "stock") return info(resource === "products" ? "Produk Tidak Ditemukan" :
     resource === "branches" ? "Cabang Tidak Ditemukan" : "Kategori Tidak Ditemukan",
   "Data yang dipilih tidak lagi tersedia.", "Periksa daftar terbaru sebelum melanjutkan.", review);
   if (code === "CONCURRENT_CHANGE") return info("Data Berubah Saat Diproses", "Perubahan berbenturan dengan operasi lain.",
     "Periksa data terbaru sebelum mengulangi tindakan.", review);
+
+  if (code === "STOCK_CHANGED") return info("Stok Sudah Berubah",
+    "Saldo atau versi stok berbeda dari data yang Anda tinjau. Stok awal mungkin sudah dikonfigurasi.",
+    "Muat stok terbaru dan tinjau kembali sebelum mengirim perubahan.", { ...review, action: "Muat Stok Terbaru" });
+  if (code === "STOCK_NOT_CONFIGURED") return info("Stok Belum Dikonfigurasi", "Pasangan produk dan cabang belum memiliki stok tercatat.",
+    "Muat data terbaru lalu gunakan Tambah Stok.", { ...review, action: "Muat Stok Terbaru" });
+  if (code === "INSUFFICIENT_STOCK") return info("Stok Tidak Mencukupi", "Jumlah pengurangan melebihi saldo stok.",
+    "Periksa stok tercatat dan ubah jumlah pengurangan.");
+  if (code === "STOCK_OVERFLOW" || code === "NO_STOCK_CHANGE") return info("Jumlah Stok Tidak Valid",
+    code === "STOCK_OVERFLOW" ? "Hasil melewati batas stok." : "Target sama dengan stok yang tercatat.",
+    "Masukkan jumlah atau target yang berbeda.");
+  if (code === "INVENTORY_INACTIVE" || code === "PRODUCT_NOT_FOUND" || code === "BRANCH_NOT_FOUND") {
+    return info("Perubahan Stok Tidak Tersedia", "Produk atau cabang sudah nonaktif atau tidak tersedia.",
+      "Periksa kembali status produk dan cabang.", review);
+  }
+  if (code === "MUTATION_KEY_MISMATCH") return info("Kunci Pergerakan Tidak Cocok",
+    "Kunci telah dipakai untuk intent lain atau belum bisa dipastikan untuk akun ini.",
+    "Periksa status dengan kunci yang sama. Hubungi pengelola jika belum ditemukan.");
+  if (code === "STOCK_RECOVERY_UNAVAILABLE") return info("Pemulihan Stok Tidak Tersedia",
+    "Browser tidak dapat menjaga identitas perubahan stok secara aman.",
+    "Gunakan HTTPS atau localhost dan pastikan penyimpanan lokal serta Web Locks tersedia.");
+  if (code === "MOVEMENT_NOT_FOUND" || code === "STOCK_OUTCOME_UNRESOLVED") return info("Status Perubahan Stok Belum Diketahui",
+    "Pergerakan belum dapat dipastikan. Permintaan sebelumnya mungkin masih diproses.",
+    "Periksa kembali dengan kunci yang sama. Hubungi pengelola jika status tetap tidak ditemukan.");
 
   if (stage === "upload") {
     const next = "Pilih JPEG, PNG, atau WebP statis dengan ukuran maksimal 5 MiB.";

@@ -27,6 +27,7 @@ import {
   AdminOrdersPage,
 } from "./pages/admin/AdminViews";
 import AdminInventoryPage from "./pages/admin/AdminInventoryPage";
+import AdminStockMovementsPage from "./pages/admin/AdminStockMovementsPage";
 import "./App.css";
 
 function ScrollToHash() {
@@ -99,6 +100,7 @@ export default function App() {
               <Route path="batches" element={<AdminBatchPage />} />
               <Route path="analytics" element={<AdminAnalyticsPage />} />
               <Route path="inventory" element={<AdminInventoryRoute />} />
+              <Route path="inventory/movements" element={<AdminStockMovementsPage />} />
               <Route path="inventory/:branchSlug" element={<AdminInventoryRoute />} />
               <Route path="branches" element={<AdminBranchesPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />

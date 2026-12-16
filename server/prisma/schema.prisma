@@ -358,7 +358,8 @@ model StockMovement {
   stockBefore Int @map("stock_before")
   stockAfter  Int @map("stock_after")
 
-  reason String? @db.Text
+  reason           String? @db.Text
+  manualIntentHash String? @map("manual_intent_hash") @db.VarChar(67)
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 

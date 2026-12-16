@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/useAuth";
 import { requestAdminCatalog } from "../../services/admin.service";
 
-export function useCatalogRead(path, params = {}) {
+export function useCatalogRead(path, params = {}, { enabled = true } = {}) {
   const { user, sessionKey, isCurrentSession, verifySession } = useAuth();
   const accountId = user?.id;
   const [revision, setRevision] = useState(0);
@@ -11,7 +11,7 @@ export function useCatalogRead(path, params = {}) {
   const key = JSON.stringify([sessionKey, accountId, path, query, revision]);
 
   useEffect(() => {
-    if (!accountId) return undefined;
+    if (!accountId || !enabled) return undefined;
     const controller = new AbortController();
     const current = () => !controller.signal.aborted && isCurrentSession(sessionKey);
     requestAdminCatalog(path, { accountId, params: JSON.parse(query), signal: controller.signal })
@@ -22,10 +22,10 @@ export function useCatalogRead(path, params = {}) {
         if ([401, 403].includes(error.status)) void verifySession(sessionKey).catch(() => {});
       });
     return () => controller.abort();
-  }, [accountId, path, query, key, sessionKey, isCurrentSession, verifySession]);
+  }, [accountId, enabled, path, query, key, sessionKey, isCurrentSession, verifySession]);
 
-  const visible = result?.key === key && isCurrentSession(sessionKey) ? result : null;
-  return { ...visible, loading: !visible, reload: () => setRevision((value) => value + 1) };
+  const visible = enabled && result?.key === key && isCurrentSession(sessionKey) ? result : null;
+  return { ...visible, loading: enabled && !visible, reload: () => setRevision((value) => value + 1) };
 }
 
 export function useCatalogWrite() {
