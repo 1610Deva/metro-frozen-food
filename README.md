@@ -1,58 +1,132 @@
-# METRO
+<div align="center">
 
-Digital Ordering & Batch Delivery Platform for
-Metro Frozen Food Surabaya.
+# ❄️ METRO
+### Digital Ordering & Batch Delivery Platform for Metro Frozen Food Surabaya
 
-## Overview
+[![Project Status](https://img.shields.io/badge/Status-In%20Development-yellow?style=for-the-badge)](https://github.com)
+[![Capstone](https://img.shields.io/badge/Asah%202026-Capstone%20Project-blue?style=for-the-badge)](https://github.com)
+[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
-METRO is a web-based ordering and delivery management
-platform developed as part of the Asah 2026 Capstone Project.
+*Streamlining frozen food distribution with smart batch delivery optimization and seamless digital ordering.*
 
-## Tech Stack
+[Overview](#-overview) • [Tech Stack](#-tech-stack) • [Project Structure](#-project-structure) • [Getting Started](#-getting-started) • [Authentication](#-authentication--api)
 
-- Frontend: React, Vite, Tailwind CSS
-- Backend: Node.js, Express.js
-- Database: PostgreSQL (Planned)
-- ORM: Prisma (Planned)
-- Data Science: Python
-- AI Engineering: Python / AI API
+</div>
 
-## Project Structure
+---
 
-- client/ — Customer and Admin Web Application
-- server/ — REST API and Business Logic
-- data-science/ — Batch Delivery and Cost Estimation
-- ai-service/ — AI Features
-- docs/ — Technical Documentation
+## 📖 Overview
 
-## Local Development
+**METRO** is a comprehensive web-based ordering and delivery management platform built specifically for **Metro Frozen Food Surabaya**. Developed as part of the **Asah 2026 Capstone Project**, this platform bridges the gap between customer ordering convenience and efficient logistics management through data-driven batch delivery optimization and intelligent cost estimation.
 
-### Frontend
+### ✨ Key Capabilities (Planned & In-Progress)
+- **Customer Storefront:** Seamless product catalog browsing, cart management, and real-time order tracking.
+- **Admin Dashboard:** Centralized inventory control, order verification, and sales analytics.
+- **Batch Delivery & Cost Estimation:** Data science-powered routing and delivery cost calculation tailored for cold-chain logistics.
+- **AI Integration:** Smart recommendations and automated customer/operational assistance.
 
-- cd client
-- npm install
-- npm run dev
+---
 
-### Backend
+## 🛠 Tech Stack
 
-- cd server
-- npm install
-- npm run dev
+| Domain | Technologies |
+| :--- | :--- |
+| **Frontend** | ![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=61DAFB) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat&logo=tailwind-css&logoColor=white) |
+| **Backend** | ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white) ![Express.js](https://img.shields.io/badge/Express.js-000000?style=flat&logo=express&logoColor=white) |
+| **Database & ORM** | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=flat&logo=postgresql&logoColor=white) *(Planned)* • ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat&logo=prisma&logoColor=white) *(Planned)* |
+| **Data Science** | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=flat&logo=jupyter&logoColor=white) |
+| **AI Engineering** | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) • AI APIs |
 
-## Setup Autentikasi
+---
 
+## 📂 Project Structure
+
+```text
+metro-frozen-food/
+├── client/          # Customer storefront and Admin web application (React + Vite)
+├── server/          # REST API, authentication, and core business logic (Express.js)
+├── data-science/    # Batch delivery algorithms, notebooks, and cost estimation models
+├── ai-service/      # Microservice for AI-powered features and integrations
+└── docs/            # Architecture diagrams, API specs, and technical documentation
+```
+
+---
+
+## 🚀 Getting Started
+
+Follow these instructions to set up and run the project locally on your machine.
+
+### Prerequisites
+- **Node.js** (v18+ recommended)
+- **npm** or **yarn**
+- **PostgreSQL** (for database setup)
+- **Python 3.10+** (for Data Science & AI services)
+
+### 1. Backend & Database Setup
+
+Navigate to the server directory, configure your environment variables, and run database migrations:
+
+```bash
 cd server
-cp .env.example .env        # isi DATABASE_URL dan JWT_SECRET
+
+# Copy environment template and configure DATABASE_URL, JWT_SECRET, etc.
+cp .env.example .env
+
+# Install dependencies
 npm install
+
+# Run Prisma migrations
 npx prisma migrate dev --name init
-npm run db:seed             # membuat akun admin (lihat ADMIN_EMAIL / ADMIN_PASSWORD di .env)
+
+# Seed initial admin account (uses ADMIN_EMAIL & ADMIN_PASSWORD from .env)
+npm run db:seed
+
+# Start the development server
 npm run dev
+```
 
-Endpoint: POST /api/auth/register, POST /api/auth/login,
-POST /api/auth/logout, GET /api/auth/me.
-Batasi rute dengan middleware: authenticate, authorize("ADMIN").
+### 2. Frontend Setup
 
-## Project Status
+Open a new terminal window, navigate to the client directory, and start the Vite development server:
 
-Initial frontend and backend setup completed.
-Database integration and core features are in progress.
+```bash
+cd client
+
+# Install dependencies
+npm install
+
+# Start the frontend application
+npm run dev
+```
+
+---
+
+## 🔐 Authentication & API
+
+The backend implements role-based access control (RBAC) using JWT. Protected routes are guarded using `authenticate` and `authorize("ADMIN")` middlewares.
+
+### Core Auth Endpoints
+
+| Method | Endpoint | Description | Access |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Register a new customer account | Public |
+| `POST` | `/api/auth/login` | Authenticate user and issue token | Public |
+| `POST` | `/api/auth/logout` | Clear session / invalidate token | Authenticated |
+| `GET` | `/api/auth/me` | Retrieve current logged-in user profile | Authenticated |
+
+---
+
+## 📌 Project Status
+
+- [x] Initial repository & monorepo folder architecture
+- [x] Frontend & Backend boilerplate setup
+- [x] Role-based authentication & database seeding
+- [ ] Full PostgreSQL & Prisma schema integration
+- [ ] Core ordering, inventory, and batch delivery workflows
+- [ ] Data Science & AI service API integration
+
+---
+
+<div align="center">
+  <sub>Built with ❤️ by the <strong>METRO Team</strong> — Asah 2026 Capstone Project</sub>
+</div>
