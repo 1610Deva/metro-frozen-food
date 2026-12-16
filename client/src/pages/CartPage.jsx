@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import BranchRecommendation from "../components/BranchRecommendation";
 import BranchSelectionDialog from "../components/BranchSelectionDialog";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
@@ -283,6 +284,7 @@ export default function CartPage() {
               onClick={(event) => setBranchTrigger(event.currentTarget)}>
               Ubah cabang
             </button>
+            {!empty && !hasOrderAttempt && cart.canManageCart && <BranchRecommendation />}
           </section>
 
           <div className="cart-page-live" role={feedback?.ok === false ? "alert" : "status"}>

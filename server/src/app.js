@@ -6,6 +6,7 @@ import { authenticate, authorize } from "./middleware/auth.js";
 import categoryRoutes from "./modules/categories/category.routes.js";
 import productRoutes from "./modules/products/product.routes.js";
 import branchRoutes from "./modules/branches/branch.routes.js";
+import aiRoutes from "./modules/ai/ai.routes.js";
 import checkoutRoutes from "./modules/checkout/checkout.routes.js";
 import paymentRoutes from "./modules/orders/payment.routes.js";
 import orderRoutes from "./modules/orders/order.routes.js";
@@ -52,6 +53,7 @@ app.use("/api/products", productRoutes);
 
 // Branches
 app.use("/api/branches", branchRoutes);
+app.use("/api/ai", aiRoutes);
 
 app.use("/api/checkout", checkoutRoutes);
 app.use("/api/orders", paymentRoutes);
