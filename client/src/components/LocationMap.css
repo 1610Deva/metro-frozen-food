@@ -1,0 +1,35 @@
+.location-map {
+  width: 100%;
+  height: 280px;
+  border-radius: 12px;
+  border: 1px solid #d6dde8;
+  overflow: hidden;
+  z-index: 0;
+}
+.location-map--tall { height: 480px; }
+.map-pin-wrap { background: none; border: none; }
+.map-pin {
+  display: grid; place-items: center;
+  width: 30px; height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  color: #fff; font: 700 12px/1 Inter, sans-serif;
+  box-shadow: 0 2px 6px rgb(0 0 0 / .35);
+  border: 2px solid #fff;
+}
+.map-pin-label { transform: rotate(45deg); }
+.map-pin--customer { background: #dc2626; }
+.map-pin--branch { background: #64748b; }
+.map-pin--branch-active { background: #0f766e; }
+.map-pin--stop { background: #1d4ed8; }
+.map-pin--done { background: #94a3b8; }
+.map-pin--courier { background: #f59e0b; }
+
+.nearest-branch-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.nearest-branch-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 14px;
+}
+.nearest-branch-list li.is-selected { border-color: #0f766e; background: #f0fdfa; }
+.nearest-branch-list small { color: #64748b; display: block; }
+.map-hint { font-size: 13px; color: #64748b; margin: 6px 0 0; }

@@ -24,6 +24,7 @@ import AdminProductsPage from "./pages/admin/AdminProductsPage";
 import AdminProductForm from "./pages/admin/AdminProductForm";
 import { AdminAnalyticsPage } from "./pages/admin/AdminViews";
 import AdminBatchPage from "./pages/admin/AdminBatchPage";
+import AdminDeliveryRoutePage from "./pages/admin/AdminDeliveryRoutePage";
 import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
 import AdminOrderDetailPage from "./pages/admin/AdminOrderDetailPage";
 import AdminInventoryPage from "./pages/admin/AdminInventoryPage";
@@ -99,6 +100,7 @@ export default function App() {
               <Route path="orders" element={<AdminOrdersPage />} />
               <Route path="orders/:orderId" element={<AdminOrderDetailPage />} />
               <Route path="batches" element={<AdminBatchPage />} />
+              <Route path="delivery-route" element={<AdminDeliveryRoutePage />} />
               <Route path="analytics" element={<AdminAnalyticsPage />} />
               <Route path="inventory" element={<AdminInventoryRoute />} />
               <Route path="inventory/movements" element={<AdminStockMovementsPage />} />

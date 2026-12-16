@@ -1,9 +1,12 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useBranch } from "../context/useBranch";
 import { useCart } from "../context/useCart";
 import { branchLabel, isDemoBranch } from "../utils/branch-display";
 import DataState from "./DataState";
 import Icon from "./Icon";
+import LocationMap from "./LocationMap";
+import { icons } from "../utils/map-icons";
+import { SURABAYA, branchesByDistance, googleMapsPlaceUrl } from "../utils/geo";
 
 const GEO_ERRORS = {
   1: "Izin lokasi ditolak. Kamu tetap bisa mengisi area secara manual.",
@@ -40,6 +43,36 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, fallba
   const branchId = branchDraft ?? selectedBranch?.id ?? "";
   const draftBranch = branches.find((branch) => branch.id === branchId);
   const coordinatesConfirmed = coordinatesDraft === customerLocation.coordinates;
+  const nearest = useMemo(
+    () => (coordinatesDraft ? branchesByDistance(coordinatesDraft, branches).slice(0, 3) : []),
+    [coordinatesDraft, branches],
+  );
+  const [mapFit, setMapFit] = useState(0);
+  const mapMarkers = useMemo(() => {
+    const list = branches
+      .filter((b) => Number.isFinite(b.latitude) && Number.isFinite(b.longitude))
+      .map((b) => ({
+        id: b.id, latitude: b.latitude, longitude: b.longitude,
+        icon: icons.branch(b.id === branchId),
+        popup: branchLabel(b),
+        onClick: () => { setBranchDraft(b.id); setBranchFeedback(null); },
+      }));
+    if (coordinatesDraft) {
+      list.push({
+        id: "me", ...coordinatesDraft, icon: icons.customer(), draggable: true,
+        popup: "Titik antar kamu — geser untuk menyesuaikan",
+        onDragEnd: (p) => setCoordinatesDraft(p),
+      });
+    }
+    return list;
+  }, [branches, branchId, coordinatesDraft]);
+
+  function pickPoint(point) {
+    geoRequest.current += 1;
+    setCoordinatesDraft(point);
+    setGeoStatus("idle");
+    setGeoFeedback("");
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -111,6 +144,7 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, fallba
           return;
         }
         setCoordinatesDraft({ latitude, longitude });
+        setMapFit((n) => n + 1);
         setGeoStatus("idle");
         setGeoFeedback("");
       },
@@ -271,6 +305,40 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, fallba
               {geoFeedback && geoStatus !== "error" && <p>{geoFeedback}</p>}
             </div>
             {geoStatus === "error" && <p role="alert">{geoFeedback}</p>}
+          </div>
+
+          <div className="branch-selection-field">
+            <label>Titik antar di peta</label>
+            <LocationMap
+              center={coordinatesDraft ?? draftBranch ?? SURABAYA}
+              zoom={coordinatesDraft ? 15 : 11}
+              markers={mapMarkers}
+              fitKey={mapFit}
+              onMapClick={isSaving ? undefined : pickPoint}
+            />
+            <p className="map-hint">
+              Klik peta atau geser pin merah untuk menentukan alamat antar. Klik ikon toko untuk memilih cabang.
+              {coordinatesDraft && <> {" "}<a href={googleMapsPlaceUrl(coordinatesDraft)} target="_blank" rel="noreferrer">Lihat di Google Maps</a></>}
+            </p>
+            {nearest.length > 0 && (
+              <>
+                <strong>Rekomendasi cabang terdekat</strong>
+                <ul className="nearest-branch-list">
+                  {nearest.map((b, i) => (
+                    <li key={b.id} className={b.id === branchId ? "is-selected" : ""}>
+                      <span>
+                        {i === 0 && "⭐ "}{branchLabel(b)}
+                        <small>{b.distanceKm.toLocaleString("id-ID", { maximumFractionDigits: 1 })} km (garis lurus)</small>
+                      </span>
+                      <button type="button" className="button button-secondary" disabled={isSaving || b.id === branchId}
+                        onClick={() => { setBranchDraft(b.id); setBranchFeedback(null); }}>
+                        {b.id === branchId ? "Dipilih" : "Pilih"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
 
           <div className="branch-selection-actions">
