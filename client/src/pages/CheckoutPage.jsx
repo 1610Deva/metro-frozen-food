@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router";
-import BranchRecommendation from "../components/BranchRecommendation";
 import CheckoutDeliveryLocation from "../components/CheckoutDeliveryLocation";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
@@ -95,7 +94,12 @@ function CheckoutSummary({ cart, snapshot, method, orderEnabled, retry, onCreate
         ))}
       </ul>
       <dl>
-        <div><dt>Cabang</dt><dd>{branchLabel(branch)}</dd></div>
+        <div>
+          <dt>Cabang</dt>
+          <dd>{branchLabel(branch)}
+            {!retry && <Link className="checkout-change-branch" to="/cart">Ubah cabang</Link>}
+          </dd>
+        </div>
         <div><dt>Metode</dt><dd>{method?.label ?? "Belum dipilih"}</dd></div>
         <div><dt>{snapshot ? "Subtotal terverifikasi" : "Estimasi subtotal"}</dt><dd>{money(subtotal)}</dd></div>
         <div><dt>Ongkos kirim</dt><dd>{shippingFee !== null ? money(shippingFee) : "Belum dihitung"}</dd></div>
@@ -117,7 +121,7 @@ function CheckoutSummary({ cart, snapshot, method, orderEnabled, retry, onCreate
         {slot ? <>
           <p>{batchWindow(slot)}</p>
           <p>Transfer demo saja. Jadwal dua hari sekali, bergantung pada pesanan searah dan konfirmasi admin. Waktu pengiriman belum dijamin.</p>
-        </> : <p>{snapshot ? "Slot demo belum tersedia untuk cabang dan kecamatan ini. Periksa kecamatan atau pilih metode lain."
+        </> : <p>{snapshot ? "Slot demo belum tersedia untuk cabang dan kecamatan ini. Periksa kecamatan, ubah cabang di Keranjang, atau pilih metode lain."
           : "Hitung ongkir untuk memeriksa ketersediaan slot demo."}</p>}
       </div>}
       <button type="button" className="button button-primary button-wide" disabled={!orderEnabled}
@@ -144,24 +148,24 @@ function CheckoutFeedback({ validation, cartItems, priceChanges, acknowledge, bu
         {validation.fields?.branchId && <p>{validation.fields.branchId}</p>}
         {validation.fields?.items && <p>{validation.fields.items}</p>}
         {validation.issues?.length > 0 && (
-          <>
-            <ul>
-              {validation.issues.map((issue, index) => (
-                <li key={`${issue.code}-${issue.productId ?? index}`}>
-                  {issue.productId && (
-                    <strong>
-                      {issue.productName ?? cartItems.find((item) => item.productId === issue.productId)?.product?.name ?? "Produk tidak tersedia"}
-                      {issue.requestedQuantity != null && ` · diminta ${issue.requestedQuantity} unit`}
-                      {issue.availableQuantity != null && ` · tersedia ${issue.availableQuantity} unit`}
-                      {" "}
-                    </strong>
-                  )}
-                  {issue.message}
-                </li>
-              ))}
-            </ul>
-            <Link to="/cart">Kembali ke Keranjang</Link>
-          </>
+          <ul>
+            {validation.issues.map((issue, index) => (
+              <li key={`${issue.code}-${issue.productId ?? index}`}>
+                {issue.productId && (
+                  <strong>
+                    {issue.productName ?? cartItems.find((item) => item.productId === issue.productId)?.product?.name ?? "Produk tidak tersedia"}
+                    {issue.requestedQuantity != null && ` · diminta ${issue.requestedQuantity} unit`}
+                    {issue.availableQuantity != null && ` · tersedia ${issue.availableQuantity} unit`}
+                    {" "}
+                  </strong>
+                )}
+                {issue.message}
+              </li>
+            ))}
+          </ul>
+        )}
+        {(validation.fields?.branchId || validation.issues?.length > 0) && (
+          <Link to="/cart">Periksa produk atau ubah cabang di Keranjang</Link>
         )}
       </div>
     );
@@ -263,7 +267,6 @@ export default function CheckoutPage() {
   const reviewed = useRef(null);
 
   const blocked = checkoutBlockReason(cart);
-  // Keep the branch picker mounted during stock checks. The pending cart still invalidates the quote.
   const switchingBranch = cart.pending === "branch";
   const draftKey = checkoutQuoteKey(sessionKey, revision, cart, blocked);
   const { validation, checkOrder, cancelValidation, acknowledge } = useCheckoutValidation(draftKey);
@@ -407,10 +410,6 @@ export default function CheckoutPage() {
                   ))}
                   {fields.fulfillmentMethod && <p id="checkout-method-error" className="checkout-field-error">{fields.fulfillmentMethod}</p>}
                 </fieldset>
-
-                {method && !submission.busy && !retry && !submission.storageError && (
-                  <BranchRecommendation method={method.id} coordinates={delivery ? draft.coordinates : null} />
-                )}
 
                 {method?.id === "SELF_PICKUP" && (
                   <div className="checkout-notice">
