@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import LocationMap from "../../components/LocationMap";
@@ -7,7 +8,7 @@ import { requestAdminCatalog } from "../../services/admin.service";
 import { googleMapsDirectionsUrl, nearestNeighborRoute, roadPath } from "../../utils/geo";
 import {
   AdminButton, AdminDataTable, AdminEmptyState, AdminPageHeader, AdminPanel, AdminPanelHeader,
-  AdminSkeleton, AdminStatus,
+  AdminStatus,
 } from "./AdminUi";
 
 const km = (v) => v.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " km";
@@ -107,7 +108,7 @@ function RoutePlanner({ accountId }) {
   const gmaps = origin ? googleMapsDirectionsUrl(origin, route) : null;
 
   if (error) return <div className="admin-page-notice" role="alert">{error}</div>;
-  if (!data) return <AdminSkeleton label="Memuat rute pengantaran" />;
+  if (!data) return <Loading variant="page" message="Memuat rute pengantaran…" />;
 
   return <>
     <AdminPanel>

@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { useState } from "react";
 import { Link } from "react-router";
 import Icon from "../../components/Icon";
@@ -159,7 +160,7 @@ export function AdminAnalyticsPage() {
     <AdminPageHeader eyebrow="04 / DASHBOARD ADMIN" title="Analytics"
       description="Pantau pesanan, pembayaran, dan efisiensi pengiriman. Periode awal 30 hari, maksimal 90 hari WIB."
       action={<AdminButton onClick={reload} disabled={loading}>
-        <Icon name="refresh" size={16} /> Muat ulang
+        {loading ? <Loading variant="inline" message="Memuat…" /> : <><Icon name="refresh" size={16} /> Muat ulang</>}
       </AdminButton>} />
     {scope && <Filters key={[scope.from, scope.to, scope.branch?.id].join("/")} current={scope} apply={setFilters} />}
     {loading && <AdminPanel><AdminSkeleton rows={6} label="Memuat laporan" /></AdminPanel>}

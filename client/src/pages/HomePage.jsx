@@ -91,19 +91,20 @@ const shippingMethods = [
 const testimonials = [
   {
     quote:
-      "Pas freezer mulai kosong, tinggal pesan. Nggak perlu mampir ke toko.",
-    type: "Pengiriman langsung",
+      "Biasanya beli frozen food buat stok di rumah. Kalau lagi sibuk, enak tinggal pesan aja, nggak perlu keluar rumah.",
+    type: "Pengiriman Langsung",
     className: "quote-blue",
   },
   {
     quote:
-      "Kalau nggak buru-buru, saya pilih gabungan. Bisa sekalian hemat ongkir.",
-    type: "Pengiriman gabungan",
+      "Kalau buat stok mingguan sih nggak harus sampai hari itu juga. Saya nggak masalah nunggu beberapa hari kalau ongkirnya bisa lebih hemat.",
+    type: "Pengiriman Gabungan",
     className: "quote-cream",
   },
   {
-    quote: "Pilih cabang dekat rumah, terus ambil pesanannya sekalian lewat.",
-    type: "Ambil barang di toko",
+    quote:
+      "Saya biasanya pesan dulu sebelum pulang kerja. Nanti tinggal mampir ke cabang yang searah sama jalan pulang.",
+    type: "Ambil di Toko",
     className: "quote-green",
   },
 ];
@@ -305,14 +306,14 @@ export default function HomePage() {
         <section
           className="container testimonials-section"
           aria-labelledby="testimonials-title"
+          aria-describedby="testimonials-disclosure"
         >
           <div className="section-heading">
             <div>
-              <div className="eyebrow">04 / Testimoni</div>
-              <h2 id="testimonials-title">Cerita pelanggan Metro</h2>
-              <p>Pengalaman belanja untuk tiap cara menerima pesanan.</p>
+              <div className="eyebrow">04 / Pengalaman Belanja</div>
+              <h2 id="testimonials-title">Cara belanja di Metro</h2>
+              <p id="testimonials-disclosure">Cerita ini menggambarkan contoh pengalaman belanja. Tidak ada ulasan pelanggan terverifikasi di bagian ini.</p>
             </div>
-            <span className="example-badge">Contoh konten</span>
           </div>
           <div className="testimonials-grid">
             {testimonials.map((item) => (
@@ -323,7 +324,6 @@ export default function HomePage() {
                 <span className="quote-icon">“</span>
                 <blockquote>“{item.quote}”</blockquote>
                 <figcaption>
-                  <strong>Contoh ulasan</strong>
                   <span>{item.type}</span>
                 </figcaption>
               </figure>

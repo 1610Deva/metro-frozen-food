@@ -1,3 +1,4 @@
+import Loading from "./Loading";
 import { useEffect, useState } from "react";
 import { getProducts } from "../services/product.service";
 import CatalogProductCard from "./CatalogProductCard";
@@ -133,11 +134,6 @@ export default function CatalogResults({
     <>
       <p className="catalog-results-count" role="status">
         {products.length} dari {meta.total} produk ditampilkan
-        {status === "loading" && (
-          <span className="catalog-loading-message">
-            {" · Memuat produk berikutnya..."}
-          </span>
-        )}
       </p>
 
       <div className="product-grid">
@@ -166,10 +162,8 @@ export default function CatalogResults({
             type="button"
             className="button button-primary catalog-load-more-button"
             disabled
-            aria-busy="true"
           >
-            <span className="catalog-load-more-spinner" aria-hidden="true" />
-            Memuat produk...
+            <Loading variant="inline" message="Memuat produk…" />
           </button>
         ) : hasMore ? (
           <button

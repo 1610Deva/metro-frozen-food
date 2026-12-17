@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import prisma from "../../lib/prisma.js";
 import { buildCheckoutSnapshot, checkoutReads } from "../checkout/checkout.service.js";
 import { buildShippingQuote } from "../checkout/shipping-quote.service.js";
-import { checkoutSlot } from "../../config/batch-policy.js";
+import { checkoutSlot, customerSchedule } from "../../config/batch-policy.js";
 import { checkDestinationDistrict } from "../../config/destination-districts.js";
 import { byProductId, canonicalQuote, creationNote, currentQuote, INTENT_NOTE_PREFIX } from "./order-intent.js";
 
@@ -53,11 +53,14 @@ export async function findOwnedOrderById(customerId, orderId, db = prisma) {
   const order = await db.order.findUnique({
     where: { id: orderId, customerId },
     select: { ...publicSelect, recipientName: true, deliveryAddress: true,
+      batch: { select: { status: true, slotStart: true, slotEnd: true } },
+      payment: { select: { status: true } },
       deliveryZone: true, requestedSlotStart: true, requestedSlotEnd: true },
   });
   if (!order) return null;
   return {
     ...publicOrder(order),
+    ...customerSchedule(order),
     recipientName: order.recipientName,
     deliveryAddress: order.fulfillmentMethod === "SELF_PICKUP" ? undefined : order.deliveryAddress,
     ...(order.fulfillmentMethod === "BATCH_DELIVERY" && order.requestedSlotStart && order.requestedSlotEnd && {

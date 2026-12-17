@@ -50,6 +50,7 @@ function Chat({ branch }) {
   const { user, sessionKey, isCurrentSession, verifySession } = useAuth();
   const [turns, setTurns] = useState([]);
   const [draft, setDraft] = useState("");
+  const [open, setOpen] = useState(false);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const [history, setHistory] = useState(false);
@@ -63,18 +64,59 @@ function Chat({ branch }) {
   const input = useRef(null);
   const log = useRef(null);
   const request = useRef(null);
-  const lastTurnId = turns.at(-1)?.id;
+  const follow = useRef(true);
+  const anchor = useRef(null);
+  const busy = Boolean(pending || loading || unresolved);
+  const readOnly = busy || history;
+  const historyLabel = history ? "Kembali ke percakapan" : "Riwayat Percakapan";
 
   useLayoutEffect(() => () => request.current?.abort(), []);
   useLayoutEffect(() => {
+    if (!open) return;
+    const field = input.current;
+    function resize() {
+      field.style.height = "auto";
+      field.style.height = field.scrollHeight + "px";
+    }
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, [draft, open]);
+
+  // Mobile keyboards can shrink the visual viewport without changing 100dvh.
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!open || !viewport) return;
+    const panel = dialog.current;
+    function fit() {
+      panel.style.setProperty("--chat-height", viewport.height + "px");
+      panel.style.setProperty("--chat-bottom", Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + "px");
+    }
+    fit();
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    return () => {
+      viewport.removeEventListener("resize", fit);
+      viewport.removeEventListener("scroll", fit);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
     const feed = log.current;
-    if (!feed || history) return;
-    if (pending || error) feed.scrollTop = feed.scrollHeight;
-    else if (lastTurnId) feed.lastElementChild?.scrollIntoView({ block: "start" });
-  }, [lastTurnId, pending, error, history]);
+    if (history || !open) return;
+    if (anchor.current) {
+      const { element, visibleOffset } = anchor.current;
+      feed.scrollTop = element.offsetTop - visibleOffset;
+      anchor.current = null;
+    } else if (follow.current) {
+      if (pending || error) feed.scrollTop = feed.scrollHeight;
+      else if (turns.length) feed.scrollTop = feed.lastElementChild.offsetTop;
+    }
+  }, [turns, pending, error, history, open]);
 
   function reset() {
     if (request.current || unresolved) return;
+    follow.current = true;
     setError("");
     setRetryRead(null);
     setDraft("");
@@ -135,9 +177,14 @@ function Chat({ branch }) {
       const data = await read("sessions/" + id, { before: cursor }, signal);
       if (!current()) return;
       if (cursor) {
+        const element = log.current.querySelector(".metro-turn");
+        if (element && dialog.current.open) {
+          anchor.current = { element, visibleOffset: element.offsetTop - log.current.scrollTop };
+        }
         setBefore(data.nextBefore);
         setTurns(previous => [...data.turns.map(turn => ({ ...turn, historical: true })), ...previous]);
       } else {
+        follow.current = true;
         install(data);
         setDraft("");
         setHistory(false);
@@ -147,6 +194,7 @@ function Chat({ branch }) {
   }
 
   function submit(body, recovering = false) {
+    follow.current = true;
     setRetryRead(null);
     void run(async (signal, current) => {
       if (recovering) {
@@ -223,33 +271,34 @@ function Chat({ branch }) {
 
   return <>
     <button type="button" className="metro-launch" aria-label="Tanya Asisten Metro" aria-haspopup="dialog"
-      onClick={() => { dialog.current.showModal(); input.current.focus(); }}>
+      onClick={() => { dialog.current.showModal(); setOpen(true); input.current.focus(); }}>
       <Icon name="sparkle" size={22} /><span>Tanya Metro</span>
     </button>
-    <dialog ref={dialog} className="metro-assistant" aria-labelledby="metro-chat-title">
+    <dialog ref={dialog} className="metro-assistant" aria-labelledby="metro-chat-title" onClose={() => setOpen(false)}>
       <div className="metro-chat-body">
         <header className="metro-chat-head">
           <span className="metro-avatar"><Icon name="sparkle" size={23} /></span>
           <div><h2 id="metro-chat-title">Asisten Metro</h2>
             <p>{branch ? branchLabel(branch) : "Semua cabang"}</p>
           </div>
-          <button type="button" aria-label="Tutup asisten" onClick={() => dialog.current.close()}>
-            <Icon name="close" size={21} />
-          </button>
-        </header>
-        <nav className="metro-history-nav" aria-label="Navigasi percakapan">
-          <button type="button" aria-expanded={history} aria-controls={history ? "metro-history" : undefined}
-            disabled={Boolean(pending) || loading || Boolean(unresolved)}
+          <button type="button" aria-label={historyLabel} title={historyLabel} aria-expanded={history}
+            aria-controls={history ? "metro-history" : undefined} disabled={busy}
             onClick={() => {
               if (!history) return browse();
               setHistory(false);
               setRetryRead(null);
               setError("");
               input.current.focus();
-            }}>Riwayat Percakapan</button>
-          <button type="button" disabled={Boolean(pending) || loading || Boolean(unresolved)} onClick={reset}>Chat Baru</button>
-        </nav>
+            }}><Icon name="clock" size={20} /></button>
+          <button type="button" aria-label="Chat Baru" title="Chat Baru" disabled={busy} onClick={reset}>
+            <Icon name="plus" size={22} />
+          </button>
+          <button type="button" aria-label="Tutup asisten" title="Tutup asisten" onClick={() => dialog.current.close()}>
+            <Icon name="close" size={21} />
+          </button>
+        </header>
         {history && <section id="metro-history" className="metro-feed metro-history" aria-label="Riwayat Percakapan">
+          <h3>Riwayat Percakapan</h3>
           {loading && <p role="status">Memuat riwayat…</p>}
           {error && <p role="alert">{error}</p>}
           {retryRead && <button type="button" disabled={loading} onClick={retryRead}>Coba lagi</button>}
@@ -262,13 +311,19 @@ function Chat({ branch }) {
           </ul>
           {sessions?.hasMore && <button type="button" disabled={loading} onClick={() => browse(sessions.page + 1)}>Muat lagi</button>}
         </section>}
-        {!history && <div className="metro-feed" role="log" aria-label="Percakapan belanja" ref={log}>
-          {before && <button type="button" className="metro-suggestion" disabled={loading || Boolean(pending) || Boolean(unresolved)}
-            onClick={() => openSession(active.id, before)}>Muat pesan lama</button>}
-          {loading && <p role="status">Memuat pesan…</p>}
+        <div hidden={history} className="metro-feed" role="log" aria-label="Percakapan belanja" ref={log}
+          tabIndex={0} onScroll={({ currentTarget: feed }) => {
+            if (!history && feed.clientHeight) {
+              follow.current = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
+            }
+          }}>
+          {before && <button type="button" className="metro-suggestion" disabled={busy}
+            onClick={() => openSession(active.id, before)}>
+            <span role="status">{loading ? "Memuat pesan…" : "Muat pesan lama"}</span>
+          </button>}
           {!turns.length && !pending && <div className="metro-welcome">
-            <h3>Mau belanja apa hari ini?</h3>
-            <p>Tanya stok, cari ide masakan, atau susun belanja sesuai anggaranmu.</p>
+            <h3>Halo! Ada yang bisa dibantu?</h3>
+            <p>Cari produk, cek stok, atau temukan ide belanja sesuai kebutuhanmu.</p>
             {starters.map(([icon, text]) => (
               <button key={text} type="button" disabled={Boolean(unresolved) || loading} onClick={() => send(text)}>
                 <Icon name={icon} size={18} />{text}<Icon name="chevron" size={15} />
@@ -288,17 +343,22 @@ function Chat({ branch }) {
           {unresolved && !pending && <button type="button" className="metro-suggestion"
             onClick={() => submit(unresolved, true)}>Periksa dan lanjutkan pengiriman</button>}
           {retryRead && <button type="button" className="metro-suggestion" disabled={loading} onClick={retryRead}>Coba lagi</button>}
-        </div>}
+        </div>
         <form className="metro-composer" onSubmit={event => { event.preventDefault(); void send(draft); }}>
           <div>
-            <input ref={input} aria-label="Pesan untuk Asisten Metro" value={draft} maxLength={500}
-              onChange={event => setDraft(event.target.value)} readOnly={Boolean(pending) || loading || history || Boolean(unresolved)}
-              autoComplete="off" placeholder="Tulis pertanyaanmu…" />
-            <button type="submit" aria-label="Kirim pesan" disabled={!draft.trim() || Boolean(pending) || loading || history || Boolean(unresolved)}>
+            <textarea ref={input} aria-label="Pesan untuk Asisten Metro" rows={1} value={draft} maxLength={500}
+              onChange={event => setDraft(event.target.value)} readOnly={readOnly}
+              onKeyDown={event => {
+                if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+                event.preventDefault();
+                if (!event.repeat && !readOnly) event.currentTarget.form.requestSubmit();
+              }}
+              autoComplete="off" placeholder="Tanyakan sesuatu..." />
+            <button type="submit" aria-label="Kirim pesan" disabled={!draft.trim() || readOnly}>
               <Icon name="arrow" size={20} />
             </button>
           </div>
-          <small>Stok simulasi · Pesan dapat diproses AI. Hindari data pribadi.</small>
+          <small>Stok simulasi · Jawaban dapat dibuat oleh AI. Jangan kirim data pribadi.</small>
         </form>
       </div>
     </dialog>

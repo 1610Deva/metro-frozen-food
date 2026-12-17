@@ -1,3 +1,4 @@
+import Loading from "./Loading";
 import { useState } from "react";
 
 export const inputClass =
@@ -72,7 +73,7 @@ export function SubmitButton({ loading, children, className = "mt-8 lg:mt-[4.15v
       disabled={loading}
       className={`${className} h-[42px] w-full rounded-[11px] bg-gradient-to-b from-gold-300 to-gold-400 text-xs font-extrabold text-navy-900 shadow-[0_5px_12px_rgba(191,147,19,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 lg:h-[4.9vh] lg:text-[1vw]`}
     >
-      {loading ? "Memproses..." : children}
+      {loading ? <Loading variant="inline" message="Memproses…" /> : children}
     </button>
   );
 }

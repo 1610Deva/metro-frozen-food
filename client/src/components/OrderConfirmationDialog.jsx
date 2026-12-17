@@ -1,3 +1,4 @@
+import Loading from "./Loading";
 import { useId, useLayoutEffect, useRef } from "react";
 import { branchLabel } from "../utils/branch-display";
 import { batchWindow } from "../utils/order-display";
@@ -110,8 +111,7 @@ export default function OrderConfirmationDialog({
       <div className="order-outcome-actions">
         <button className="button button-secondary" type="button" disabled={busy} onClick={dismiss}>Batal</button>
         <button className="button button-primary" type="button" disabled={busy} onClick={onConfirm}>
-          {busy && <span className="order-submission-spinner" aria-hidden="true" />}
-          {busy ? "Mengirim pesanan…" : "Konfirmasi Pesanan"}
+          {busy ? <Loading variant="inline" message="Mengirim pesanan…" announce={false} /> : "Konfirmasi Pesanan"}
         </button>
       </div>
     </dialog>

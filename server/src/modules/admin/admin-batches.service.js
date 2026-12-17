@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { demoBatchSlot, generateBatches } from "../../../../data-science/src/batchDelivery.js";
-import { activeBatchSlot, demoZones, replacementSlot, rescheduleNote, storedBatchSlot } from "../../config/batch-policy.js";
+import { batchTiming, demoZones, operatingSlot, scheduleOptions, rescheduleNote, storedBatchSlot } from "../../config/batch-policy.js";
 import prisma from "../../lib/prisma.js";
 import { CatalogError } from "./catalog.service.js";
 import { hasSaleAllocation } from "./admin-orders.service.js";
@@ -34,54 +34,69 @@ function verified(order) {
     hasSaleAllocation(order, order.stockMovements);
 }
 
-// Only send routing fields to DS. Group the full waiting pool before the admin picks a subset.
-function proposals(orders, zones, now) {
-  const slots = new Map();
-  for (const order of orders) {
-    const slot = activeBatchSlot(order, zones, now);
-    if (!slot || !verified(order)) continue;
-    if (!slots.has(slot.slotStart)) slots.set(slot.slotStart, { ...slot, orders: [] });
-    const { id, branchId, deliveryZone, createdAt, requestedSlotStart, requestedSlotEnd, fulfillmentMethod, status, batchId } = order;
-    slots.get(slot.slotStart).orders.push({ id, branchId, deliveryZone, createdAt, requestedSlotStart, requestedSlotEnd,
-      fulfillmentMethod, status, batchId });
-  }
-  const results = [...slots.values()].map(slot => generateBatches(slot));
-  return {
-    batches: results.flatMap(result => result.batches),
-    singleOrderIds: new Set(results.flatMap(result => result.singleOrderIds)),
-  };
+// Validate the persisted proposal before evaluating a new window on a routing-only copy.
+function eligible(order, zones) {
+  return order.status === waiting.status && order.fulfillmentMethod === waiting.fulfillmentMethod &&
+    order.batchId === null && verified(order) && storedBatchSlot(order, zones);
+}
+
+function simulate(orders, slot) {
+  return generateBatches({ ...slot, orders: orders.map(({ id, branchId, deliveryZone, createdAt,
+    fulfillmentMethod, status, batchId }) => ({
+    id, branchId, deliveryZone, createdAt, fulfillmentMethod, status, batchId,
+    requestedSlotStart: slot.slotStart, requestedSlotEnd: slot.slotEnd,
+  })) });
 }
 
 export async function batchCandidates(tx = prisma, zones = demoZones(), now = new Date()) {
   if (!zones) return { enabled: false, groups: [], unmatched: [], count: 0, remaining: 0 };
   const orders = await tx.order.findMany({ where: waiting, select: orderSelect,
-    orderBy: [{ requestedSlotStart: "asc" }, { createdAt: "asc" }, { id: "asc" }] });
-  const byId = new Map(orders.map(order => [order.id, order]));
-  const { batches, singleOrderIds } = proposals(orders, zones, now);
-  const groups = batches.map(({ zoneCode, slotStart, slotEnd, orderIds }) => ({
-    zoneCode, slotStart, slotEnd, branch: byId.get(orderIds[0]).branch.name,
-    orders: orderIds.map(id => ({ id, orderCode: byId.get(id).orderCode })),
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+  const pools = new Map();
+  const byId = new Map();
+  for (const order of orders) {
+    byId.set(order.id, { id: order.id, orderCode: order.orderCode, createdAt: order.createdAt,
+      ...batchTiming(order, now) });
+    if (!eligible(order, zones)) continue;
+    const key = JSON.stringify([order.branchId, order.deliveryZone]);
+    if (!pools.has(key)) pools.set(key, []);
+    pools.get(key).push(order);
+    byId.get(order.id).schedule = scheduleOptions(order, now);
+  }
+  const groups = [];
+  const grouped = new Set();
+  const singles = new Set();
+  for (const pool of pools.values()) {
+    const slot = operatingSlot(pool, now);
+    const result = simulate(pool, slot);
+    for (const id of result.singleOrderIds) singles.add(id);
+    for (const batch of result.batches) {
+      groups.push({ ...slot, branch: pool[0].branch.name, orders: batch.orderIds.map(id => byId.get(id)) });
+      for (const id of batch.orderIds) grouped.add(id);
+    }
+  }
+  const unmatched = orders.filter(order => !grouped.has(order.id)).map(order => ({
+    ...byId.get(order.id), branch: order.branch.name, zoneCode: order.deliveryZone,
+    slotStart: order.requestedSlotStart, slotEnd: order.requestedSlotEnd,
+    candidateStatus: singles.has(order.id) ? "WAITING" : "REVIEW",
   }));
-  const grouped = new Set(batches.flatMap(batch => batch.orderIds));
-  const unmatched = orders.filter(order => !grouped.has(order.id)).map(order => {
-    const nextSlot = replacementSlot(order, zones, now);
-    return {
-      id: order.id, orderCode: order.orderCode, branch: order.branch.name, zoneCode: order.deliveryZone,
-      slotStart: order.requestedSlotStart, slotEnd: order.requestedSlotEnd,
-      candidateStatus: nextSlot ? "EXPIRED" : singleOrderIds.has(order.id) ? "WAITING" : "REVIEW",
-    };
-  });
   return { enabled: true, groups, unmatched, count: grouped.size, remaining: unmatched.length };
 }
 
-export async function quoteBatch(orderIds, tx = prisma, zones = demoZones(), now = new Date()) {
+export async function quoteBatch(selection, tx = prisma, zones = demoZones(), now = new Date()) {
+  const { orderIds } = selection;
   if (!zones || orderIds.length < 2 || orderIds.length > 3 || new Set(orderIds).size !== orderIds.length) throw stale();
   const orders = await tx.order.findMany({ where: { ...waiting, id: { in: orderIds } },
     select: orderSelect, orderBy: { id: "asc" } });
-  const [batch] = proposals(orders, zones, now).batches;
-  if (!batch || orders.length !== orderIds.length || batch.orderIds.length !== orderIds.length ||
-      orders.some(o => !batch.orderIds.includes(o.id) || o.branchId !== batch.branchId || o.deliveryZone !== batch.zoneCode ||
-        o.requestedSlotStart.toISOString() !== batch.slotStart || o.requestedSlotEnd.toISOString() !== batch.slotEnd)) throw stale();
+  if (orders.length !== orderIds.length || orders.some(o => !eligible(o, zones) ||
+      o.branchId !== orders[0].branchId || o.deliveryZone !== orders[0].deliveryZone)) throw stale();
+  const slot = operatingSlot(orders, now, selection);
+  if (!slot) throw new CatalogError(409, "Jadwal tidak tersedia. Pilih hari operasional mulai H+2 untuk semua pesanan.",
+    "BATCH_SCHEDULE_UNAVAILABLE", { deliveryDate: "Periksa tanggal dan jam keberangkatan." });
+  const [batch] = simulate(orders, slot).batches;
+  if (!batch || batch.orderIds.length !== orderIds.length || batch.branchId !== orders[0].branchId ||
+      batch.zoneCode !== orders[0].deliveryZone || batch.slotStart !== slot.slotStart || batch.slotEnd !== slot.slotEnd ||
+      orderIds.some(id => !batch.orderIds.includes(id))) throw stale();
 
   // The two demo sizes both divide into whole rupiah. No customer amounts are changed.
   const perOrder = batch.estimatedCost / orderIds.length;
@@ -129,8 +144,8 @@ async function transition(tx, actor, orderIds, batchId, previousStatus, newStatu
   })) });
 }
 
-export function createBatch({ orderIds, version }, actor, db = prisma, zones = demoZones()) {
-  const batchCode = "BT-" + digest([[...orderIds].sort(), version]).slice(0, 24).toUpperCase();
+export function createBatch({ orderIds, version, deliveryDate, slot }, actor, db = prisma, zones = demoZones()) {
+  const batchCode = "BT-" + digest([[...orderIds].sort(), version, deliveryDate, slot]).slice(0, 24).toUpperCase();
   return write(db, async tx => {
     const existing = await tx.deliveryBatch.findUnique({ where: { batchCode }, select: batchSelect });
     if (existing) {
@@ -138,11 +153,15 @@ export function createBatch({ orderIds, version }, actor, db = prisma, zones = d
           existing.orders.some(o => !orderIds.includes(o.id))) throw stale();
       return existing;
     }
-    const { orderIds: members, ...data } = await quoteBatch(orderIds, tx, zones);
+    const { orderIds: members, ...data } = await quoteBatch({ orderIds, deliveryDate, slot }, tx, zones);
     if (data.costBreakdown.version !== version) throw stale();
     const batch = await tx.deliveryBatch.create({ data: { ...data, batchCode, managedById: actor,
       scheduledAt: data.slotStart }, select: { id: true } });
-    await transition(tx, actor, members, batch.id, "WAITING_FOR_BATCH", "BATCH_ASSIGNED");
+    const start = new Date(data.slotStart);
+    if (start <= new Date()) throw stale();
+    await transition(tx, actor, members, batch.id, "WAITING_FOR_BATCH", "BATCH_ASSIGNED",
+      { requestedSlotStart: start, requestedSlotEnd: new Date(data.slotEnd) },
+      "Jadwal pengiriman dikonfirmasi " + deliveryDate + " pukul " + slot + " WIB.");
     return tx.deliveryBatch.findUniqueOrThrow({ where: { id: batch.id }, select: batchSelect });
   });
 }

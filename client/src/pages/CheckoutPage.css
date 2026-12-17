@@ -52,46 +52,6 @@
   font-size: 13px;
 }
 
-.checkout-steps ol {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.checkout-steps li,
-.checkout-steps a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.checkout-steps li > span,
-.checkout-steps a > span {
-  display: grid;
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 50%;
-  background: #dfe9f3;
-}
-
-.checkout-steps a > span {
-  background: var(--navy);
-  color: #fff;
-}
-
-.checkout-steps li[aria-current] > span {
-  background: var(--yellow);
-}
-
 .checkout-columns {
   display: grid;
   grid-template-columns: minmax(0, 64fr) minmax(0, 36fr);
@@ -433,10 +393,6 @@
   }
   .checkout-hero {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .checkout-steps li,
-  .checkout-steps a {
-    flex-direction: column;
   }
   .checkout-method {
     grid-template-columns: auto auto minmax(0, 1fr);

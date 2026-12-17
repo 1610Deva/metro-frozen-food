@@ -3,8 +3,9 @@
   gap: 12px;
   flex: 1 0 100%;
   min-width: 0;
-  padding: 14px 16px;
-  border-radius: 14px;
+  padding: 12px 14px;
+  border: 1px solid #dce5ef;
+  border-radius: 12px;
   background: var(--surface);
   color: var(--navy);
   font-size: 13px;
@@ -29,7 +30,7 @@
   color: white;
 }
 
-.branch-recommendation-heading h3 { font-size: 17px; font-weight: 800; }
+.branch-recommendation-heading h3 { font-size: 18px; font-weight: 800; line-height: 1.25; }
 .branch-recommendation-heading p { color: var(--navy-muted); }
 
 .branch-search,
@@ -54,7 +55,7 @@
 .branch-search select {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  height: 44px;
   padding: 8px;
   background: white;
   border: 1px solid #b5c3d4;
@@ -65,6 +66,7 @@
 .branch-search .button { min-height: 44px; padding: 8px 14px; }
 .branch-search .branch-search-submit {
   min-width: 152px;
+  min-height: 44px;
   gap: 8px;
   background: var(--navy);
   color: white;

@@ -170,20 +170,6 @@
   font-size: .875rem;
 }
 
-.order-submission-spinner {
-  flex: none;
-  width: 1em;
-  height: 1em;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: order-submission-spin .8s linear infinite;
-}
-
-@keyframes order-submission-spin {
-  to { transform: rotate(1turn); }
-}
-
 .order-outcome-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -353,7 +339,6 @@
     transition: none;
   }
 
-  .order-submission-spinner { animation: none; }
 }
 
 .order-success-heading .order-outcome-icon[data-attention="true"] {

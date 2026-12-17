@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { AdminButton, AdminStatus } from "./AdminUi";
@@ -119,7 +120,7 @@ export function BranchFilter({ value, selected, onChange, allLabel = "Semua caba
         {options.map((branch) => <button type="button" key={branch.id} aria-current={branch.id === value ? "true" : undefined}
           onClick={() => choose(branch)}>{labelBranch(branch)} · {branch.code}</button>)}
         {request.error && <AdminButton onClick={() => { trigger.current?.focus(); request.reload(); }}>Muat ulang cabang</AdminButton>}
-        {request.loading && <small role="status">Memuat pilihan cabang…</small>}
+        {request.loading && <small><Loading variant="inline" message="Memuat pilihan cabang…" /></small>}
         {!request.loading && !request.error && options.length === 0 && <small>Tidak ada cabang pada halaman ini.</small>}
         {(page > 1 || meta?.totalPages > 1) && <div className="admin-branch-dropdown-pages">
           <AdminButton disabled={page <= 1 || request.loading} onClick={() => goToPage(page - 1)}>Sebelumnya</AdminButton>

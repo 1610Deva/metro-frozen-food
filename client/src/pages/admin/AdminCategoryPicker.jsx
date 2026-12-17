@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { useEffect, useId, useRef, useState } from "react";
 import Icon from "../../components/Icon";
 import { AdminButton } from "./AdminUi";
@@ -69,7 +70,7 @@ function CategoryOptions({ id, value, allowAll, includeUncategorized, onSelect }
         {option.name}{option.id === value && <Icon name="check" size={16} />}
       </li>)}
     </ul>
-    {loading || searching ? <small role="status">Memuat kategori…</small> :
+    {loading || searching ? <small><Loading variant="inline" message="Memuat kategori…" /></small> :
       error ? <div role="status"><small>Kategori gagal dimuat.</small> <AdminButton onClick={() => {
         searchRef.current?.focus();
         reload();

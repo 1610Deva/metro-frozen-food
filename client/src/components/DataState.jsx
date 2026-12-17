@@ -24,7 +24,6 @@ export default function DataState({
       <div
         className={`data-loading data-loading--${variant}`}
         role="status"
-        aria-busy="true"
       >
         <p className="data-loading-label">{title || "Memuat data..."}</p>
 

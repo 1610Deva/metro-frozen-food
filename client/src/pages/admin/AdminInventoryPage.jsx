@@ -1,8 +1,10 @@
+import Loading from "../../components/Loading";
 import { Fragment, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import Icon from "../../components/Icon";
 import AdminInventoryAdjustment from "./AdminInventoryAdjustment";
 import AdminCategoryPicker from "./AdminCategoryPicker";
+import AdminMetricCard from "./AdminMetricCard";
 import { CatalogField, CatalogPagination, ListFeedback, ResultNotice } from "./AdminCatalogUi";
 import { BranchFilter, InventoryPairPicker, InventoryProduct, InventoryTabs, ProductSearch, StockBadge } from "./AdminInventoryUi";
 import { inventoryPath, labelBranch, stockLabels, useInventoryFilters } from "./admin-inventory";
@@ -19,17 +21,15 @@ const units = (quantity) => quantity === null ? "—" : `${number.format(quantit
 function InventorySummary({ summary, branch, count }) {
   if (!summary) return null;
   const scope = branch ? "produk" : "pasangan stok";
-  const metrics = [
-    ["Total Stok", BigInt(summary.units), "unit tercatat", "box"],
-    ["Stok Menipis", summary.lowStock, scope, "warning"],
-    ["Stok Habis", summary.outOfStock, scope, "inventory"],
-    ["Belum Diatur", summary.unconfigured, scope, "plus"],
-  ];
+  const total = summary.units == null ? null : BigInt(summary.units);
   return <section aria-label="Ringkasan inventaris">
-    <div className="admin-stock-metrics">
-      {metrics.map(([label, value, meaning, icon]) => <article className="admin-stock-metric" key={label}>
-        <Icon name={icon} size={19} /><div><span>{label}</span><strong>{number.format(value)}</strong><small>{meaning}</small></div>
-      </article>)}
+    <div className="admin-kpi-grid admin-stock-metrics">
+      <AdminMetricCard label="Total Stok" value={total} unit="unit tercatat" icon="box" tone="navy" />
+      <AdminMetricCard label="Stok Menipis" value={summary.lowStock} unit={scope} icon="warning"
+        tone={summary.lowStock > 0 ? "warning" : "neutral"} />
+      <AdminMetricCard label="Stok Habis" value={summary.outOfStock} unit={scope} icon="inventory"
+        tone={summary.outOfStock > 0 ? "danger" : "neutral"} />
+      <AdminMetricCard label="Belum Diatur" value={summary.unconfigured} unit={scope} icon="plus" />
     </div>
     <p className="admin-inventory-scope">{branch ? labelBranch(branch) : `${count} cabang aktif pada halaman ini`} · Semua hasil filter sebelum paginasi produk.</p>
   </section>;
@@ -96,7 +96,7 @@ function InventoryView({ branchId }) {
         <div>
           <h2>Cabang Terpilih</h2>
           {branch ? <p>{branch.code} · {branch.isActive ? "Aktif" : "Nonaktif"}</p> :
-            <p>{needsBranch ? "Pilih cabang untuk melihat stoknya." : request.loading ? "Memuat data cabang…" : "Cabang belum tersedia."}</p>}
+            <p>{needsBranch ? "Pilih cabang untuk melihat stoknya." : request.loading ? <Loading variant="inline" message="Memuat data cabang…" /> : "Cabang belum tersedia."}</p>}
         </div>
       </div>
       <BranchFilter value={branchId ?? ""} selected={branch} allLabel="Pilih cabang" allowClear={false}

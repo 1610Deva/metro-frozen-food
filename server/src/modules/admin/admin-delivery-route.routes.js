@@ -15,7 +15,7 @@ export async function deliveryRoutePool(db = prisma) {
         deliveryLatitude: { not: null }, deliveryLongitude: { not: null } },
       select: { id: true, orderCode: true, status: true, fulfillmentMethod: true, branchId: true,
         recipientName: true, recipientPhone: true, deliveryAddress: true, deliveryZone: true,
-        deliveryLatitude: true, deliveryLongitude: true, requestedSlotStart: true },
+        deliveryLatitude: true, deliveryLongitude: true, requestedSlotStart: true, requestedSlotEnd: true },
       orderBy: [{ createdAt: "asc" }], take: 200,
     }),
   ]);

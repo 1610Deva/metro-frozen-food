@@ -505,51 +505,6 @@
   line-height: 1.3;
 }
 
-/* Category image */
-
-.catalog-category-image {
-  position: absolute;
-  bottom: 8px;
-  right: 10px;
-  width: 48%;
-  max-width: 125px;
-  height: 76px;
-  object-fit: contain;
-  pointer-events: none;
-}
-
-/* Fallback illustration */
-
-.catalog-category-art {
-  position: absolute;
-  right: 18px;
-  bottom: 18px;
-  display: grid;
-  grid-template-columns: repeat(2, 22px);
-  grid-template-rows: repeat(2, 22px);
-  gap: 6px;
-  transform: rotate(-12deg);
-  pointer-events: none;
-}
-
-.catalog-category-art i {
-  border-radius: 6px;
-  background: #e5b63c;
-  box-shadow: 0 4px 7px rgba(101, 70, 23, 0.12);
-}
-
-.catalog-category-art i:nth-child(2),
-.catalog-category-art i:nth-child(3) {
-  background: #1c385d;
-}
-
-/* Improve illustration contrast on selected cards */
-
-.catalog-category-card.is-selected .catalog-category-art i:nth-child(2),
-.catalog-category-card.is-selected .catalog-category-art i:nth-child(3) {
-  background: #7891ac;
-}
-
 /* Move arrow to bottom-left like homepage */
 
 .catalog-category-icon {
@@ -568,21 +523,6 @@
 
   .catalog-category-card strong {
     font-size: 15px;
-  }
-
-  .catalog-category-image {
-    right: 6px;
-    bottom: 8px;
-    width: 50%;
-    height: 60px;
-  }
-
-  .catalog-category-art {
-    right: 12px;
-    bottom: 14px;
-    grid-template-columns: repeat(2, 17px);
-    grid-template-rows: repeat(2, 17px);
-    gap: 5px;
   }
 
   .catalog-category-icon {
@@ -641,7 +581,7 @@
   cursor: pointer;
 }
 
-.catalog-load-more-button span {
+.catalog-load-more-button > span[aria-hidden="true"] {
   font-size: 16px;
 }
 
@@ -649,24 +589,6 @@
   opacity: 0.7;
   cursor: wait;
   transform: none;
-}
-
-/* Loading indicator */
-
-.catalog-load-more-spinner {
-  display: inline-block;
-  width: 15px;
-  height: 15px;
-  border: 2px solid rgba(28, 56, 93, 0.25);
-  border-top-color: #1c385d;
-  border-radius: 50%;
-  animation: catalog-spinner 0.8s linear infinite;
-}
-
-@keyframes catalog-spinner {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Incremental request error */
@@ -736,12 +658,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .catalog-load-more-spinner {
-    animation: none;
-  }
-}
-
 
 /* =========================================
    Catalog feedback consistency
@@ -785,7 +701,3 @@
   }
 }
 
-.catalog-loading-message {
-  color: #62788a;
-  font-weight: 400;
-}

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import Icon from "../../components/Icon";
 import AdminCatalogDialog from "./AdminCatalogDialog";
-import { CatalogField, CatalogPagination, CatalogSummary, ListFeedback, ResultNotice } from "./AdminCatalogUi";
-import { AdminButton, AdminDataTable, AdminEmptyState, AdminPageHeader, AdminPanel, AdminPanelHeader, AdminStatus } from "./AdminUi";
+import AdminMetricCard from "./AdminMetricCard";
+import { CatalogField, CatalogPagination, ListFeedback, ResultNotice } from "./AdminCatalogUi";
+import { AdminButton, AdminDataTable, AdminEmptyState, AdminPageHeader, AdminPanel, AdminPanelHeader, AdminSkeleton, AdminStatus } from "./AdminUi";
 import { useCatalogRead } from "./useAdminCatalog";
 
 const numberFormat = new Intl.NumberFormat("id-ID");
@@ -55,6 +56,7 @@ export default function AdminCategoriesPage() {
   const [notice, setNotice] = useState(null);
   const request = useCatalogRead("categories", { ...query, summary: "global" });
   const list = request.data;
+  const summary = list?.summary;
   const item = dialog?.item;
   const deleting = dialog?.kind === "delete";
   useEffect(() => {
@@ -82,12 +84,16 @@ export default function AdminCategoriesPage() {
         <Icon name="plus" size={16} /> Tambah Kategori
       </AdminButton>} />
     <ResultNotice notice={notice} />
-    <CatalogSummary title="Ringkasan Katalog" request={request} metrics={[
-      { label: "Kategori Katalog", icon: "inventory", value: list?.summary?.regularCategories },
-      { label: "Total Produk", icon: "box", value: list?.summary?.totalProducts },
-      { label: "Belum Dikategorikan", icon: "filter", value: list?.summary?.uncategorizedProducts,
-        attention: list?.summary?.uncategorizedProducts > 0 },
-    ]} />
+    <section className="admin-category-kpis" aria-label="Ringkasan Katalog">
+      {request.loading ? <AdminSkeleton rows={1} label="Memuat Ringkasan Katalog" /> :
+        request.error ? <p className="admin-catalog-summary__unavailable">Ringkasan belum tersedia.</p> :
+        <div className="admin-kpi-grid">
+          <AdminMetricCard label="Kategori Katalog" icon="inventory" value={summary?.regularCategories} tone="navy" />
+          <AdminMetricCard label="Total Produk" icon="box" value={summary?.totalProducts} />
+          <AdminMetricCard label="Belum Dikategorikan" icon="filter" value={summary?.uncategorizedProducts}
+            tone={summary?.uncategorizedProducts > 0 ? "warning" : "neutral"} />
+        </div>}
+    </section>
     <AdminPanel className="admin-category-list">
       <AdminPanelHeader title="Daftar Kategori" />
       <div className="admin-category-toolbar">

@@ -1,6 +1,8 @@
+import Loading from "../components/Loading";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import Icon from "../components/Icon";
+import CheckoutProgress from "../components/CheckoutProgress";
 import { getPayment, savePayment } from "../services/payment.service";
 import { readOrderAttempt } from "../utils/order-attempt";
 import { formatRupiah } from "../utils/currency";
@@ -142,14 +144,7 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
         <p>Pilih cara bayar dan periksa kembali ringkasan pesanan.</p>
         <p className="payment-order-code">Kode pesanan <strong>{order.orderCode}</strong></p>
       </div>
-      <nav className="checkout-steps" aria-label="Tahapan checkout"><ol>
-        {["Keranjang", "Pengiriman"].map(step => (
-          <li key={step} className="payment-completed-step" aria-label={step + " selesai"}>
-            <span><Icon name="check" size={17} /></span>{step}
-          </li>
-        ))}
-        <li aria-current="step"><span>3</span>Pembayaran</li>
-      </ol></nav>
+      <CheckoutProgress stage="payment" />
     </header>
     <form className="checkout-columns payment-layout" onSubmit={e => { e.preventDefault(); void send(uncertain); }}>
       <section className="checkout-card checkout-form">
@@ -241,7 +236,7 @@ function PaymentForm({ order, options: initial, accountId, sessionKey, isCurrent
         <p>Stok simulasi telah dialokasikan untuk pesanan ini.</p>
         <button className="button button-primary button-wide" type="submit" disabled={busy || (!uncertain && Boolean(blockedReason))}
           aria-describedby="payment-submit-status">
-          {busy ? "Memproses…" : uncertain ? "Periksa status pembayaran" : bank ? "Kirim Bukti Pembayaran" : "Konfirmasi Pesanan"}
+          {busy ? <Loading variant="inline" message="Memproses…" announce={false} /> : uncertain ? "Periksa status pembayaran" : bank ? "Kirim Bukti Pembayaran" : "Konfirmasi Pesanan"}
         </button>
         <p id="payment-submit-status" role="status">
           {busy ? (progress !== null && progress < 100 ? "Mengunggah bukti " + progress + "%." : "Menunggu konfirmasi server.")

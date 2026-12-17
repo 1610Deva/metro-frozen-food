@@ -1,104 +1,139 @@
+import Loading from "../../components/Loading";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import Icon from "../../components/Icon";
 import { useAuth } from "../../context/useAuth";
 import { getAdminOverview } from "../../services/admin.service";
-import { branchLabel } from "../../utils/branch-display";
-import { METHODS } from "../../utils/checkout";
 import { formatRupiah } from "../../utils/currency";
-import { orderConfirmationPresentation } from "../../utils/order-confirmation";
-import { orderDate, paymentLabel } from "../../utils/order-display";
+import { batchWindow, orderDate } from "../../utils/order-display";
+import { compactBranch, fulfillmentLabels, methodLabels, orderLabels, orderTones, paymentLabels } from "./admin-order-labels";
 import {
-  AdminButton, AdminDataTable, AdminEmptyState, AdminPageHeader, AdminPanel,
-  AdminPanelHeader, AdminSkeleton, AdminStatus,
+  AdminButton, AdminEmptyState, AdminPageHeader, AdminPanel, AdminPanelHeader, AdminSkeleton,
 } from "./AdminUi";
+import "./AdminOrders.css";
+import "./AdminOverview.css";
 
 const count = new Intl.NumberFormat("id-ID");
 const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "full", timeZone: "Asia/Jakarta" });
-const recentColumns = [
-  "PESANAN", "PELANGGAN", "PEMENUHAN", "STATUS PESANAN", "PEMBAYARAN",
-  { key: "total", content: "TOTAL", className: "admin-number" },
-];
+const clock = new Intl.DateTimeFormat("id-ID", { timeStyle: "short", timeZone: "Asia/Jakarta" });
 const batchStatuses = {
-  CREATED: "Dibuat", PROCESSING: "Diproses", OUT_FOR_DELIVERY: "Sedang dikirim",
+  CREATED: "Terjadwal", PROCESSING: "Diproses", OUT_FOR_DELIVERY: "Sedang dikirim",
   COMPLETED: "Selesai", CANCELLED: "Dibatalkan",
 };
+const shortStatuses = { WAITING_FOR_BATCH: "Menunggu batch", BATCH_ASSIGNED: "Batch terjadwal" };
 
-function MetricCard({ label, icon, helper, value, loading }) {
-  return (
-    <article className="admin-metric-card">
-      <div className="admin-metric-card__icon" aria-hidden="true"><Icon name={icon} size={20} /></div>
-      <div className="admin-metric-card__content">
-        <h2 className="admin-metric-card__label">{label}</h2>
-        {loading ? <AdminSkeleton rows={1} label={`Memuat ${label}`} /> : <strong>{value ?? "—"}</strong>}
-        <span className="admin-metric-card__status">{helper}</span>
+function Metrics({ metrics, loading }) {
+  const cards = [
+    ["Pesanan Hari Ini", "document", metrics?.ordersToday, "total", "pesanan · semua status"],
+    ["Pembayaran Terverifikasi Hari Ini", "card", metrics?.verifiedPaymentsToday, "verified", "Diverifikasi hari ini (WIB)"],
+    ["Menunggu Konfirmasi", "clock", metrics?.pendingOrders, "pending", "pesanan · semua tanggal"],
+    ["Siap Digabung", "box", metrics?.batchReady?.count, "batch", "pesanan dengan pasangan"],
+  ];
+  return <section className="admin-orders-metrics" aria-label="Ringkasan operasional" aria-busy={loading}>
+    {cards.map(([label, icon, value, key, scope]) => {
+      const display = value == null ? "—" : key === "verified" ? formatRupiah(value) : count.format(value);
+      return <AdminPanel key={key} className="admin-order-metric" data-metric={key}
+        data-attention={key === "pending" && value > 0 ? true : undefined}>
+        <span className="admin-order-metric-icon" aria-hidden="true"><Icon name={icon} size={22} /></span>
+        <div className="admin-order-metric-value">
+          <span>{label}</span>
+          {loading ? <AdminSkeleton rows={1} label={"Memuat " + label} /> : <>
+            <strong data-long={display.length > 12 ? true : undefined}>{display}</strong>
+            <small>{value == null ? "Belum tersedia" : scope}</small>
+          </>}
+        </div>
+      </AdminPanel>;
+    })}
+  </section>;
+}
+
+function Tasks({ metrics, loading }) {
+  const pending = metrics?.pendingBreakdown;
+  const transfers = pending?.awaitingVerification;
+  const ready = metrics?.batchReady?.count;
+  const info = [
+    pending?.withoutPayment != null && count.format(pending.withoutPayment) + " belum memilih cara bayar",
+    pending?.cashSubmitted != null && count.format(pending.cashSubmitted) + " memilih tunai",
+  ].filter(Boolean);
+  return <AdminPanel className="overview-tasks">
+    <AdminPanelHeader title="Yang Perlu Dilakukan" />
+    {loading ? <AdminSkeleton label="Memuat tugas" rows={2} /> : <>
+      <div className="overview-task-list">
+        {transfers > 0 && <div>
+          <strong>{count.format(transfers)} transfer menunggu verifikasi</strong>
+          <Link className="admin-button admin-button--order-primary"
+            to="/admin/orders?status=PENDING&paymentStatus=AWAITING_VERIFICATION">Periksa <Icon name="arrow" size={16} /></Link>
+        </div>}
+        {ready > 0 && <div>
+          <strong>{count.format(ready)} pesanan siap digabung</strong>
+          <Link className="admin-button admin-button--order-outline" to="/admin/batches">Jadwalkan <Icon name="arrow" size={16} /></Link>
+        </div>}
       </div>
-    </article>
-  );
+      {transfers === 0 && ready === 0 && <p>Belum ada transfer atau pengiriman gabungan yang perlu ditangani.</p>}
+      {(transfers == null || ready == null) && <p>{!metrics ? "Daftar tugas belum tersedia."
+        : ready == null ? "Jumlah pesanan yang siap digabung belum tersedia." : "Jumlah transfer belum tersedia."}</p>}
+      {info.length > 0 && <p>Pesanan yang menunggu konfirmasi · {info.join(" · ")}</p>}
+    </>}
+  </AdminPanel>;
 }
 
 function RecentOrders({ orders, loading }) {
-  return (
-    <AdminPanel className="admin-overview-orders">
-      <AdminPanelHeader title="Pesanan Terbaru"
-        description="Lima pesanan terakhir dari semua cabang. Halaman Manajemen Pesanan masih berupa pratinjau."
-        action={<Link className="admin-text-link" to="/admin/orders">Lihat Semua <Icon name="arrow" size={16} /></Link>}
-      />
-      <AdminDataTable columns={recentColumns} label="Pesanan terbaru" busy={loading}>
-        {loading && Array.from({ length: 4 }, (_, index) => (
-          <tr key={index} aria-hidden="true">
-            {recentColumns.map((column) => <td key={column.key ?? column}><AdminSkeleton rows={1} /></td>)}
-          </tr>
-        ))}
-        {!loading && !orders?.length && (
-          <tr><td className="admin-table__empty" colSpan={recentColumns.length}>
-            <AdminEmptyState title={orders ? "Belum ada pesanan" : "Pesanan belum dapat ditampilkan"}
-              message={orders ? "Pesanan yang masuk akan tampil di sini." : "Muat ulang ringkasan atau periksa akses akun."} icon="document" />
-          </td></tr>
-        )}
-        {orders?.map((order) => (
-          <tr key={order.id}>
-            <td><strong>{order.orderCode}</strong><time className="admin-cell-detail" dateTime={order.createdAt}>{orderDate.format(new Date(order.createdAt))} WIB</time></td>
-            <td>{order.customerName}</td>
-            <td><strong>{branchLabel(order.branch)}</strong><span className="admin-cell-detail">{METHODS.find(({ id }) => id === order.fulfillmentMethod)?.label}</span></td>
-            <td><AdminStatus variant={order.status === "PENDING" ? "warning" : order.status === "COMPLETED" ? "success" : "neutral"}>
-              {orderConfirmationPresentation(order).statusLabel}
-            </AdminStatus></td>
-            <td>{paymentLabel(order.payment)}</td>
-            <td className="admin-number"><strong>{formatRupiah(order.totalAmount)}</strong></td>
-          </tr>
-        ))}
-      </AdminDataTable>
-    </AdminPanel>
-  );
+  return <AdminPanel className="overview-recent">
+    <AdminPanelHeader title="Pesanan Terbaru"
+      action={<Link className="admin-text-link" to="/admin/orders">Lihat Semua <Icon name="arrow" size={16} /></Link>} />
+    {loading ? <AdminSkeleton rows={5} label="Memuat pesanan" /> : !orders?.length ?
+      <AdminEmptyState title={orders ? "Belum ada pesanan" : "Pesanan belum tersedia"}
+        message={orders ? "Pesanan baru akan muncul di sini." : "Coba muat ulang."} icon="document" /> :
+      <ul>{orders.map(order => {
+        const code = order.orderCode;
+        const payment = order.payment;
+        return <li key={order.id}>
+          <Link className="overview-order" to={"/admin/orders/" + order.id}>
+            <span>
+              <strong>{order.customerName}</strong>
+              <span className="overview-code" title={code}>
+                <span aria-hidden="true">{code.length > 15 ? code.slice(0, 6) + "…" + code.slice(-6) : code}</span>
+                <span className="admin-order-sr-only">Lihat pesanan {code}</span>
+              </span>
+              <time dateTime={order.createdAt}>{orderDate.format(new Date(order.createdAt))} WIB</time>
+            </span>
+            <span>
+              <strong>{compactBranch(order.branch)}</strong>
+              <small>{fulfillmentLabels[order.fulfillmentMethod]}</small>
+              <small>{payment ? [methodLabels[payment.method], paymentLabels[payment.status]].filter(Boolean).join(" · ")
+                : "Belum memilih cara bayar"}</small>
+            </span>
+            <span>
+              <strong>{formatRupiah(order.totalAmount)}</strong>
+              <span className="admin-order-badge" data-tone={orderTones[order.status]}>
+                {shortStatuses[order.status] ?? orderLabels[order.status] ?? "Status belum tersedia"}
+              </span>
+            </span>
+            <Icon name="arrow" size={16} />
+          </Link>
+        </li>;
+      })}</ul>}
+  </AdminPanel>;
 }
 
 function DailyBatch({ summary, loading }) {
-  return (
-    <AdminPanel className="admin-overview-panel--batch">
-      <AdminPanelHeader title="Batch Hari Ini" description="Slot pengiriman yang bersinggungan dengan hari ini (WIB)." />
-      {loading && <AdminSkeleton label="Memuat jadwal batch" />}
-      {!loading && (!summary?.available || summary.batches.length === 0) && (
-        <AdminEmptyState icon="box"
-          title={summary?.available ? "Belum ada batch terjadwal" : "Jadwal batch belum dapat ditampilkan"}
-          message={summary?.available ? "Batch yang sudah tercatat untuk hari ini akan muncul di sini." : "Coba muat ulang ringkasan."} />
-      )}
-      {summary?.available && summary.batches.length > 0 && (
-        <ul className="admin-batch-list">
-          {summary.batches.map((batch) => (
-            <li key={batch.id}>
-              <strong>{batch.batchCode}</strong>
-              <AdminStatus>{batchStatuses[batch.status]}</AdminStatus>
-              <span>{branchLabel(batch.branch)} · {batch.zoneCode} · {count.format(batch.orderCount)} pesanan</span>
-              <span>{orderDate.format(new Date(batch.slotStart))} – {orderDate.format(new Date(batch.slotEnd))} WIB</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {summary?.hasMore && <p className="admin-batch-help">Menampilkan 10 slot pertama hari ini.</p>}
-      <Link className="admin-batch-cta" to="/admin/batches">Kelola Batch <Icon name="arrow" size={16} /></Link>
-    </AdminPanel>
-  );
+  const available = summary?.available && Array.isArray(summary.batches);
+  return <AdminPanel className="overview-deliveries">
+    <AdminPanelHeader title="Batch Hari Ini"
+      action={<Link className="admin-text-link" to="/admin/batches">Kelola Batch <Icon name="arrow" size={16} /></Link>} />
+    {loading ? <AdminSkeleton label="Memuat jadwal batch" /> : !available || !summary.batches.length ?
+      <AdminEmptyState icon="truck" title={available ? "Belum ada pengiriman gabungan hari ini" : "Jadwal belum tersedia"}
+        message={available ? "Jadwal akan muncul setelah batch dibuat." : "Coba muat ulang."} /> :
+      <ul>{summary.batches.map(batch => <li key={batch.id}>
+        <strong>{batch.zoneCode} · {count.format(batch.orderCount)} pesanan</strong>
+        <span>{batchWindow(batch)}</span>
+        <small>{compactBranch(batch.branch)} · {batch.batchCode}</small>
+        <span className="admin-order-badge" data-tone={orderTones[batch.status] ?? "active"}>
+          {batchStatuses[batch.status] ?? "Status belum tersedia"}
+        </span>
+      </li>)}</ul>}
+    {summary?.hasMore && <small>Menampilkan 10 jadwal pertama hari ini.</small>}
+  </AdminPanel>;
 }
 
 function Overview({ accountId, sessionKey, isCurrentSession, verifySession }) {
@@ -121,7 +156,6 @@ function Overview({ accountId, sessionKey, isCurrentSession, verifySession }) {
 
   const { loading, data, error } = state;
   const metrics = data?.metrics;
-  const breakdown = metrics?.pendingBreakdown;
   const initialLoading = loading && !data;
   const unauthorized = error?.status === 401 || error?.status === 403;
   function refresh() {
@@ -130,21 +164,15 @@ function Overview({ accountId, sessionKey, isCurrentSession, verifySession }) {
   }
 
   return (
-    <main className="admin-page admin-overview-page">
-      <AdminPageHeader title="Overview" description="Ringkasan operasional lintas cabang."
-        action={<AdminButton variant="primary" disabled={loading} onClick={refresh}>{loading ? "Memuat…" : "Muat ulang"}</AdminButton>} />
-      <section className="admin-overview__notice" aria-label="Pantau operasional Surabaya">
-        <div className="admin-overview__notice-copy">
-          <strong>Hari Ini di Metro</strong>
-          {data && <>
-            <p>{day.format(new Date(`${data.businessDate}T12:00:00+07:00`))} · WIB</p>
-            <p>Pembaruan terakhir <time dateTime={data.generatedAt}>{orderDate.format(new Date(data.generatedAt))} WIB</time></p>
-          </>}
-        </div>
-        <span className="admin-overview__notice-tag">
-          {data ? `${count.format(data.branchSummary.active)} cabang aktif` : loading ? "Memuat cabang…" : "Jumlah cabang belum tersedia"}
-        </span>
-      </section>
+    <main className="admin-page admin-order-workspace admin-overview-page">
+      <AdminPageHeader title="Overview" description={data ? <>
+        <time dateTime={data.businessDate}>{day.format(new Date(data.businessDate + "T12:00:00+07:00"))}</time>
+        {data.branchSummary?.active != null && <> · {count.format(data.branchSummary.active)} cabang aktif</>}
+        {" · "}Diperbarui <time dateTime={data.generatedAt}>{clock.format(new Date(data.generatedAt))} WIB</time>
+      </> : null}
+        action={<AdminButton variant="order-outline" disabled={loading} onClick={refresh}>
+          {loading ? <Loading variant="inline" message="Memuat…" /> : <><Icon name="refresh" size={17} /> Muat ulang</>}
+        </AdminButton>} />
       {error && (
         <section className="admin-feedback" role="alert">
           <Icon name="warning" size={20} />
@@ -153,29 +181,13 @@ function Overview({ accountId, sessionKey, isCurrentSession, verifySession }) {
           <AdminButton onClick={refresh}>Coba lagi</AdminButton>
         </section>
       )}
-      <section className="admin-overview__metrics" aria-label="Ringkasan operasional" aria-busy={loading}>
-        <MetricCard label="Pesanan Hari Ini" icon="document" helper="Pesanan masuk hari ini, semua status."
-          value={metrics && count.format(metrics.ordersToday)} loading={initialLoading} />
-        <MetricCard label="Pembayaran Terverifikasi Hari Ini" icon="card" helper="Total pembayaran berstatus PAID yang diverifikasi hari ini."
-          value={metrics && formatRupiah(metrics.verifiedPaymentsToday)} loading={initialLoading} />
-        <MetricCard label="Perlu Diproses" icon="clock" helper="Menunggu verifikasi pesanan, semua tanggal."
-          value={metrics && count.format(metrics.pendingOrders)} loading={initialLoading} />
-        <MetricCard label="Siap Digabung" icon="box"
-          helper={metrics?.batchReady.count == null ? "Aturan zona dan slot batch belum tersedia." : "Pesanan dengan cabang, zona, dan jadwal yang sama."}
-          value={metrics?.batchReady.count} loading={initialLoading} />
-      </section>
-      {breakdown && (
-        <p className="admin-overview-note">
-          <strong>Pembayaran pesanan PENDING:</strong> {count.format(breakdown.withoutPayment)} tanpa metode tersimpan ·{" "}
-          {count.format(breakdown.awaitingVerification)} menunggu verifikasi pembayaran ·{" "}
-          {count.format(breakdown.cashSubmitted)} memilih tunai.
-        </p>
-      )}
-      <p className="admin-overview-note">Ringkasan dapat mencakup transaksi demo. Data stok pada seluruh cabang merupakan simulasi.</p>
-      <div className="admin-overview__panels">
+      <Metrics metrics={metrics} loading={initialLoading} />
+      <Tasks metrics={metrics} loading={initialLoading} />
+      <div className="overview-activity">
         <RecentOrders orders={data?.recentOrders} loading={initialLoading} />
         <DailyBatch summary={data?.dailyBatchSummary} loading={initialLoading} />
       </div>
+      <p className="overview-disclosure">Ringkasan dapat mencakup transaksi demo. Stok semua cabang menggunakan data simulasi.</p>
     </main>
   );
 }

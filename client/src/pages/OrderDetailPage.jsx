@@ -1,3 +1,4 @@
+import Loading from "../components/Loading";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import Icon from "../components/Icon";
@@ -9,6 +10,7 @@ import { METHODS } from "../utils/checkout";
 import { formatRupiah } from "../utils/currency";
 import { orderConfirmationPresentation } from "../utils/order-confirmation";
 import { batchWindow, orderDate, paymentLabel, receiptPaymentNotice } from "../utils/order-display";
+import BatchSchedule from "../components/BatchSchedule";
 import "./CustomerOrders.css";
 
 const statusLabel = status => orderConfirmationPresentation({ status }).statusLabel;
@@ -53,7 +55,7 @@ function ProofDialog({ orderId, accountId, sessionKey, isCurrentSession, verifyS
       <h2 id="customer-proof-title">Bukti transfer</h2>
       <button className="button button-secondary" onClick={dismiss}>Tutup</button>
     </div>
-    {!result && <p role="status">Memuat bukti pembayaran…</p>}
+    {!result && <Loading variant="section" message="Memuat bukti pembayaran…" />}
     {result?.failed && <p role="alert">Bukti tidak dapat dimuat. Tutup lalu buka kembali untuk mencoba lagi.</p>}
     {result?.url && isCurrentSession(sessionKey) && <img src={result.url} alt="Bukti transfer yang diunggah untuk pesanan ini" />}
   </dialog>;
@@ -77,7 +79,7 @@ function Timeline({ orderId, accountId, sessionKey, isCurrentSession, verifySess
 
   return <section className="customer-order-card" aria-labelledby="customer-timeline-title">
     <SectionTitle id="customer-timeline-title" icon="truck">Perjalanan Pesanan</SectionTitle>
-    {!result && <p role="status">Memuat riwayat status…</p>}
+    {!result && <Loading variant="section" message="Memuat riwayat status…" />}
     {result?.failed && <>
       <p role="alert">Riwayat status belum dapat dimuat.</p>
       <button className="button button-secondary" onClick={() => { setResult(null); setRetry(value => value + 1); }}>Coba Lagi</button>
@@ -107,7 +109,7 @@ function Receipt({ order, payment }) {
       <div><dt>Cabang</dt><dd>{branchLabel(order.branch)}</dd></div>
       <div><dt>Metode pengiriman</dt><dd>{fulfillmentLabel(order)}</dd></div>
       <div><dt>Status pesanan</dt><dd>{statusLabel(order.status)}</dd></div>
-      {order.batchSlot && <div><dt>Rencana pengiriman</dt><dd>{batchWindow(order.batchSlot)}</dd></div>}
+      {order.batchSchedule?.slotStart && <div><dt>Jadwal pengiriman</dt><dd>{batchWindow(order.batchSchedule)}</dd></div>}
       <div><dt>Pembayaran</dt><dd>{paymentLabel(payment)}</dd></div>
       {order.recipientName && <div><dt>Penerima</dt><dd>{order.recipientName}</dd></div>}
     </dl>
@@ -161,11 +163,11 @@ function OrderDetailContent({ order, options, ...request }) {
         </section>
         <section className="customer-order-card">
           <SectionTitle icon="pin">Informasi Pengiriman</SectionTitle>
+          <BatchSchedule order={order} payment={payment} />
           <dl className="customer-order-facts">
             <div><dt>Metode</dt><dd>{fulfillmentLabel(order)}</dd></div>
             {order.recipientName && <div><dt>Penerima</dt><dd>{order.recipientName}</dd></div>}
             {order.deliveryAddress && <div className="customer-order-address"><dt>Alamat pengiriman</dt><dd>{order.deliveryAddress}</dd></div>}
-            {order.batchSlot && <div><dt>Rencana pengiriman demo</dt><dd>{order.batchSlot.zoneCode} · {batchWindow(order.batchSlot)}</dd></div>}
           </dl>
         </section>
         <section className="customer-order-card">

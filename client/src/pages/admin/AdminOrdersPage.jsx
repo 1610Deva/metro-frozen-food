@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import Icon from "../../components/Icon";
@@ -145,8 +146,8 @@ export default function AdminOrdersPage() {
   return <main className="admin-page admin-order-workspace">
     <AdminPageHeader title="Manajemen Pesanan" description="Pantau pesanan, pembayaran, dan pengiriman."
       action={<AdminButton variant="order-outline" disabled={request.loading || request.refreshing || badDates} onClick={request.reload}>
-        <Icon name="refresh" size={17} />
-        {request.refreshing ? "Memperbarui…" : "Muat ulang"}
+        {request.refreshing ? <Loading variant="inline" message="Memperbarui…" announce={false} />
+          : <><Icon name="refresh" size={17} /> Muat ulang</>}
       </AdminButton>} />
     <section className="admin-orders-metrics" aria-label="Ringkasan hasil filter" aria-busy={request.loading || request.refreshing}>
       {metrics.map(([label, key, icon]) => <AdminPanel className="admin-order-metric" data-metric={key} key={key}>
@@ -159,7 +160,7 @@ export default function AdminOrdersPage() {
     </section>
     <AdminPanel className="admin-order-section admin-order-list">
       <header className="admin-order-list-heading"><h2>Daftar pesanan</h2>
-        <span role="status">{request.loading ? "Memuat pesanan…" : request.refreshing ? "Memperbarui daftar…"
+        <span role="status">{request.loading ? <Loading variant="inline" message="Memuat pesanan…" announce={false} /> : request.refreshing ? "Memperbarui daftar…"
           : summary ? `${summary.total.toLocaleString("id-ID")} pesanan` : ""}</span>
       </header>
       <form className="admin-order-section admin-order-toolbar" onSubmit={(event) => {

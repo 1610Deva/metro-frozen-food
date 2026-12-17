@@ -1,5 +1,5 @@
 import { Link, NavLink, useLocation } from "react-router";
-import ridwanFrozenLogo from "../../assets/ridwan-frozen-logo.jpg";
+import BrandLogo from "../../components/BrandLogo";
 import foodPlate from "../../assets/auth-food-plate.png";
 import { postLoginDestination } from "../../lib/roles";
 
@@ -16,13 +16,9 @@ export default function AuthLayout({ eyebrow = "METRO FROZEN FOOD / SURABAYA", t
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-cream px-4 py-4 sm:px-10 sm:py-[2.6vh]">
-      <header className="mx-auto flex h-[6.9vh] max-w-[1328px] items-center justify-between gap-4 rounded-[1.4vw] bg-white px-[1.9vw] shadow-[0_6px_20px_rgba(20,40,75,0.08)]">
-        <Link to="/" className="flex min-w-0 items-center gap-[0.4vw]">
-          <img
-            src={ridwanFrozenLogo}
-            alt="Ridwan Frozen"
-            className="h-[4.2vh] w-[4.2vh] min-h-8 min-w-8 max-h-11 max-w-11 shrink-0 rounded-[0.8vw] object-cover"
-          />
+      <header className="mx-auto flex h-[6.9vh] min-h-14 max-w-[1328px] items-center justify-between gap-4 rounded-[1.4vw] bg-white px-[1.9vw] shadow-[0_6px_20px_rgba(20,40,75,0.08)]">
+        <Link to="/" className="flex min-w-0 items-center gap-2" aria-label="Metro Frozen Food - kembali ke beranda">
+          <BrandLogo className="size-11 shrink-0 object-contain" />
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-[clamp(14px,1.4vw,20px)] font-extrabold text-navy-800">
               Metro Frozen

@@ -1,3 +1,4 @@
+import Loading from "./Loading";
 import { useEffect, useId, useRef, useState } from "react";
 import { useBranch } from "../context/useBranch";
 import { useCart } from "../context/useCart";
@@ -116,7 +117,7 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, fallba
               </>
             )}
 
-            {branchStatus === "loading" && <p role="status">Memuat daftar cabang…</p>}
+            {branchStatus === "loading" && <Loading variant="section" message="Memuat daftar cabang…" />}
             {branchStatus === "error" && (
               <DataState
                 status="error"
@@ -139,7 +140,7 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, fallba
 
             {hasUnverifiedPreference && <p role="status">Cabang tersimpan belum terverifikasi.</p>}
             {selectionNotice && <p role="status">{selectionNotice}</p>}
-            {isSaving && <p role="status">Memeriksa stok keranjang di cabang tujuan…</p>}
+            {isSaving && <Loading variant="inline" message="Memeriksa stok keranjang di cabang tujuan…" />}
             {cartCount !== "0" && cartBranchId !== selectedBranch?.id && (
               <p>Pilih cabang untuk memeriksa kecocokan dengan keranjang.</p>
             )}

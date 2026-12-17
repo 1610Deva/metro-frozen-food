@@ -12,7 +12,7 @@ const paymentStatuses = {
   PAID: "Pembayaran terverifikasi",
   REJECTED: "Pembayaran ditolak",
 };
-const paymentMethods = { BANK_TRANSFER: "Transfer Bank", COD: "Bayar di Tempat", PAY_AT_STORE: "Bayar di Toko" };
+export const paymentMethods = { BANK_TRANSFER: "Transfer Bank", COD: "Bayar di Tempat", PAY_AT_STORE: "Bayar di Toko" };
 
 export function paymentLabel(payment) {
   if (!payment) return "Metode pembayaran belum tersimpan";

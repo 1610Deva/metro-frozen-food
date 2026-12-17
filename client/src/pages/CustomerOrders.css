@@ -57,7 +57,7 @@
 .customer-order-filters .button { border-radius: 999px; box-shadow: none; padding-inline: 16px; }
 .customer-order-filters [aria-pressed="true"] { background: #fff1b6; border-color: var(--navy); color: var(--navy); }
 .customer-order-filters [aria-pressed="false"]:hover { background: #edf2f8; }
-.customer-order-list { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.customer-order-list { display: grid; align-content: start; gap: 16px; min-width: 0; }
 
 .customer-order-card {
   min-width: 0;
@@ -80,13 +80,102 @@
 }
 
 .customer-order-chip[data-terminal="true"] { color: #8b3131; background: #fdf0ee; }
-.customer-order-preview { display: grid; gap: 10px; list-style: none; padding: 0; margin-block: 14px; }
-.customer-order-preview li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
-.customer-order-preview p, .customer-order-card-footer p { color: #44586c; font-size: 13px; }
+.customer-batch-schedule {
+  margin-block: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f2f6fa;
+  color: #1c385d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.customer-batch-schedule[data-review] {
+  border-left: 4px solid #f3c523;
+  background: #fff9e5;
+  color: #704e12;
+}
 .customer-order-icon { display: grid; width: 42px; height: 42px; place-items: center; background: #edf2f8; border-radius: 10px; }
-.customer-order-card-footer { margin-top: 14px; padding-top: 14px; border-top: 1px solid #dce6f0; }
-.customer-order-card-footer .customer-order-total { margin-top: 6px; }
-.customer-order-total strong { margin-inline-start: 4px; color: var(--navy); font-size: 16px; }
+.customer-history-card {
+  display: grid;
+  gap: 14px;
+  padding: clamp(14px, 2vw, 22px);
+  box-shadow: 0 2px 8px rgb(28 56 93 / 5%);
+}
+.customer-history-card > header { align-items: start; }
+.customer-history-card > header > div { min-width: 0; }
+.customer-history-code {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.customer-history-card .customer-order-chip[data-tone="waiting"] { color: #684908; background: #fff3cc; }
+.customer-history-card .customer-order-chip[data-tone="success"] { color: #19563a; background: #e8f5ec; }
+.customer-history-card .customer-order-chip[data-tone="danger"] { color: #8b3131; background: #fdf0ee; }
+.customer-history-product {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.customer-history-thumbnail { width: 64px; height: 64px; overflow: hidden; }
+.customer-history-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+.customer-history-product h2 { font-size: 17px; line-height: 1.3; }
+.customer-history-product p,
+.customer-history-info-card small,
+.customer-history-footer p { color: #44586c; font-size: 13px; }
+.customer-history-product p { margin-top: 3px; }
+.customer-history-fulfillment { display: grid; gap: 8px; }
+.customer-history-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.customer-history-info-card {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 62px;
+  padding: 10px 12px;
+  border: 1px solid #e0e7ef;
+  border-radius: 10px;
+  background: #fafbfd;
+}
+.customer-history-info-card .customer-order-icon { width: 36px; height: 36px; }
+.customer-history-info-card > div { display: grid; gap: 3px; min-width: 0; }
+.customer-history-info-card strong { line-height: 1.35; }
+.customer-history-info-card .customer-order-chip {
+  justify-self: end;
+  padding: 3px 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.customer-history-info-card .customer-order-chip[data-tone="neutral"] {
+  color: #44586c;
+  background: #edf0f3;
+}
+@container (max-width: 270px) {
+  .customer-history-info-card .customer-order-chip {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: 5px;
+    white-space: normal;
+  }
+}
+.customer-history-card .customer-batch-schedule--compact {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 12px;
+}
+.customer-history-review { font-weight: 700; }
+.customer-history-footer { padding-top: 12px; border-top: 1px solid #e0e7ef; }
+.customer-history-footer strong { display: block; color: var(--navy); font-size: 20px; }
+@media (max-width: 480px) {
+  .customer-history-meta { grid-template-columns: minmax(0, 1fr); }
+  .customer-history-footer .customer-order-actions { width: 100%; }
+  .customer-history-footer .button { flex: 1 0 auto; text-align: center; }
+}
 .customer-order-feedback { display: grid; justify-items: start; gap: 8px; }
 .customer-order-pagination { margin-top: 16px; }
 .customer-order-pagination button:disabled { opacity: .65; cursor: not-allowed; }

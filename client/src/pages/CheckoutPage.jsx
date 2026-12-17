@@ -1,9 +1,11 @@
+import Loading from "../components/Loading";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, Outlet, useOutletContext } from "react-router";
 import CheckoutDeliveryLocation from "../components/CheckoutDeliveryLocation";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
+import CheckoutProgress from "../components/CheckoutProgress";
 import OrderConfirmationDialog from "../components/OrderConfirmationDialog";
 import OrderSuccessPanel from "../components/OrderSuccessPanel";
 import { useAuth } from "../context/useAuth";
@@ -34,18 +36,6 @@ function TariffComparison({ comparison }) {
       <p>Langsung {money(comparison.directShippingFee)} · Gabungan {money(comparison.batchShippingFee)}</p>
       <p>{differenceLabel}</p>
     </div>
-  );
-}
-
-function CheckoutSteps() {
-  return (
-    <nav aria-label="Tahapan checkout" className="checkout-steps">
-      <ol>
-        <li><Link to="/cart"><span><Icon name="check" size={15} /></span>Keranjang</Link></li>
-        <li aria-current="step"><span>2</span>Pengiriman</li>
-        <li><span>3</span>Pembayaran</li>
-      </ol>
-    </nav>
   );
 }
 
@@ -97,7 +87,7 @@ function CheckoutSummary({ cart, snapshot, method, orderEnabled, retry, onCreate
         <div>
           <dt>Cabang</dt>
           <dd>{branchLabel(branch)}
-            {!retry && <Link className="checkout-change-branch" to="/cart">Ubah cabang</Link>}
+            {!retry && <Link className="checkout-change-branch" to="/cart#cart-branch-title">Ubah cabang</Link>}
           </dd>
         </div>
         <div><dt>Metode</dt><dd>{method?.label ?? "Belum dipilih"}</dd></div>
@@ -165,7 +155,7 @@ function CheckoutFeedback({ validation, cartItems, priceChanges, acknowledge, bu
           </ul>
         )}
         {(validation.fields?.branchId || validation.issues?.length > 0) && (
-          <Link to="/cart">Periksa produk atau ubah cabang di Keranjang</Link>
+          <Link to="/cart#cart-branch-title">Periksa produk atau ubah cabang di Keranjang</Link>
         )}
       </div>
     );
@@ -222,7 +212,7 @@ function OrderStatus({ submission }) {
   return (
     <section className="checkout-card checkout-order-status" aria-labelledby="order-status-title" aria-busy={busy}>
       <h2 ref={headingRef} tabIndex={-1} id="order-status-title">Status pembuatan pesanan</h2>
-      {busy && <p role="status">Sedang memproses permintaan pesanan…</p>}
+      {busy && <Loading variant="inline" message="Sedang memproses permintaan pesanan…" />}
       {attempt && <p>Periksa status sebelum mengirim ulang. Setelah memuat ulang, masukkan kembali detail asli jika diperlukan.</p>}
       {storageError && <p role="alert">{storageError}</p>}
       {message && <p role="alert">{message}</p>}
@@ -249,17 +239,32 @@ function OrderStatus({ submission }) {
   );
 }
 
-export default function CheckoutPage() {
-  const { user, sessionKey, isCurrentSession, verifySession } = useAuth();
-  const cart = useCart();
-  const [draft, setDraft] = useState(() => ({
+function emptyDraft(user) {
+  return {
     fulfillmentMethod: "",
     recipientName: (user?.name ?? "").slice(0, 150),
     recipientPhone: user?.phone ?? "",
     deliveryAddress: "",
     deliveryArea: "",
     coordinates: null,
-  }));
+  };
+}
+
+function CheckoutDraftSession() {
+  const [draft, setDraft] = useState(null);
+  return <Outlet context={{ draft, setDraft }} />;
+}
+
+export function CheckoutDraftScope() {
+  const { sessionKey } = useAuth();
+  return <CheckoutDraftSession key={sessionKey} />;
+}
+
+export default function CheckoutPage() {
+  const { user, sessionKey, isCurrentSession, verifySession } = useAuth();
+  const cart = useCart();
+  const { draft: savedDraft, setDraft } = useOutletContext();
+  const draft = savedDraft ?? emptyDraft(user);
   const [revision, setRevision] = useState(0);
   const [confirmation, setConfirmation] = useState(null);
   const [districtRevision, setDistrictRevision] = useState(0);
@@ -295,7 +300,7 @@ export default function CheckoutPage() {
   }
   const submission = useOrderSubmission(cart, () => {
     resetQuote();
-    setDraft({ fulfillmentMethod: "", recipientName: "", recipientPhone: "", deliveryAddress: "", deliveryArea: "", coordinates: null });
+    setDraft(emptyDraft());
   }, resetQuote);
   const currentInput = checkoutRequest(draft, cart);
   if (delivery && draft.deliveryArea && districtState.status === "ready" &&
@@ -331,7 +336,7 @@ export default function CheckoutPage() {
 
   function change(name, value) {
     resetQuote();
-    setDraft((current) => ({ ...current, [name]: value }));
+    setDraft((current) => ({ ...(current ?? emptyDraft(user)), [name]: value }));
   }
 
   function submit(event) {
@@ -380,13 +385,18 @@ export default function CheckoutPage() {
               <h1>Pilih Pengiriman</h1>
               <p>Pilih cara menerima pesanan dan periksa kembali informasinya.</p>
             </div>
-            <CheckoutSteps />
+            <CheckoutProgress stage="shipping" />
           </div>
           <OrderStatus submission={submission} />
           {blocked && !switchingBranch ? (
             <section className="checkout-card checkout-blocked" aria-labelledby="checkout-blocked-title">
-              <h2 id="checkout-blocked-title">Checkout belum bisa dilanjutkan</h2>
-              <p role="status">{blocked}</p>
+              {cart.isRefreshing && cart.cartItems.length > 0 ? <>
+                <h2 id="checkout-blocked-title" className="sr-only">Pemeriksaan keranjang</h2>
+                <Loading variant="section" message="Memeriksa produk dan stok keranjang…" />
+              </> : <>
+                <h2 id="checkout-blocked-title">Checkout belum bisa dilanjutkan</h2>
+                <p role="status">{blocked}</p>
+              </>}
               <Link className="button button-primary" to="/cart">Kembali ke Keranjang</Link>
             </section>
           ) : (
@@ -442,7 +452,7 @@ export default function CheckoutPage() {
                       value={draft.deliveryArea} error={fields.deliveryArea}
                       helper="Pilih kecamatan sesuai alamat pengiriman di Kota Surabaya."
                       onChange={(event) => change("deliveryArea", event.target.value)} />
-                    {districtState.status === "loading" && <p className="checkout-help" role="status">Memuat daftar kecamatan…</p>}
+                    {districtState.status === "loading" && <p className="checkout-help"><Loading variant="inline" message="Memuat daftar kecamatan…" /></p>}
                     {districtState.status === "error" && <div className="checkout-district-error" role="alert">
                       <p>Daftar kecamatan belum tersedia.</p>
                       <button type="button" className="button button-secondary"
@@ -458,10 +468,10 @@ export default function CheckoutPage() {
                   </fieldset>
                 )}
 
-                <p className="checkout-help">Informasi penerima tidak tersimpan setelah halaman dimuat ulang.</p>
+                <p className="checkout-help">Isian tetap tersedia saat kembali dari Keranjang. Isian akan hilang jika halaman dimuat ulang.</p>
                 <div className="checkout-actions">
                   <button type="submit" className="button button-primary" disabled={submission.busy || switchingBranch || validation.status === "pending" || (delivery && districtState.status !== "ready")}>
-                    {validation.status === "pending" ? "Menghitung kuotasi…" : "Periksa Pesanan"}
+                    {validation.status === "pending" ? <Loading variant="inline" message="Menghitung kuotasi…" announce={false} /> : "Periksa Pesanan"}
                   </button>
                   <Link to="/cart">Kembali ke Keranjang</Link>
                 </div>

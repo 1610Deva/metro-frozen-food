@@ -7,11 +7,6 @@
 
 .payment-order-code strong { color: var(--navy); }
 
-.checkout-steps .payment-completed-step > span {
-  background: var(--navy);
-  color: #fff;
-}
-
 .payment-layout fieldset { min-width: 0; }
 
 .payment-option {

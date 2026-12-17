@@ -11,7 +11,7 @@ export const METHODS = [
   },
   {
     id: "BATCH_DELIVERY", label: "Pengiriman Gabungan", icon: "box",
-    description: "Pesanan dapat dikirim bersama pesanan lain yang memenuhi syarat. Kamu mungkin perlu menunggu konfirmasi admin.",
+    description: "Pengiriman paling awal H+2. Admin menentukan jadwal setelah ada pesanan yang cocok. Jika hingga H+3 belum tergabung, admin perlu menindaklanjuti pesananmu.",
   },
 ];
 

@@ -155,7 +155,7 @@ test("pickup uses authoritative Decimal, writes SALE and PENDING once, and recov
 
 test("direct freezes current demo fee and does not promote entered area to a verified zone", async () => {
   const fake = fixture();
-  const env = { METRO_SHIPPING_DEMO_ENABLED: "true",
+  const env = { METRO_SHIPPING_DEMO_ENABLED: "true", METRO_KECAMATAN_TUJUAN: '["Area yang belum diverifikasi"]',
     METRO_SHIPPING_DEMO_DIRECT_FEE_IDR: "10000.00", METRO_SHIPPING_DEMO_BATCH_FEE_IDR: "8000.00" };
   const direct = {
     ...parsed, input: { ...parsed.input, fulfillmentMethod: "DIRECT_DELIVERY",
@@ -177,20 +177,21 @@ test("direct freezes current demo fee and does not promote entered area to a ver
 test("batch requires covered demo district and reviewed slot, then stores it once with demo transfer only", async () => {
   const fake = fixture();
   const env = {
+    METRO_KECAMATAN_TUJUAN: '["Rungkut","Gubeng"]',
     METRO_SHIPPING_DEMO_ENABLED: "true", METRO_SHIPPING_DEMO_DIRECT_FEE_IDR: "10000",
     METRO_SHIPPING_DEMO_BATCH_FEE_IDR: "8000", METRO_BATCH_DEMO_ENABLED: "true",
     METRO_BATCH_DEMO_ZONES: JSON.stringify({ [branchId]: ["Rungkut"] }),
     METRO_BANK_MODE: "DEMO", METRO_BANK_NAME: "Uji", METRO_BANK_HOLDER: "Uji", METRO_BANK_ACCOUNT: "00000",
     METRO_PROOF_STORAGE_URL: "https://test.invalid", METRO_PROOF_BUCKET: "test", METRO_PROOF_SERVICE_KEY: "synthetic",
   };
-  const input = { ...parsed.input, fulfillmentMethod: "BATCH_DELIVERY", deliveryArea: " rungkut ",
+  const input = { ...parsed.input, fulfillmentMethod: "BATCH_DELIVERY", deliveryArea: "Rungkut",
     deliveryAddress: "Alamat sintetis" };
   const quote = (changes = {}, config = env, now) =>
     buildShippingQuote({ ...input, ...changes }, payload.acceptedQuote, { env: config, now }).snapshot;
   assert.equal(quote({ deliveryArea: "Gubeng" }).quote.batchSlot, undefined);
   assert.equal(quote({}, { ...env, NODE_ENV: "production" }).quote.batchSlot, undefined);
   assert.equal(quote({}, { ...env, METRO_BANK_MODE: "LIVE" }).quote.batchSlot, undefined);
-  const old = quote({}, env, new Date(Date.now() - 3 * 86400000));
+  const old = quote({}, env, new Date(Date.now() - 5 * 86400000));
   await assert.rejects(createOrder(owner, { ...parsed, input, acceptedQuote: currentQuote(old) },
     { db: fake.db, env }), error => error.details.code === "QUOTE_CHANGED" && error.details.outcome === "REJECTED_NO_ORDER");
   assert.equal(fake.state.stock, 3);

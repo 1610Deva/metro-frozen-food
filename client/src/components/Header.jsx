@@ -1,3 +1,4 @@
+import Loading from "./Loading";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useCart } from "../context/useCart";
@@ -6,6 +7,7 @@ import { useBranch } from "../context/useBranch";
 import { branchLabel } from "../utils/branch-display";
 import BranchSelectionDialog from "./BranchSelectionDialog";
 import Icon from "./Icon";
+import BrandLogo from "./BrandLogo";
 import { readCatalogFilters, buildCatalogPath } from "../utils/catalog-query";
 
 export default function Header() {
@@ -86,10 +88,7 @@ export default function Header() {
             aria-label="Metro Frozen Food - kembali ke beranda"
             className="brand"
           >
-            <span className="brand-icon">
-              <span>Metro</span>
-              <small>FOOD</small>
-            </span>
+            <BrandLogo className="brand-logo" />
             <span className="brand-text">
               <strong>Metro Frozen</strong>
               <small>FOOD SURABAYA</small>
@@ -119,7 +118,7 @@ export default function Header() {
               Cara Pemesanan
             </Link>
             <Link to="/#tentang-kami" onClick={() => setMenuOpen(false)}>
-              Tentang Kami
+              Testimonial
             </Link>
             {user?.role === "CUSTOMER" && <Link to="/orders"
               className={pathname.startsWith("/orders") ? "active" : ""}
@@ -131,7 +130,7 @@ export default function Header() {
               disabled={loading}
               onClick={handleAuth}
             >
-              {user ? "Keluar" : "Login"}
+              {loading ? <Loading variant="inline" /> : user ? "Keluar" : "Login"}
             </button>
           </nav>
 
@@ -187,7 +186,7 @@ export default function Header() {
               disabled={loading}
               onClick={handleAuth}
             >
-              {user ? "Keluar" : "Login"}
+              {loading ? <Loading variant="inline" /> : user ? "Keluar" : "Login"}
             </button>
             <button
               type="button"

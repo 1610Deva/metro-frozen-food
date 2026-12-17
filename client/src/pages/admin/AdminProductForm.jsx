@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import AdminCategoryPicker from "./AdminCategoryPicker";
@@ -148,7 +149,7 @@ function ProductEditor({ item }) {
           </details>
         </section>
         <AdminButton type="submit" variant="primary">
-          {stage === "upload" ? "Memproses gambar…" : stage === "save" ? "Menyimpan…" : "Simpan Produk"}
+          {stage ? <Loading variant="inline" announce={false} message={stage === "upload" ? "Memproses gambar…" : "Menyimpan…"} /> : "Simpan Produk"}
         </AdminButton>
       </fieldset>
       {blocked && <Link className="admin-button" to="/admin/products">Periksa Data Terbaru</Link>}

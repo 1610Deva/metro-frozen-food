@@ -1,0 +1,118 @@
+.admin-overview-page.admin-order-workspace {
+  gap: 24px;
+  color: var(--admin-navy);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-overview-page .admin-page__heading p,
+.admin-overview-page .overview-tasks p,
+.admin-overview-page .overview-disclosure,
+.admin-overview-page .overview-activity :is(small, time) {
+  color: var(--order-secondary);
+}
+
+.admin-overview-page .admin-orders-metrics { grid-auto-rows: 1fr; }
+.admin-overview-page .admin-order-metric {
+  --order-kpi-icon-bg: #edf3fa;
+  --order-kpi-icon-fg: var(--admin-navy);
+  container-type: inline-size;
+}
+.admin-overview-page .admin-order-metric[data-metric="verified"] {
+  --order-kpi-icon-bg: #e4f4ea;
+  --order-kpi-icon-fg: #19563a;
+}
+.admin-dashboard .admin-overview-page .admin-order-metric[data-attention] {
+  --order-kpi-icon-bg: var(--admin-gold);
+  background: #fff7db;
+  border-color: #ead697;
+}
+.admin-overview-page .admin-order-metric-value { grid-template-rows: 1fr auto auto; }
+.admin-overview-page .admin-order-metric-value strong { font-size: clamp(26px, 17cqi, 36px); }
+.admin-overview-page [data-metric="verified"] strong { font-size: clamp(20px, 12cqi, 34px); }
+.admin-overview-page .admin-order-metric-value strong[data-long] { font-size: clamp(16px, 9cqi, 26px); }
+.admin-overview-page small,
+.admin-overview-page .overview-activity time,
+.admin-overview-page .overview-disclosure { font-size: 13px; }
+
+.admin-overview-page .admin-overview-panel__heading { align-items: center; padding-bottom: 10px; }
+.admin-overview-page .admin-text-link { min-height: 44px; }
+.admin-overview-page .overview-tasks p { margin: 12px 0 0; font-size: 13px; }
+.admin-overview-page .overview-task-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: 12px 24px;
+}
+.admin-overview-page .overview-task-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 14px;
+}
+.admin-overview-page .overview-task-list .admin-button { min-width: 120px; }
+.admin-overview-page .overview-activity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.admin-overview-page .overview-recent { container: recent-orders / inline-size; }
+.admin-overview-page .overview-activity ul { margin: 0; padding: 0; list-style: none; }
+.admin-overview-page .overview-activity li + li { border-top: 1px solid var(--admin-line); }
+.admin-overview-page .overview-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(11rem, auto) 16px;
+  align-items: center;
+  gap: 14px;
+  padding-block: 16px;
+  color: inherit;
+  text-decoration: none;
+}
+.admin-overview-page .overview-order:hover { background: #f7fafd; }
+.admin-overview-page .overview-order > span,
+.admin-overview-page .overview-deliveries li {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.admin-overview-page .overview-order > span:nth-child(3) { justify-items: end; }
+.admin-overview-page .overview-order .admin-order-badge { justify-self: end; }
+.admin-overview-page .admin-order-badge { white-space: nowrap; }
+.admin-overview-page .overview-code { font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.admin-overview-page .overview-order:focus-visible .overview-code > [aria-hidden] { display: none; }
+.admin-overview-page .overview-order:focus-visible .admin-order-sr-only {
+  position: static;
+  clip-path: none;
+  width: auto;
+  height: auto;
+}
+.admin-overview-page .overview-deliveries li { padding-block: 16px; }
+.admin-overview-page .overview-deliveries .admin-order-badge { margin-top: 4px; }
+.admin-overview-page .overview-disclosure { margin: 0; }
+
+@container admin-orders (min-width: 65rem) {
+  .admin-overview-page .overview-activity { grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr); }
+  .admin-overview-page .overview-task-list > div + div { border-left: 1px solid var(--admin-line); padding-left: 24px; }
+}
+@container admin-orders (max-width: 54rem) {
+  .admin-overview-page .admin-orders-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container admin-orders (max-width: 26rem) {
+  .admin-overview-page .admin-orders-metrics { grid-template-columns: minmax(0, 1fr); }
+  .admin-overview-page .overview-task-list .admin-button { width: 100%; }
+}
+@container recent-orders (max-width: 38rem) {
+  .admin-overview-page .overview-order { grid-template-columns: minmax(0, 1fr) 16px; gap: 8px; }
+  .admin-overview-page .overview-order > span { grid-column: 1; }
+  .admin-overview-page .overview-order > svg { grid-column: 2; grid-row: 1; }
+  .admin-overview-page .overview-order > span:nth-child(3) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    grid-column: 1 / -1;
+  }
+}

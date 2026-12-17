@@ -1,24 +1,35 @@
 import { useEffect, useState } from "react";
+import BrandLogo from "../../components/BrandLogo";
 import Icon from "../../components/Icon";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { AdminModal } from "./AdminUi";
 import "./AdminDashboard.css";
 
-const navigationItems = [
-  { label: "Overview", icon: "dashboard", to: "/admin", end: true },
-  { label: "Manajemen Pesanan", icon: "document", to: "/admin/orders" },
-  { label: "Batch Delivery", icon: "box", to: "/admin/batches" },
-  { label: "Rute Pengantaran", icon: "truck", to: "/admin/delivery-route" },
-  { label: "Analytics", icon: "analytics", to: "/admin/analytics" },
-  { label: "Manajemen Produk", icon: "box", to: "/admin/products" },
-  { label: "Manajemen Kategori", icon: "inventory", to: "/admin/categories" },
-  { label: "Pengelolaan Stok", icon: "inventory", to: "/admin/inventory" },
-  { label: "Manajemen Cabang", icon: "pin", to: "/admin/branches" },
-];
-
 const navigationGroups = [
-  { label: "Umum", items: navigationItems.slice(0, 1) },
-  { label: "Manajemen", items: navigationItems.slice(1) },
+  {
+    label: "Umum",
+    items: [
+      { label: "Overview", icon: "dashboard", to: "/admin", end: true },
+      { label: "Analytics", icon: "analytics", to: "/admin/analytics" },
+    ],
+  },
+  {
+    label: "Operasional",
+    items: [
+      { label: "Manajemen Pesanan", icon: "document", to: "/admin/orders" },
+      { label: "Batch Delivery", icon: "box", to: "/admin/batches" },
+      { label: "Rute Pengantaran", icon: "truck", to: "/admin/delivery-route" },
+    ],
+  },
+  {
+    label: "Katalog & Inventaris",
+    items: [
+      { label: "Manajemen Produk", icon: "box", to: "/admin/products" },
+      { label: "Manajemen Kategori", icon: "inventory", to: "/admin/categories" },
+      { label: "Pengelolaan Stok", icon: "inventory", to: "/admin/inventory" },
+      { label: "Manajemen Cabang", icon: "pin", to: "/admin/branches" },
+    ],
+  },
 ];
 
 const routeLabels = [
@@ -51,24 +62,24 @@ function Sidebar({ user, onLogout, onNavigate, mobile = false }) {
 
   return (
     <aside className={`admin-sidebar ${mobile ? "admin-sidebar--mobile" : "admin-sidebar--desktop"}`}>
-      <Link className="admin-sidebar__brand" to="/admin" onClick={onNavigate} aria-label="Metro Frozen, Overview">
-        <span className="admin-sidebar__brand-icon">
-          <Icon name="store" size={18} />
-        </span>
-        <span className="admin-sidebar__brand-copy">
-          <strong>Metro Frozen</strong>
-          <span>ADMIN SURABAYA</span>
-        </span>
-      </Link>
+      <div className="admin-sidebar__identity">
+        <Link className="admin-sidebar__brand" to="/admin" onClick={onNavigate} aria-label="Metro Frozen, Overview">
+          <BrandLogo className="admin-sidebar__brand-logo" />
+          <span className="admin-sidebar__brand-copy">
+            <strong>Metro Frozen Food</strong>
+            <span>HALAMAN ADMIN</span>
+          </span>
+        </Link>
 
-      <div className="admin-sidebar__workspace">
-        <Icon name="pin" size={16} />
-        <span><small>Area Operasional</small><strong>Surabaya</strong></span>
+        <div className="admin-sidebar__workspace">
+          <Icon name="pin" size={16} />
+          <span><small>Area Operasional</small><strong>Surabaya</strong></span>
+        </div>
       </div>
 
       <nav className="admin-sidebar__nav" aria-label="Navigasi Admin">
         {navigationGroups.map(({ label, items }) => (
-          <div className="admin-sidebar__nav-group" key={label}>
+          <div className="admin-sidebar__nav-group" role="group" aria-label={label} key={label}>
             <div className="admin-sidebar__section-label">{label}</div>
             {items.map((item) => (
               <NavLink
@@ -78,7 +89,7 @@ function Sidebar({ user, onLogout, onNavigate, mobile = false }) {
                 end={item.end}
                 onClick={onNavigate}
               >
-                <Icon name={item.icon} size={19} />
+                <Icon name={item.icon} size={20} />
                 <span>{item.label}</span>
               </NavLink>
             ))}

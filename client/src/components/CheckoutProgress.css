@@ -1,0 +1,75 @@
+.checkout-progress {
+  width: min(100%, 360px);
+  justify-self: end;
+}
+
+.checkout-progress ol {
+  --step-gap: 4px;
+  --step-radius: 20px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--step-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkout-progress li {
+  position: relative;
+  min-width: 0;
+  color: #455366;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.checkout-progress li > :is(a, div) {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: inherit;
+}
+
+.checkout-progress li:not(:last-child)::after {
+  position: absolute;
+  top: calc(var(--step-radius) - 1px);
+  left: calc(50% + var(--step-radius));
+  width: max(0px, calc(100% + var(--step-gap) - 2 * var(--step-radius)));
+  height: 2px;
+  background: #aebac7;
+  pointer-events: none;
+  content: "";
+}
+
+.checkout-progress-marker {
+  display: grid;
+  width: calc(2 * var(--step-radius));
+  height: calc(2 * var(--step-radius));
+  place-items: center;
+  border-radius: 50%;
+  background: #ebeff3;
+  color: #394555;
+  font-size: 14px;
+}
+
+.checkout-progress [data-completed],
+.checkout-progress [aria-current="step"] {
+  color: #1c385d;
+}
+
+.checkout-progress [data-completed] .checkout-progress-marker {
+  background: #1c385d;
+  color: #fff;
+}
+
+.checkout-progress [aria-current="step"] .checkout-progress-marker {
+  background: #f3c523;
+  color: #1c385d;
+}
+
+.checkout-progress a:hover { text-decoration: underline; }
+.checkout-progress a:focus-visible { outline: 2px solid #1c385d; outline-offset: 3px; border-radius: 6px; }
+
+@media (max-width: 680px) {
+  .checkout-progress { justify-self: start; }
+}

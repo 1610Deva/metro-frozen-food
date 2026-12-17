@@ -1,4 +1,5 @@
 import Icon from "./Icon";
+import CategoryIllustration from "./CategoryIllustration";
 
 export default function CatalogCategoryFilter({
   categories,
@@ -36,21 +37,7 @@ export default function CatalogCategoryFilter({
                 <strong>{category.name}</strong>
               </div>
 
-              {category.image ? (
-                <img
-                  className="catalog-category-image"
-                  src={category.image}
-                  alt=""
-                  loading="lazy"
-                />
-              ) : (
-                <span className="catalog-category-art" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              )}
+              <CategoryIllustration />
 
               <span className="catalog-category-icon">
                 <Icon name={isSelected ? "check" : "diagonal"} size={16} />

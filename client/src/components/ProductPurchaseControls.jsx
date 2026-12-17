@@ -1,3 +1,4 @@
+import Loading from "./Loading";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../context/useAuth";
@@ -7,6 +8,25 @@ import { inventoryAt, isQuantity, stockIssue } from "../utils/cart-data";
 import AddToCartSuccessModal from "./AddToCartSuccessModal";
 import BranchSelectionDialog from "./BranchSelectionDialog";
 import Icon from "./Icon";
+
+function purchaseStockMessage(stock, inventory, issue) {
+  if (stock.status === "loading") return { title: "Memuat stok cabang…" };
+  if (stock.status === "error") return {
+    title: "Stok belum dapat diverifikasi", description: "Coba periksa stok kembali.", icon: "warning",
+  };
+  if (stock.status !== "success" || inventory.quantity === null) return {
+    title: "Stok belum diketahui",
+    description: inventory.status === "NOT_CONFIGURED" ? "Stok belum diatur di cabang pilihanmu." : "Data stok cabang belum tersedia.",
+    icon: "inventory",
+  };
+  if (inventory.status === "OUT_OF_STOCK") return {
+    title: "Stok habis", description: "Produk tidak tersedia di cabang pilihanmu.", icon: "warning", tone: "warning",
+  };
+  const available = `${inventory.quantity.toLocaleString("id-ID")} unit stok simulasi di cabang pilihanmu.`;
+  return issue
+    ? { title: "Stok tidak mencukupi", description: available, icon: "warning", tone: "warning" }
+    : { title: "Stok tersedia", description: available, icon: "check", tone: "success" };
+}
 
 export default function ProductPurchaseControls({ product, stock }) {
   const { selectedBranch } = useBranch();
@@ -19,7 +39,6 @@ export default function ProductPurchaseControls({ product, stock }) {
   const [trigger, setTrigger] = useState(null);
   const request = useRef(null);
   const continueRef = useRef(null);
-  const quantityRef = useRef(null);
   useEffect(() => () => request.current?.abort(), []);
 
   const cartLine = cartItems.find(({ productId }) => productId === product.id);
@@ -29,8 +48,16 @@ export default function ProductPurchaseControls({ product, stock }) {
   const inventory = inventoryAt(stock.availability, selectedBranch?.id);
   const issue = stockIssue({ status: "ready" }, inventory, existing + requested);
   const incompatible = branchCompatibility !== "empty" && branchCompatibility !== "matched";
+  const maxAdditional = inventory.quantity === null ? undefined : Math.max(0, inventory.quantity - existing);
+  const canAdjust = stock.status === "success" && maxAdditional > 0 && !pending;
   const canAdd = canManageCart && selectedBranch && !incompatible &&
     stock.status === "success" && !issue && validQuantity && !pending;
+  const stockMessage = purchaseStockMessage(stock, inventory, issue);
+
+  function stepQuantity(delta) {
+    const next = isQuantity(requested) && /^\d+$/.test(quantity) ? requested + delta : 1;
+    setQuantity(String(Math.max(1, Math.min(maxAdditional, next))));
+  }
 
   const dismissConfirmation = useCallback(() => {
     if (!confirmation) return;
@@ -60,7 +87,7 @@ export default function ProductPurchaseControls({ product, stock }) {
   return (
     <div className="detail-order-controls">
       {loading ? (
-        <p className="detail-purchase-notice" role="status">Memeriksa sesi pelanggan…</p>
+        <Loading variant="section" message="Memeriksa sesi pelanggan…" />
       ) : !canManageCart ? (
         <>
           {!user && (
@@ -82,25 +109,37 @@ export default function ProductPurchaseControls({ product, stock }) {
       ) : (
         <form className="product-cart-form" onSubmit={onAdd}>
           <label htmlFor="detail-cart-quantity">Jumlah</label>
-          <input ref={quantityRef} id="detail-cart-quantity" type="number" min="1" step="1" required
-            value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+          <div className="detail-stepper">
+            <button type="button" aria-label="Kurangi jumlah" disabled={!canAdjust || !isQuantity(requested) || requested <= 1}
+              onClick={() => stepQuantity(-1)}><Icon name="minus" size={16} /></button>
+            <input id="detail-cart-quantity" type="number" inputMode="numeric"
+              min="1" max={canAdjust ? maxAdditional : undefined} step="1" required disabled={!canAdjust}
+              aria-invalid={canAdjust && (!validQuantity || Boolean(issue))}
+              aria-describedby="detail-purchase-stock-text"
+              value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+            <button type="button" aria-label="Tambah jumlah" disabled={!canAdjust || (validQuantity && requested >= maxAdditional)}
+              onClick={() => stepQuantity(1)}><Icon name="plus" size={16} /></button>
+          </div>
           <button type="submit" className="button button-primary detail-add-button" disabled={!canAdd}>
-            <Icon name="cart" size={17} />
-            {pending === "quantity" ? "Memeriksa stok…" : "Tambah ke Keranjang"}
+            {pending === "quantity" ? <Loading variant="inline" message="Memeriksa stok…" />
+              : <><Icon name="cart" size={17} /> Tambah ke Keranjang</>}
           </button>
         </form>
       )}
 
       {canManageCart && selectedBranch && !incompatible && (
-        <div className="detail-purchase-notice" role="status">
-          {stock.status === "loading" ? "Memuat stok cabang…" : stock.status === "error" ?
-            "Stok cabang belum dapat diverifikasi." : !validQuantity ?
-              "Masukkan jumlah berupa bilangan bulat positif." : issue ?
-                `Belum bisa ditambahkan: ${issue}.` : `Stok simulasi: ${inventory.quantity} unit.`}
-          {existing > 0 && ` Sudah di keranjang: ${existing} unit.`}
-          {(stock.status === "error" || stock.status === "success" && issue) && (
-            <button type="button" className="button button-secondary" onClick={stock.retry}>Periksa stok</button>
-          )}
+        <div className="detail-purchase-stock" data-tone={stockMessage.tone}>
+          <div className="detail-purchase-stock-copy" id="detail-purchase-stock-text" role="status">
+            <span className="detail-purchase-stock-icon">{stock.status === "loading" ? <Loading variant="inline" announce={false} /> : <Icon name={stockMessage.icon} size={18} />}</span>
+            <div>
+              <strong>{stockMessage.title}</strong>
+              {stockMessage.description && <p>{stockMessage.description}</p>}
+              {existing > 0 && <p>Sudah di keranjang: {existing} unit.</p>}
+              {canAdjust && !validQuantity && <p>Masukkan jumlah berupa bilangan bulat positif.</p>}
+            </div>
+          </div>
+          <button type="button" className="button button-secondary" disabled={stock.status === "loading" || Boolean(pending)}
+            onClick={stock.retry}>Periksa stok</button>
         </div>
       )}
       {canManageCart && error && <p className="detail-purchase-notice" role="alert">{error}</p>}
@@ -123,7 +162,7 @@ export default function ProductPurchaseControls({ product, stock }) {
           quantity={confirmation.quantity}
           unitPrice={cartLine?.unitPrice}
           trigger={confirmation.submitter}
-          fallbackFocusRef={quantityRef}
+          fallbackFocusRef={continueRef}
           onDismiss={dismissConfirmation}
         />
       )}

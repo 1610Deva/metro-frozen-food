@@ -1,3 +1,4 @@
+import Loading from "../components/Loading";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import BranchRecommendation from "../components/BranchRecommendation";
@@ -5,6 +6,7 @@ import BranchSelectionDialog from "../components/BranchSelectionDialog";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
+import CheckoutProgress from "../components/CheckoutProgress";
 import { useAuth } from "../context/useAuth";
 import { api } from "../lib/api";
 import { readOrderAttempt } from "../utils/order-attempt";
@@ -20,8 +22,6 @@ const BRANCH_MESSAGES = {
   unavailable: "Cabang keranjang sudah tidak tersedia. Pilih cabang aktif untuk memeriksa kecocokan.",
   unverified: "Cabang keranjang belum dapat diverifikasi.",
 };
-
-const CHECKOUT_STEPS = ["Keranjang", "Pengiriman", "Pembayaran"];
 
 function CartImage({ imageUrl }) {
   const [failedImage, setFailedImage] = useState(null);
@@ -46,7 +46,7 @@ function CartProductRow({ item, position, isRefreshing, increaseDisabled, isEdit
           <h3>{name}</h3>
           <p>{unitPrice === null ? "Harga satuan belum tersedia" : `${formatRupiah(unitPrice)} per unit`}</p>
           {isRefreshing
-            ? <p>Memeriksa informasi produk dan stok…</p>
+            ? <p><span className="skeleton-block inline-block h-3 w-28 max-w-full" aria-hidden="true" /></p>
             : issue
               ? <p className="cart-page-issue">{issue}. Kurangi jumlah atau hapus produk bila perlu.</p>
               : <p>Stok simulasi: {inventory.quantity} unit</p>}
@@ -80,7 +80,8 @@ function CartProductRow({ item, position, isRefreshing, increaseDisabled, isEdit
 
 function CartSummary({ count, estimatedSubtotal, isRefreshing, checkoutBlocked }) {
   const subtotal = estimatedSubtotal === null
-    ? isRefreshing ? "Memuat harga…" : "Belum tersedia"
+    ? isRefreshing ? <><span className="skeleton-block inline-block h-3 w-20 max-w-full opacity-50" aria-hidden="true" />
+      <span className="sr-only">Memuat harga…</span></> : "Belum tersedia"
     : formatRupiah(estimatedSubtotal);
 
   return (
@@ -152,7 +153,7 @@ function UnfinishedPayment({ accountId, sessionKey, isCurrentSession }) {
 
   if (!isCurrentSession(sessionKey)) return null;
   return <>
-    <div className="cart-page-live" role="status">{!result && "Memeriksa pembayaran tertunda…"}</div>
+    <div className="cart-page-live" role="status">{!result && <Loading variant="inline" message="Memeriksa pembayaran tertunda…" announce={false} />}</div>
     {result?.failed && <div className="cart-page-live" role="alert">
       <p>Pembayaran tertunda belum dapat diperiksa. Jika masalah berlanjut, periksa status checkout.</p>
       <button type="button" className="button button-secondary" onClick={refresh}>Coba lagi</button>
@@ -256,16 +257,7 @@ export default function CartPage() {
               <h1>Keranjang Belanja</h1>
               <p>Periksa kembali produk pilihanmu sebelum checkout.</p>
             </div>
-            <nav aria-label="Tahapan checkout" className="cart-page-progress">
-              <ol>
-                {CHECKOUT_STEPS.map((step, index) => (
-                  <li key={step} aria-current={index === 0 ? "step" : undefined}>
-                    <span className="cart-page-step-number">{index + 1}</span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </nav>
+            <CheckoutProgress stage="cart" />
           </div>
 
           {user?.role === "CUSTOMER" && <UnfinishedPayment key={JSON.stringify([user.id, sessionKey])}
@@ -315,9 +307,9 @@ export default function CartPage() {
                   </button>
                 </div>
                 <div className="cart-page-live" role="status">
-                  {isRefreshing && "Memeriksa produk dan stok keranjang…"}
-                  {!isRefreshing && pending === "quantity" && "Memeriksa jumlah terhadap stok…"}
-                  {!isRefreshing && pending === "edit" && "Memverifikasi sesi pelanggan…"}
+                  {isRefreshing && <Loading variant="inline" message="Memeriksa produk dan stok keranjang…" announce={false} />}
+                  {!isRefreshing && pending === "quantity" && <Loading variant="inline" message="Memeriksa jumlah terhadap stok…" announce={false} />}
+                  {!isRefreshing && pending === "edit" && <Loading variant="inline" message="Memverifikasi sesi pelanggan…" announce={false} />}
                 </div>
                 <div className="cart-page-columns-label" aria-hidden="true">
                   <span>Produk</span><span>Jumlah</span><span>Subtotal</span>

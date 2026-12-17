@@ -1,3 +1,4 @@
+import Loading from "../Loading";
 import { useEffect, useState } from "react";
 import { getSales, isMockSales } from "../../services/sales.service";
 import {
@@ -114,11 +115,11 @@ export default function SalesDashboard() {
             {website ? (
               <button type="button" disabled={loading} onClick={() => setRefresh(n => n + 1)}
                 className="rounded-xl bg-gold-400 px-5 py-3 text-sm font-bold hover:bg-gold-300">
-                {loading ? "Memperbarui…" : "Perbarui"}
+                {loading ? <Loading variant="inline" message="Memperbarui…" /> : "Perbarui"}
               </button>
             ) : (
               <label className="cursor-pointer rounded-xl bg-gold-400 px-5 py-3 text-sm font-bold hover:bg-gold-300 focus-within:ring-2">
-                {loading ? "Membaca file…" : data ? "Ganti file Excel" : "Unggah Excel"}
+                {loading ? <Loading variant="inline" message="Membaca file…" /> : data ? "Ganti file Excel" : "Unggah Excel"}
                 <input type="file" accept=".xlsx" disabled={loading} onChange={upload} className="sr-only" />
               </label>
             )}
@@ -128,7 +129,8 @@ export default function SalesDashboard() {
           {error} {data && "Data sebelumnya masih ditampilkan."}
         </p>}
         {website && !data?.rows.length ? (
-          <p role="status">{data ? "Belum ada penjualan website." : error ? "Coba perbarui kembali." : "Memuat penjualan…"}</p>
+          data || error ? <p role="status">{data ? "Belum ada penjualan website." : "Coba perbarui kembali."}</p>
+            : <Loading variant="section" message="Memuat penjualan…" />
         ) : !data ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
             <h2 className="text-lg font-bold">Mulai dengan laporan penjualan</h2>

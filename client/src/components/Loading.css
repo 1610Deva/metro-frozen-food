@@ -1,0 +1,60 @@
+.metro-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 16px;
+  color: var(--navy, #1c385d);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.metro-loading--fullscreen { min-height: 100dvh; }
+.metro-loading--page { flex: 1; min-height: 160px; }
+.metro-loading--section { min-height: 112px; }
+
+.metro-loading--inline {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 8px;
+  padding: 0;
+  vertical-align: middle;
+  color: inherit;
+  font: inherit;
+}
+
+.metro-loading__ring {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 4px solid #dce5ee;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: metro-loading-turn .8s linear infinite;
+}
+
+.metro-loading--section .metro-loading__ring {
+  width: 28px;
+  height: 28px;
+  border-width: 3px;
+}
+
+.metro-loading--inline .metro-loading__ring {
+  width: 1.1em;
+  height: 1.1em;
+  border: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
+}
+
+@keyframes metro-loading-turn {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metro-loading__ring { animation: none; }
+}

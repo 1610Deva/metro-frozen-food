@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { useEffect, useRef, useState } from "react";
 import AdminFeedbackModal from "./AdminFeedbackModal";
 import { CatalogField, ListFeedback } from "./AdminCatalogUi";
@@ -109,7 +110,7 @@ export default function AdminInventoryAdjustment({ branchId, productId, onClose,
     {(!mutation.supported || mutation.journal.failed) && <p role="status">
       Penyimpanan perubahan stok memerlukan penyimpanan lokal dan browser dengan Web Locks pada HTTPS atau localhost.
     </p>}
-    {mutation.busy && <p role="status">Memproses pergerakan stok…</p>}
+    {mutation.busy && <Loading variant="inline" message="Memproses pergerakan stok…" />}
     <ListFeedback request={request}>
       {product && <div className="admin-inventory-adjustment-context">
         <InventoryProduct product={product} />

@@ -2,6 +2,7 @@ import { FulfillmentMethod, OrderStatus, PaymentStatus } from "@prisma/client";
 import { z } from "zod";
 import prisma from "../../lib/prisma.js";
 import { canChoosePayment, paymentWindow } from "./payment.service.js";
+import { customerSchedule } from "../../config/batch-policy.js";
 
 const positiveInteger = (max) => z.string().regex(/^[1-9][0-9]*$/).transform(Number)
   .pipe(z.number().int().max(max));
@@ -45,6 +46,7 @@ export async function listOwnedOrders(customerId, filters, db = prisma) {
         select: {
           id: true, orderCode: true, createdAt: true, status: true, fulfillmentMethod: true,
           deliveryZone: true, requestedSlotStart: true, requestedSlotEnd: true,
+          batch: { select: { status: true, slotStart: true, slotEnd: true } },
           subtotal: true, shippingFee: true, totalAmount: true,
           branch: { select: { id: true, code: true, name: true } },
           payment: { select: { method: true, status: true, amount: true } },
@@ -62,7 +64,8 @@ export async function listOwnedOrders(customerId, filters, db = prisma) {
     const byOrder = new Map(quantities.map(row => [row.orderId, row._sum.quantity]));
     return {
       orders: orders.map(({ items, _count, subtotal, shippingFee, totalAmount, payment,
-        deliveryZone, requestedSlotStart, requestedSlotEnd, ...order }) => ({
+        deliveryZone, requestedSlotStart, requestedSlotEnd, batch, ...order }) => ({
+        ...customerSchedule({ ...order, payment, deliveryZone, batch }),
         ...order, subtotal: subtotal.toFixed(2), shippingFee: shippingFee.toFixed(2), totalAmount: totalAmount.toFixed(2),
         items: items.map(({ productNameSnapshot, unitPrice, ...item }) => ({
           ...item, productName: productNameSnapshot, unitPrice: unitPrice.toFixed(2),

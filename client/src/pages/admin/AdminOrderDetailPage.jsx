@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import Icon from "../../components/Icon";
@@ -78,7 +79,7 @@ function ProofView({ path, version, onClose, onReviewed, onStale }) {
   const visible = result?.attempt === attempt && isCurrentSession(sessionKey) ? result : null;
   return <AdminModal title="Bukti Transfer" className="admin-order-modal" onClose={onClose}
     footer={<AdminButton variant="order-outline" onClick={onClose}>Tutup</AdminButton>}>
-    {!visible && <p role="status">Memuat bukti transfer…</p>}
+    {!visible && <Loading variant="section" message="Memuat bukti transfer…" />}
     {visible?.error && <div role="alert"><p>{visible.error.status === 409
       ? "Pengajuan pembayaran berubah. Tutup pratinjau dan muat ulang detail pesanan."
       : visible.error.status === 404 ? "Bukti transfer tidak ditemukan."
@@ -217,7 +218,7 @@ function OrderWorkspace({ id }) {
                   </div>
                   {order.deliveryAddress && <div><dt>Alamat</dt><dd>{order.deliveryAddress}</dd></div>}
                   {order.deliveryZone && <div><dt>Zona</dt><dd>{order.deliveryZone}</dd></div>}
-                  {order.requestedSlotStart && order.requestedSlotEnd && <div><dt>Rencana pengiriman</dt>
+                  {order.requestedSlotStart && order.requestedSlotEnd && <div><dt>{order.batchId ? "Jadwal pengiriman" : "Usulan sementara"}</dt>
                     <dd>{batchWindow({ slotStart: order.requestedSlotStart, slotEnd: order.requestedSlotEnd })}</dd></div>}
                 </dl>
               </section>
@@ -302,7 +303,7 @@ function OrderWorkspace({ id }) {
       onClose={() => { if (!pending) setDialog(null); }}
       footer={<><AdminButton variant="order-outline" disabled={pending} onClick={() => setDialog(null)}>Kembali</AdminButton>
         <AdminButton variant={needsReason(dialog) ? "danger" : "order-primary"} type="submit" form="admin-order-action" disabled={pending ||
-          (needsReason(dialog) && (reasons[dialog]?.trim().length ?? 0) < 5)}>{pending ? "Menyimpan…" : definitions[dialog][0]}</AdminButton></>}>
+          (needsReason(dialog) && (reasons[dialog]?.trim().length ?? 0) < 5)}>{pending ? <Loading variant="inline" message="Menyimpan…" /> : definitions[dialog][0]}</AdminButton></>}>
       <form id="admin-order-action" className="admin-order-section" onSubmit={submit} aria-busy={pending}>
         <div className="admin-order-dialog-context" data-danger={needsReason(dialog) || undefined}>
           <span className="admin-order-metric-icon"><Icon name={needsReason(dialog) ? "warning"

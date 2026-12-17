@@ -8,7 +8,7 @@ import { useAuth } from "./context/useAuth";
 import HomePage from "./pages/HomePage";
 import CatalogPage from "./pages/CatalogPage";
 import CartPage from "./pages/CartPage";
-import CheckoutPage from "./pages/CheckoutPage";
+import CheckoutPage, { CheckoutDraftScope } from "./pages/CheckoutPage";
 import OrderPaymentPage from "./pages/OrderPaymentPage";
 import OrderHistoryPage from "./pages/OrderHistoryPage";
 import OrderDetailPage from "./pages/OrderDetailPage";
@@ -81,8 +81,10 @@ export default function App() {
           <Route path="/products" element={<CatalogAlias />} />
           <Route path="/products/:productId" element={<ProductDetailRoute />} />
           <Route element={<ProtectedRoute roles={["CUSTOMER"]} />}>
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route element={<CheckoutDraftScope />}>
+              <Route path="/cart" element={<CartPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+            </Route>
             <Route path="/orders/:orderId/payment" element={<OrderPaymentPage />} />
             <Route path="/orders/:orderId/confirmation" element={<OrderConfirmationPage />} />
             <Route path="/orders" element={<OrderHistoryPage />} />

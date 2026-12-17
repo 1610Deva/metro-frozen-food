@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { AdminButton, AdminEmptyState, AdminPanel, AdminPanelHeader, AdminSkeleton, AdminStatus } from "./AdminUi";
 import Icon from "../../components/Icon";
+import AdminMetricCard from "./AdminMetricCard";
 
 const summaryNumber = new Intl.NumberFormat("id-ID");
 
@@ -38,13 +39,10 @@ export function ListFeedback({ request, empty, children }) {
 
 export function CatalogCounts({ summary, label }) {
   if (!summary) return null;
-  return <section className="admin-branch-metrics" aria-label={`Ringkasan ${label}`}>
-    {[[`Total ${label}`, summary.total, "box"], ["Aktif", summary.active, "check"], ["Nonaktif", summary.inactive, "close"]].map(([title, value, icon]) => (
-      <article key={title} className="admin-branch-metric admin-catalog-count">
-        <span className="admin-catalog-count-icon"><Icon name={icon} size={20} /></span>
-        <div><span>{title}</span><strong>{value}</strong></div>
-      </article>
-    ))}
+  return <section className="admin-kpi-grid admin-catalog-kpis" aria-label={`Ringkasan ${label}`}>
+    <AdminMetricCard label={`Total ${label}`} value={summary.total} icon="box" tone="navy" />
+    <AdminMetricCard label={`${label} Aktif`} value={summary.active} icon="check" tone="success" />
+    <AdminMetricCard label={`${label} Nonaktif`} value={summary.inactive} icon="close" />
   </section>;
 }
 

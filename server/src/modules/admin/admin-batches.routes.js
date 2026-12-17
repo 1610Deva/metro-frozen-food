@@ -6,6 +6,8 @@ import { advanceBatch, batchCandidates, createBatch, listBatches, quoteBatch } f
 
 const router = Router();
 const selection = z.strictObject({
+  deliveryDate: z.iso.date(),
+  slot: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Gunakan jam dan menit dalam WIB."),
   orderIds: z.array(uuid).min(2).max(3).refine(ids => new Set(ids).size === ids.length, "Pesanan duplikat."),
 });
 const confirm = selection.extend({ version: z.string().regex(/^[a-f0-9]{64}$/) });
@@ -17,7 +19,7 @@ const action = z.union([
 
 router.get("/batches/candidates", ...guard, handle(() => batchCandidates()));
 router.get("/batches", ...guard, handle(req => listBatches(parse(query, req.query).page)));
-router.post("/batches/quote", ...guard, requireJson, handle(req => quoteBatch(parse(selection, req.body).orderIds)));
+router.post("/batches/quote", ...guard, requireJson, handle(req => quoteBatch(parse(selection, req.body))));
 router.post("/batches", ...guard, requireJson, handle(req => createBatch(parse(confirm, req.body), req.user.id)));
 router.post("/batches/:id/actions", ...guard, requireJson, handle(req =>
   advanceBatch(parse(uuid, req.params.id), parse(action, req.body), req.user.id)));

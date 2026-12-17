@@ -3,11 +3,12 @@ import { Link } from "react-router";
 import Icon from "../../components/Icon";
 import { branchLabel } from "../../utils/branch-display";
 import AdminCatalogDialog from "./AdminCatalogDialog";
+import AdminMetricCard from "./AdminMetricCard";
 import {
-  ActiveBadge, CatalogField, CatalogPagination, CatalogSummary,
+  ActiveBadge, CatalogField, CatalogPagination,
   ListFeedback, ResultNotice, StatusFilter,
 } from "./AdminCatalogUi";
-import { AdminButton, AdminDataTable, AdminPageHeader, AdminPanel, AdminPanelHeader } from "./AdminUi";
+import { AdminButton, AdminDataTable, AdminPageHeader, AdminPanel, AdminPanelHeader, AdminSkeleton } from "./AdminUi";
 import { useCatalogRead } from "./useAdminCatalog";
 
 const displayBranch = (branch) => branchLabel({ ...branch, code: branch.code ?? "" });
@@ -141,11 +142,15 @@ export default function AdminBranchesPage() {
       action={<AdminButton variant="primary" disabled={request.loading || Boolean(request.error)}
         onClick={() => setDialog({ kind: "create" })}><Icon name="plus" size={16} /> Tambah Cabang</AdminButton>} />
     <ResultNotice notice={notice} />
-    <CatalogSummary title="Ringkasan Cabang" request={request} metrics={[
-      { label: "Total Cabang", icon: "store", value: summary?.total },
-      { label: "Cabang Aktif", icon: "check", value: summary?.active },
-      { label: "Cabang Nonaktif", icon: "minus", value: summary?.inactive },
-    ]} />
+    <section className="admin-branch-kpis" aria-label="Ringkasan Cabang">
+      {request.loading ? <AdminSkeleton rows={1} label="Memuat Ringkasan Cabang" /> :
+        request.error ? <p className="admin-catalog-summary__unavailable">Ringkasan belum tersedia.</p> :
+        <div className="admin-kpi-grid">
+          <AdminMetricCard label="Total Cabang" icon="store" value={summary?.total} tone="navy" />
+          <AdminMetricCard label="Cabang Aktif" icon="check" value={summary?.active} tone="success" />
+          <AdminMetricCard label="Cabang Nonaktif" icon="minus" value={summary?.inactive} />
+        </div>}
+    </section>
     <AdminPanel className="admin-branch-directory-card">
       <AdminPanelHeader title="Daftar Cabang" />
       <div className="admin-branch-toolbar">

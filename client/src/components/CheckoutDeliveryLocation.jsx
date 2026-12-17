@@ -1,3 +1,4 @@
+import Loading from "./Loading";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "../context/useAuth";
 import { validCoordinates } from "../utils/checkout";
@@ -75,8 +76,8 @@ export default function CheckoutDeliveryLocation({ coordinates, branch, disabled
       <div className="checkout-location">
         <button type="button" className="button button-secondary" onClick={locate}
           disabled={disabled || requestState.loading} aria-describedby={`${id}-help`}>
-          <Icon name="pin" size={16} />
-          {requestState.loading ? "Mencari lokasi…" : requestState.error ? "Coba lagi lokasi saya"
+          {!requestState.loading && <Icon name="pin" size={16} />}
+          {requestState.loading ? <Loading variant="inline" message="Mencari lokasi…" announce={false} /> : requestState.error ? "Coba lagi lokasi saya"
             : point ? "Perbarui lokasi saya" : "Gunakan Lokasi Saya"}
         </button>
         <button type="button" className="button button-secondary" aria-expanded={showMap}

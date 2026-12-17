@@ -3,6 +3,7 @@ import { getCategories } from "../services/category.service";
 import { adaptCategory } from "../utils/catalog.adapter";
 import Icon from "./Icon";
 import DataState from "./DataState";
+import CategoryIllustration from "./CategoryIllustration";
 
 export default function CategoryGrid({ onSelect, selectedCategoryId }) {
   const [categories, setCategories] = useState([]);
@@ -93,16 +94,7 @@ export default function CategoryGrid({ onSelect, selectedCategoryId }) {
             <span className="category-description">{category.description}</span>
           </span>
 
-          {category.image ? (
-            <img src={category.image} alt="" loading="lazy" />
-          ) : (
-            <span className="other-art" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-          )}
+          <CategoryIllustration />
 
           <span className="category-arrow">
             <Icon name="diagonal" size={17} />

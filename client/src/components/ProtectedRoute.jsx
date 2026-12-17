@@ -1,3 +1,4 @@
+import Loading from "./Loading";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "../context/useAuth";
 import { homeFor, postLoginDestination } from "../lib/roles";
@@ -10,7 +11,7 @@ export default function ProtectedRoute({ roles }) {
   const location = useLocation();
 
   if (loading) {
-    return <p className="p-10 text-center text-slate-500">Memuat...</p>;
+    return <Loading variant="fullscreen" message="Memeriksa sesi…" />;
   }
   if (!user) {
     return <Navigate to="/masuk" state={{ from: location }} replace />;
@@ -26,7 +27,7 @@ export function GuestRoute() {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) {
-    return <p className="p-10 text-center text-slate-500">Memuat...</p>;
+    return <Loading variant="fullscreen" message="Memeriksa sesi…" />;
   }
   if (user) return <Navigate to={postLoginDestination(user.role, location.state?.from)} replace />;
   return <Outlet />;

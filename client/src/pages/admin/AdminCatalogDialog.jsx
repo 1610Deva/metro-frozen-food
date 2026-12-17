@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { useRef, useState } from "react";
 import AdminFeedbackModal from "./AdminFeedbackModal";
 import { AdminButton, AdminModal } from "./AdminUi";
@@ -60,7 +61,7 @@ export default function AdminCatalogDialog({ title, resource, item, method, fiel
         <div className="admin-catalog-inline">
           <AdminButton onClick={close}>Batal</AdminButton>
           {blocked ? <AdminButton variant="primary" onClick={onRefresh}>Periksa Data Terbaru</AdminButton> :
-            <AdminButton variant="primary" type="submit" disabled={submitDisabled}>{pending ? "Menyimpan…" : actionLabel}</AdminButton>}
+            <AdminButton variant="primary" type="submit" disabled={submitDisabled}>{pending ? <Loading variant="inline" message="Menyimpan…" /> : actionLabel}</AdminButton>}
         </div>
       </fieldset>
     </form>
