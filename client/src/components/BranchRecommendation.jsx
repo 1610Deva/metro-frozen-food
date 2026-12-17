@@ -11,94 +11,103 @@ import { formatRupiah } from "../utils/currency";
 import Icon from "./Icon";
 import "./BranchRecommendation.css";
 
-export default function BranchRecommendation({ method, coordinates }) {
-  const { cartItems, branchId, pending, isRefreshing } = useCart();
+export default function BranchRecommendation() {
+  const { cartItems, branchId, isRefreshing } = useCart();
   const { selectedBranch } = useBranch();
-  const [open, setOpen] = useState(false);
   const [changed, setChanged] = useState(null);
-  const location = method && method !== "SELF_PICKUP" && validCoordinates(coordinates) ? coordinates : null;
   const tooLarge = cartItems.length > 50 || cartItems.some(item => item.quantity > 1000);
-  const key = JSON.stringify([branchId, selectedBranch?.id, method, location,
+  const key = JSON.stringify([branchId, selectedBranch?.id, isRefreshing,
     cartItems.map(item => [item.productId, item.quantity])]);
 
-  return <div className="branch-recommendation">
-    <button type="button" className="branch-recommendation-toggle" aria-expanded={open}
-      disabled={Boolean(pending) || isRefreshing} onClick={() => { setOpen(!open); setChanged(null); }}>
-      <Icon name="pin" size={17} /> Cari cabang yang sesuai <Icon name="chevron" size={15} />
-    </button>
-    {changed && changed.id === branchId && <p role="status">Cabang diubah ke {branchLabel(changed)}.
-      {method && " Periksa pesanan kembali untuk memperbarui total."}</p>}
-    {open && !isRefreshing && (tooLarge
+  return <section className="branch-recommendation" aria-labelledby="branch-recommendation-title">
+    <div className="branch-recommendation-heading">
+      <span><Icon name="pin" size={20} /></span>
+      <div>
+        <h3 id="branch-recommendation-title">Cari cabang yang sesuai</h3>
+        <p>Cek stok dan jarak atau cakupan zona gabungan. Metode dan tujuan akhir tetap dipilih saat checkout.</p>
+      </div>
+    </div>
+    {tooLarge
       ? <p role="status">Rekomendasi mencakup hingga 50 jenis produk dan 1.000 unit per produk. Silakan pilih cabang secara manual.</p>
-      : <BranchSearch key={key} method={method} location={location} onClose={() => setOpen(false)}
-          onChanged={branch => { setChanged(branch); setOpen(false); }} />)}
+      : <BranchSearch cartKey={key} onChanged={setChanged} />}
+    {changed && changed.id === branchId && <p role="status">Cabang diubah ke {branchLabel(changed)}.</p>}
+  </section>;
+}
+
+// Keep area lookups mounted when cart changes invalidate a recommendation.
+function BranchSearch({ cartKey, onChanged }) {
+  const { sessionKey, isCurrentSession, verifySession } = useAuth();
+  const [areas, setAreas] = useState(null);
+  const [referenceAreas, setReferenceAreas] = useState(null);
+  const [areaError, setAreaError] = useState(false);
+  const [areaRevision, setAreaRevision] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const current = () => !controller.signal.aborted && isCurrentSession(sessionKey);
+    // Skip the discarded mount when Strict Mode replays effects.
+    queueMicrotask(() => {
+      if (!current()) return;
+      getCheckoutDistricts(controller.signal).then(districts => {
+        if (current()) setAreas([...districts].sort((a, b) => a.localeCompare(b, "id-ID")));
+      }).catch(err => {
+        if (!current()) return;
+        if ([401, 403].includes(err.status)) void verifySession(sessionKey).catch(() => {});
+        setAreaError(true);
+      });
+      getRecommendationAreas(controller.signal).then(rows => {
+        if (current()) setReferenceAreas(rows);
+      }).catch(err => {
+        if (!current()) return;
+        if ([401, 403].includes(err.status)) void verifySession(sessionKey).catch(() => {});
+        setReferenceAreas([]);
+      });
+    });
+    return () => controller.abort();
+  }, [sessionKey, areaRevision, isCurrentSession, verifySession]);
+
+  return <div className="branch-search">
+    <BranchSearchForm key={cartKey} areas={areas} referenceAreas={referenceAreas} onChanged={onChanged} />
+    {areas === null && !areaError && <p role="status">Memuat pilihan area…</p>}
+    {referenceAreas === null && <p role="status">Memeriksa titik acuan area…</p>}
+    {areaError && <p role="alert">Daftar kecamatan belum tersedia. <button type="button" onClick={() => {
+      setAreaError(false);
+      setReferenceAreas(null);
+      setAreaRevision(value => value + 1);
+    }}>Coba lagi</button></p>}
   </div>;
 }
 
-function BranchSearch({ method, location, onClose, onChanged }) {
+function BranchSearchForm({ areas, referenceAreas, onChanged }) {
   const { sessionKey, isCurrentSession, verifySession } = useAuth();
   const { branches } = useBranch();
   const cart = useCart();
-  const [previewMethod, setPreviewMethod] = useState("SELF_PICKUP");
-  const [areas, setAreas] = useState(null);
-  const [referenceAreas, setReferenceAreas] = useState([]);
-  const [referencesLoading, setReferencesLoading] = useState(true);
-  const [areaError, setAreaError] = useState(false);
-  const [areaRevision, setAreaRevision] = useState(0);
+  const [fulfillment, setFulfillment] = useState("SELF_PICKUP");
   const [area, setArea] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const request = useRef(null);
-  const fulfillment = method || previewMethod;
   const busy = loading || Boolean(cart.pending) || cart.isRefreshing;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setAreas(null);
-    setReferenceAreas([]);
-    setReferencesLoading(true);
-    setAreaError(false);
-    getCheckoutDistricts(controller.signal).then(districts => {
-      if (!controller.signal.aborted && isCurrentSession(sessionKey)) {
-        setAreas([...districts].sort((a, b) => a.localeCompare(b, "id-ID")));
-      }
-    }).catch(err => {
-      if (controller.signal.aborted || !isCurrentSession(sessionKey)) return;
-      if ([401, 403].includes(err.status)) void verifySession(sessionKey).catch(() => {});
-      setAreas([]);
-      setAreaError(true);
-    });
-    getRecommendationAreas(controller.signal).then(rows => {
-      if (!controller.signal.aborted && isCurrentSession(sessionKey)) {
-        setReferenceAreas(rows);
-        setReferencesLoading(false);
-      }
-    }).catch(err => {
-      if (controller.signal.aborted || !isCurrentSession(sessionKey)) return;
-      if ([401, 403].includes(err.status)) void verifySession(sessionKey).catch(() => {});
-      setReferenceAreas([]);
-      setReferencesLoading(false);
-    });
-    return () => controller.abort();
-  }, [sessionKey, areaRevision, isCurrentSession, verifySession]);
+  const canSearch = !busy && area !== "" && areas !== null && referenceAreas !== null;
   useLayoutEffect(() => () => request.current?.abort(), []);
 
   function reset() {
+    onChanged(null);
     setResult(null);
     setError("");
   }
 
   async function search() {
-    if (busy || referencesLoading || !isCurrentSession(sessionKey)) return;
+    if (!canSearch || !isCurrentSession(sessionKey)) return;
     const controller = new AbortController();
     request.current = controller;
     const current = () => !controller.signal.aborted && isCurrentSession(sessionKey);
     reset();
     setLoading(true);
     try {
-      if (area && !areas?.includes(area)) throw new Error("Kecamatan tidak tersedia. Pilih kembali dari daftar.");
-      const selected = area ? referenceAreas.find(row => row.name === area) : location;
+      if (!areas.includes(area)) throw new Error("Kecamatan tidak tersedia. Pilih kembali dari daftar.");
+      const selected = referenceAreas.find(row => row.name === area);
       const point = selected ? referencePoint(selected) : null;
       if (!current()) return;
       if (point && !validCoordinates(point)) throw new Error("Titik acuan tidak valid. Pilih area lain atau cabang secara manual.");
@@ -106,7 +115,7 @@ function BranchSearch({ method, location, onClose, onChanged }) {
         const body = recommendationRequest(cart.cartItems, fulfillment, point);
         const data = await recommendBranch(body, controller.signal);
         if (current()) setResult({ ...data, mode: "distance", branch: recommendedBranch(data, branches) });
-      } else if (area) {
+      } else {
         const data = await recommendBatchCoverage({ area, items: cart.cartItems.map(({ productId, quantity }) =>
           ({ product_id: productId, quantity })) }, controller.signal);
         if (current()) {
@@ -116,8 +125,6 @@ function BranchSearch({ method, location, onClose, onChanged }) {
           }
           setResult({ ...data, mode: "coverage", branches: active });
         }
-      } else {
-        throw new Error("Koordinat acuan tidak tersedia. Pilih area atau cabang secara manual.");
       }
     } catch (err) {
       if (!current()) return;
@@ -159,27 +166,23 @@ function BranchSearch({ method, location, onClose, onChanged }) {
     UNCONFIGURED_INVENTORY: "stok belum dikonfigurasi di cabang ini",
     PRODUCT_UNAVAILABLE: "produk tidak tersedia",
   };
-  return <div className="branch-search">
+  return <>
     <div className="branch-search-fields">
-      {!method && <label>Metode untuk perkiraan
-        <select disabled={busy} value={previewMethod} onChange={event => { setPreviewMethod(event.target.value); reset(); }}>
+      <label>Metode untuk perkiraan
+        <select disabled={busy} value={fulfillment} onChange={event => { setFulfillment(event.target.value); reset(); }}>
           {METHODS.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
         </select>
-      </label>}
-      <label>Titik acuan
-        <select disabled={busy || areas === null || areaError} value={area} onChange={event => { setArea(event.target.value); reset(); }}>
-          <option value="" disabled={!location}>{location ? "Titik pengiriman di checkout" : "Pilih area"}</option>
+      </label>
+      <label>Kecamatan acuan
+        <select disabled={busy || areas === null} value={area} onChange={event => { setArea(event.target.value); reset(); }}>
+          <option value="" disabled>Pilih kecamatan</option>
           {areas?.map(name => <option key={name} value={name}>{name}</option>)}
         </select>
       </label>
-      <button type="button" className="button button-secondary" disabled={busy || referencesLoading || (area && areaError) || (!area && !location)} onClick={search}>
-        {loading ? "Mencari…" : "Cari cabang"}
+      <button type="button" className="button branch-search-submit" disabled={!canSearch} onClick={search}>
+        <Icon name="search" size={17} /> {loading ? "Mencari…" : "Cari Cabang"}
       </button>
     </div>
-    <p>Area dengan titik acuan memakai perkiraan jarak. Area tanpa titik acuan hanya dapat diperiksa menurut cakupan batch demo. Alamat pengiriman tetap sama.</p>
-    {areas === null && <p role="status">Memuat pilihan area…</p>}
-    {referencesLoading && <p role="status">Memeriksa titik acuan area…</p>}
-    {areaError && <p role="alert">Daftar kecamatan belum tersedia. <button type="button" onClick={() => setAreaRevision(value => value + 1)}>Coba lagi</button></p>}
     {error && <p role="alert">{error}</p>}
     {cart.pending === "branch" && <p role="status">Memeriksa kembali stok di cabang tujuan…</p>}
     {coverageWarning && <div className="branch-search-warning" role="status">
@@ -205,7 +208,7 @@ function BranchSearch({ method, location, onClose, onChanged }) {
         <p>Biaya kirim akhir, jadwal, dan kelayakan pengiriman diperiksa saat checkout.</p>
         {!currentBranch && <div className="branch-search-actions">
           <button type="button" disabled={busy} className="button button-primary" onClick={() => void accept(branch)}>Gunakan cabang ini</button>
-          <button type="button" disabled={busy} className="button button-secondary" onClick={onClose}>Tetap di cabang awal</button>
+          <button type="button" disabled={busy} className="button button-secondary" onClick={reset}>Tetap di cabang awal</button>
         </div>}
         {currentBranch && <p>Cabang saat ini</p>}
       </div>;
@@ -232,8 +235,8 @@ function BranchSearch({ method, location, onClose, onChanged }) {
       <p>Biaya kirim akhir, jadwal, dan kelayakan pengiriman diperiksa saat checkout.</p>
       {!same && <div className="branch-search-actions">
         <button type="button" disabled={busy} className="button button-primary" onClick={() => void accept(result.branch)}>Gunakan cabang ini</button>
-        <button type="button" disabled={busy} className="button button-secondary" onClick={onClose}>Tetap di cabang awal</button>
+        <button type="button" disabled={busy} className="button button-secondary" onClick={reset}>Tetap di cabang awal</button>
       </div>}
     </div>}
-  </div>;
+  </>;
 }

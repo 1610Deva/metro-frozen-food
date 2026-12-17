@@ -368,6 +368,17 @@
   text-align: right;
 }
 
+.checkout-change-branch {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--yellow-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .checkout-summary .checkout-total {
   align-items: center;
   margin-top: 12px;
