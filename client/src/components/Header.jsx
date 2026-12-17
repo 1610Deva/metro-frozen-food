@@ -10,8 +10,7 @@ import { readCatalogFilters, buildCatalogPath } from "../utils/catalog-query";
 
 export default function Header() {
   const { cartCount, canManageCart } = useCart();
-  const { selectedBranch, customerLocation, hasUnverifiedPreference, selectionNotice } = useBranch();
-  const { area, coordinates } = customerLocation;
+  const { selectedBranch, hasUnverifiedPreference } = useBranch();
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname, search: locationSearch, key: locationKey } = useLocation();
@@ -19,7 +18,7 @@ export default function Header() {
   const onProductPage =
     pathname === "/catalog" || pathname.startsWith("/products/");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [locationTrigger, setLocationTrigger] = useState(null);
+  const [branchTrigger, setBranchTrigger] = useState(null);
   const branchSummary = selectedBranch
     ? branchLabel(selectedBranch)
     : hasUnverifiedPreference ? "Belum terverifikasi" : "Belum dipilih";
@@ -163,6 +162,13 @@ export default function Header() {
           </form>
 
           <div className="header-actions">
+            <button type="button" className="header-branch" aria-haspopup="dialog"
+              aria-label={`Pilih cabang. Cabang saat ini: ${branchSummary}`}
+              title={`Cabang: ${branchSummary}`}
+              onClick={(event) => setBranchTrigger(event.currentTarget)}>
+              <Icon name="store" size={18} />
+              <span>{selectedBranch ? branchSummary : "Pilih cabang"}</span>
+            </button>
             {(!user || canManageCart) && (
               <Link
                 to={user || loading ? "/cart" : "/masuk"}
@@ -195,27 +201,10 @@ export default function Header() {
           </div>
         </div>
       </header>
-      <div className="delivery-bar container">
-        <div className="delivery-location">
-          <Icon name="pin" size={18} />
-          <div className="delivery-location-summary" role="status">
-            <span>Cabang: <strong>{branchSummary}</strong></span>
-            {!area && coordinates ? (
-              <strong>Lokasi perangkat terdeteksi</strong>
-            ) : (
-              <span>Area: <strong>{area || "Belum diisi"}</strong></span>
-            )}
-            {selectionNotice && <span className="delivery-location-notice">{selectionNotice}</span>}
-          </div>
-          <button type="button" aria-haspopup="dialog" onClick={(event) => setLocationTrigger(event.currentTarget)}>
-            Atur cabang dan lokasi <Icon name="diagonal" size={13} />
-          </button>
-        </div>
-      </div>
-      {locationTrigger && (
+      {branchTrigger && (
         <BranchSelectionDialog
-          trigger={locationTrigger}
-          onDismiss={() => setLocationTrigger(null)}
+          trigger={branchTrigger}
+          onDismiss={() => setBranchTrigger(null)}
         />
       )}
     </>

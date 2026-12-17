@@ -47,7 +47,7 @@ export default function AdminProductsPage() {
       <div className="admin-product-toolbar">
         <CatalogField label="Cari produk" name="search" type="search" value={search} maxLength={100}
           placeholder="Nama produk atau SKU" onChange={(event) => setSearch(event.target.value)} />
-        <AdminCategoryPicker allowAll value={query.categoryId ?? ""} selectedName={categoryName}
+        <AdminCategoryPicker allowAll includeUncategorized value={query.categoryId ?? ""} selectedName={categoryName}
           onChange={(id, name) => { setCategoryName(name); update({ categoryId: id || undefined }); }} />
         <StatusFilter value={query.status} onChange={(status) => update({ status })} />
         <CatalogField name="sort" label="Urutkan">{(attrs) =>
@@ -68,7 +68,8 @@ export default function AdminProductsPage() {
               <AdminCatalogImage key={item.imageUrl} src={item.imageUrl} />
               <div><strong>{item.name}</strong><small className="admin-cell-detail">{item.sku}</small></div>
             </div></td>
-            <td>{item.category.name}</td><td>{formatRupiah(item.price)}</td>
+            <td>{item.isUncategorized ? <strong>Belum Dikategorikan</strong> : item.category.name}</td>
+            <td>{formatRupiah(item.price)}</td>
             <td><ActiveBadge active={item.isActive} /></td>
             <td><div className="admin-catalog-inline">
               <Link className="admin-button" to={`/admin/products/${item.id}/edit`}>Edit</Link>

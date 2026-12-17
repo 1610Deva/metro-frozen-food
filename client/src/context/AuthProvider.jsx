@@ -78,13 +78,13 @@ export default function AuthProvider({ children }) {
     };
   }, [loading, sessionKey, user, verifySession]);
 
-  const authenticate = useCallback(async (endpoint, payload) => {
+  const login = useCallback(async (payload) => {
     if (authPending.current) throw new Error("Perubahan akun masih diproses.");
     authPending.current = true;
     cancelProbe();
     if (currentSession.current.user) replaceSession(null);
     try {
-      const { data } = await api(endpoint, { method: "POST", body: payload });
+      const { data } = await api("/auth/login", { method: "POST", body: payload });
       replaceSession(data);
       return data;
     } finally {
@@ -92,8 +92,15 @@ export default function AuthProvider({ children }) {
     }
   }, [cancelProbe, replaceSession]);
 
-  const login = useCallback((payload) => authenticate("/auth/login", payload), [authenticate]);
-  const register = useCallback((payload) => authenticate("/auth/register", payload), [authenticate]);
+  const register = useCallback(async (payload) => {
+    if (authPending.current) throw new Error("Perubahan akun masih diproses.");
+    authPending.current = true;
+    try {
+      await api("/auth/register", { method: "POST", body: payload });
+    } finally {
+      authPending.current = false;
+    }
+  }, []);
 
   const logout = useCallback(async () => {
     if (authPending.current) return;

@@ -16,7 +16,7 @@ const columns = [
   { key: "customer", content: "Pelanggan", width: 210 },
   { key: "branch", content: "Cabang / Pengiriman", width: 150 },
   { key: "total", content: "Total", width: 152, className: "admin-number" },
-  { key: "status", content: "Status Pesanan", width: 180 },
+  { key: "status", content: "Status Pesanan", width: 216 },
   { key: "payment", content: "Pembayaran", width: 180 },
   { key: "action", content: "Aksi", width: 148 },
 ];
@@ -96,25 +96,11 @@ function OrderResults({ items, search, loading, refreshing }) {
         <td><span className="admin-order-name" title={order.customer.name}>{order.customer.name}</span></td>
         <td><BranchAndMethod order={order} /></td>
         <td className="admin-number"><strong>{formatRupiah(order.totalAmount)}</strong></td>
-        <td><OrderBadge status={order.status} /></td>
+        <td><OrderBadge status={order.status} compact /></td>
         <td><PaymentCell payment={order.payment} /></td>
         <td><OrderLink order={order} search={search} /></td>
       </tr>)}
     </AdminDataTable>
-    <ul className="admin-order-cards" aria-label="Daftar pesanan">
-      {loading ? [0, 1, 2].map((row) => <li key={row} aria-hidden="true">
-        <span className="admin-order-placeholder" /><span className="admin-order-placeholder admin-order-placeholder--short" />
-        <span className="admin-order-placeholder" />
-      </li>) : items.map((order) => <li key={order.id}>
-        <header><OrderIdentity order={order} /><strong>{formatRupiah(order.totalAmount)}</strong></header>
-        <div className="admin-order-cell"><strong>{order.customer.name}</strong><BranchAndMethod order={order} /></div>
-        <div className="admin-order-card-status">
-          <div><small>Status pesanan</small><OrderBadge status={order.status} /></div>
-          <div><small>Pembayaran</small><PaymentCell payment={order.payment} /></div>
-        </div>
-        <OrderLink order={order} search={search} />
-      </li>)}
-    </ul>
   </div>;
 }
 

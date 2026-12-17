@@ -1,6 +1,22 @@
 import { useId, useState } from "react";
-import { AdminButton, AdminEmptyState, AdminSkeleton, AdminStatus } from "./AdminUi";
+import { AdminButton, AdminEmptyState, AdminPanel, AdminPanelHeader, AdminSkeleton, AdminStatus } from "./AdminUi";
 import Icon from "../../components/Icon";
+
+const summaryNumber = new Intl.NumberFormat("id-ID");
+
+export function CatalogSummary({ title, request, metrics }) {
+  return <AdminPanel className="admin-catalog-summary" aria-label={title}>
+    <AdminPanelHeader title={title} />
+    {request.loading ? <AdminSkeleton rows={1} label={`Memuat ${title}`} /> :
+      request.error ? <p className="admin-catalog-summary__unavailable">Ringkasan belum tersedia.</p> :
+      <dl className="admin-catalog-metrics">
+        {metrics.map(({ label, icon, value, attention }) => <div key={label} data-attention={attention || undefined}>
+          <dt><span className="admin-catalog-metric-icon"><Icon name={icon} size={18} /></span>{label}</dt>
+          <dd>{value == null ? "—" : summaryNumber.format(value)}</dd>
+        </div>)}
+      </dl>}
+  </AdminPanel>;
+}
 
 export function CatalogField({ label, name, error, children, ...props }) {
   const id = useId();

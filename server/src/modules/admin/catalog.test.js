@@ -13,8 +13,9 @@ const { default: prisma } = await import("../../lib/prisma.js");
 const { signToken, COOKIE_NAME } = await import("../../lib/token.js");
 const { errorHandler } = await import("../../middleware/error.js");
 const { default: routes } = await import("./catalog.routes.js");
-const { catalogSchemas, patchSchema } = await import("./catalog.validation.js");
-const { listCatalog, writeCatalog } = await import("./catalog.service.js");
+const { catalogSchemas, categoryDeletion, patchSchema } = await import("./catalog.validation.js");
+const { listCatalog, previewCategoryDeletion, writeCatalog } = await import("./catalog.service.js");
+const { UNCATEGORIZED_ID, UNCATEGORIZED_NAME } = await import("../categories/system-category.js");
 const { checkoutReads, buildCheckoutSnapshot } = await import("../checkout/checkout.service.js");
 
 const id = "11111111-1111-4111-8111-111111111111";
@@ -45,6 +46,8 @@ test("strict validation, database bounds, exact decimal strings, optional metada
   assert.deepEqual(patch.parse({ brand: null }), { brand: null });
   assert.equal(catalogSchemas.categories.create.safeParse({ name: "QA", isActive: true }).success, false);
   assert.equal(catalogSchemas.products.query.safeParse({ limit: "61" }).success, false);
+  assert.equal(catalogSchemas.products.query.parse({ categoryId: "uncategorized" }).categoryId, "uncategorized");
+  assert.equal(categoryDeletion.safeParse({ productCount: 0 }).success, false);
 });
 
 test("product list pages and filters independently from global active counts", async () => {
@@ -92,7 +95,7 @@ test("product writes bind actor, preserve omitted metadata and do not touch stoc
   })), failure(409, "CATEGORY_UNAVAILABLE"));
 });
 
-test("category creation, rename and RESTRICT protection count inactive references", async () => {
+test("category creation and rename reserve the system name and ID", async () => {
   const row = { id, name: "Kategori QA", _count: { products: 2 } };
   const db = mockDb({ category: {
     create: ({ data }) => ({ ...row, ...data, _count: { products: 0 } }),
@@ -101,7 +104,66 @@ test("category creation, rename and RESTRICT protection count inactive reference
   } });
   assert.equal((await writeCatalog("categories", { method: "POST", input: { name: row.name } }, db)).productCount, 0);
   assert.equal((await writeCatalog("categories", { method: "PATCH", id, input: { name: "Nama baru" } }, db)).name, "Nama baru");
-  await assert.rejects(writeCatalog("categories", { method: "DELETE", id }, db), failure(409, "RESOURCE_IN_USE"));
+  await assert.rejects(writeCatalog("categories", { method: "POST", input: { name: UNCATEGORIZED_NAME.toUpperCase() } }, db),
+    failure(409, "SYSTEM_CATEGORY_NAME_RESERVED"));
+  await assert.rejects(writeCatalog("categories", { method: "PATCH", id: UNCATEGORIZED_ID, input: { name: "Other" } }, db),
+    failure(409, "SYSTEM_CATEGORY_PROTECTED"));
+  await assert.rejects(writeCatalog("categories", { method: "DELETE", id: UNCATEGORIZED_ID }, db),
+    failure(409, "SYSTEM_CATEGORY_PROTECTED"));
+  await assert.rejects(writeCatalog("products", { method: "POST", input: { ...product, categoryId: UNCATEGORIZED_ID } }, db),
+    failure(409, "CATEGORY_UNAVAILABLE"));
+});
+
+test("confirmed category deletion moves every product, detects same-size membership changes and handles name collision", async () => {
+  const category = { id: categoryId, name: "Kategori QA" };
+  const calls = [];
+  let products = [{ id, isActive: true }, { id: "inactive", isActive: false }];
+  let conflict = false;
+  let system = false;
+  const tx = {
+    category: {
+      findUnique: ({ where }) => where.id === categoryId ? category : system ? { name: UNCATEGORIZED_NAME } : null,
+      findFirst: ({ where }) => {
+        assert.deepEqual(where.name, { equals: UNCATEGORIZED_NAME, mode: "insensitive" });
+        return conflict ? { id: "merchant-category" } : null;
+      },
+      create: ({ data }) => { assert.deepEqual(data, { id: UNCATEGORIZED_ID, name: UNCATEGORIZED_NAME }); calls.push("create"); },
+      delete: ({ where }) => { assert.deepEqual(where, { id: categoryId }); calls.push("delete"); },
+    },
+    product: {
+      findMany: ({ where, orderBy }) => {
+        assert.deepEqual(where, { categoryId });
+        assert.deepEqual(orderBy, { id: "asc" });
+        return products;
+      },
+      updateMany: ({ where, data }) => {
+        assert.deepEqual(where, { categoryId });
+        assert.deepEqual(data, { categoryId: UNCATEGORIZED_ID });
+        calls.push("move");
+        return { count: products.length };
+      },
+    },
+  };
+  const preview = () => previewCategoryDeletion(categoryId, mockDb(tx, "RepeatableRead"));
+  const remove = (version) => writeCatalog("categories",
+    { method: "DELETE", id: categoryId, input: { version } }, mockDb(tx));
+  const first = await preview();
+  assert.equal(first.productCount, 2);
+  products = [products[0], { id: "different", isActive: false }];
+  await assert.rejects(remove(first.version), failure(409, "CATEGORY_DELETE_CHANGED"));
+  const current = await preview();
+  conflict = true;
+  await assert.rejects(remove(current.version), failure(409, "SYSTEM_CATEGORY_CONFLICT"));
+  assert.deepEqual(calls, []);
+  conflict = false;
+  assert.deepEqual(await remove(current.version), { id: categoryId, reassignedProductCount: 2 });
+  assert.deepEqual(calls.splice(0), ["create", "move", "delete"]);
+  system = true;
+  assert.equal((await remove(current.version)).reassignedProductCount, 2);
+  assert.deepEqual(calls.splice(0), ["move", "delete"]);
+  products = [];
+  assert.deepEqual(await remove((await preview()).version), { id: categoryId, reassignedProductCount: 0 });
+  assert.deepEqual(calls, ["delete"]);
 });
 
 test("branch activation, deactivation and unused deletion under Serializable isolation", async () => {
@@ -144,7 +206,7 @@ test("database uniqueness, FK races and concurrent updates become safe conflicts
   for (const resource of ["products", "categories", "branches"]) {
     await assert.rejects(writeCatalog(resource, { method: "POST", input: {} }, failDb("P2002")), failure(409, "DUPLICATE"));
   }
-  await assert.rejects(writeCatalog("categories", { method: "DELETE", id }, failDb("P2003")), failure(409, "RESOURCE_IN_USE"));
+  await assert.rejects(writeCatalog("categories", { method: "DELETE", id }, failDb("P2003")), failure(409, "CATEGORY_DELETE_CHANGED"));
   await assert.rejects(writeCatalog("branches", { method: "DELETE", id }, failDb("P2003")), failure(409, "RESOURCE_IN_USE"));
   await assert.rejects(writeCatalog("branches", { method: "PATCH", id }, failDb("P2034")), failure(409, "CONCURRENT_CHANGE"));
 });
@@ -188,6 +250,15 @@ test("HTTP requests enforce admin role, exact origin and account, input validati
     body: JSON.stringify(body),
   });
   const goodHeaders = { Origin: origin, "X-Checkout-Account": actor };
+  const categoryUrl = url.replace(/products$/, "categories/" + categoryId);
+  const remove = (user, body = { version: "a".repeat(64) }) => fetch(categoryUrl, {
+    method: "DELETE", headers: { ...goodHeaders, "Content-Type": "application/json",
+      ...(user && { Cookie: COOKIE_NAME + "=" + signToken(user), "X-Checkout-Account": user.id }) },
+    body: JSON.stringify(body),
+  });
+  assert.equal((await remove(null)).status, 401);
+  assert.equal((await remove(customer)).status, 403);
+  assert.equal((await remove(admin, {})).status, 400);
   for (const [response, status] of [
     [await post(null), 401], [await post(customer), 403], [await post(admin, { Origin: origin }), 403],
     [await post(admin, { "X-Checkout-Account": actor }), 403],

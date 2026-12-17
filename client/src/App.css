@@ -258,64 +258,33 @@
   padding: 6px;
 }
 
-.delivery-bar {
-  min-height: 60px;
-  padding-block: 6px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.delivery-location {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  color: #718095;
-  font-size: 11px;
-}
-
-.delivery-location>svg {
-  color: #375678;
-  flex-shrink: 0;
-}
-
-.delivery-location-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.delivery-location strong {
-  color: var(--navy);
-  font-weight: 800;
-}
-
-.delivery-location-notice {
-  flex-basis: 100%;
-  color: var(--navy);
-}
-
-.delivery-location button {
+.header-branch {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   min-height: 44px;
-  padding: 2px 6px;
-  border: 0;
-  background: transparent;
+  min-width: 44px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
   color: var(--navy);
   font-weight: 800;
   font-size: 11px;
 }
 
-.delivery-location button:hover {
-  text-decoration: underline;
+.header-branch svg { flex-shrink: 0; }
+
+.header-branch span {
+  max-width: 78px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+.header-branch:hover { background: var(--yellow-light); }
+.header-branch:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
 /* Intro hero */
 .hero {
@@ -1415,24 +1384,10 @@
   color: #9f3333;
 }
 
-.branch-geolocation-actions,
 .branch-selection-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.branch-selection-panel .branch-geolocation-result {
-  display: grid;
-  gap: 2px;
-  padding: 8px 12px;
-  border-radius: 9px;
-  background: var(--yellow-light);
-  color: var(--navy);
-  overflow-wrap: anywhere;
-}
-
-.branch-selection-actions {
   justify-content: flex-end;
   margin-top: 4px;
 }
@@ -1485,6 +1440,10 @@
 
   .header-actions {
     gap: 14px;
+  }
+
+  .header-branch span {
+    display: none;
   }
 
   .hero h1 {
@@ -1611,7 +1570,7 @@
 
   .header-inner {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px;
     padding: 12px 0;
   }
@@ -1619,15 +1578,28 @@
   .brand {
     grid-column: 1;
     margin: 0;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .brand-icon {
+    flex-shrink: 0;
+  }
+
+  .brand-text {
+    min-width: 0;
   }
 
   .brand-text strong {
     font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .header-actions {
     grid-column: 2;
-    gap: 12px;
+    gap: 8px;
   }
 
   .header-login {
@@ -1670,20 +1642,6 @@
 
   .main-nav a.active::after {
     display: none;
-  }
-
-  .delivery-bar {
-    min-height: 51px;
-  }
-
-  .delivery-location {
-    gap: 6px;
-    font-size: 10px;
-  }
-
-  .delivery-location button {
-    font-size: 10px;
-    margin-left: 2px;
   }
 
   .hero {

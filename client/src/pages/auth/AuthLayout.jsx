@@ -1,6 +1,7 @@
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import ridwanFrozenLogo from "../../assets/ridwan-frozen-logo.jpg";
 import foodPlate from "../../assets/auth-food-plate.png";
+import { postLoginDestination } from "../../lib/roles";
 
 const tabClass = ({ isActive }) =>
   `flex-1 rounded-lg py-2 text-center text-xs font-bold transition lg:py-[0.78vh] lg:text-[0.9vw] lg:leading-[1.82vh] ${
@@ -10,6 +11,9 @@ const tabClass = ({ isActive }) =>
   }`;
 
 export default function AuthLayout({ eyebrow = "METRO FROZEN FOOD / SURABAYA", title, subtitle, children }) {
+  const location = useLocation();
+  const returnState = { from: { pathname: postLoginDestination("CUSTOMER", location.state?.from) } };
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-cream px-4 py-4 sm:px-10 sm:py-[2.6vh]">
       <header className="mx-auto flex h-[6.9vh] max-w-[1328px] items-center justify-between gap-4 rounded-[1.4vw] bg-white px-[1.9vw] shadow-[0_6px_20px_rgba(20,40,75,0.08)]">
@@ -57,8 +61,8 @@ export default function AuthLayout({ eyebrow = "METRO FROZEN FOOD / SURABAYA", t
 
         <section className="min-w-0 rounded-[20px] bg-white p-6 shadow-[0_8px_24px_rgba(20,40,75,0.08)] lg:min-h-[74.6vh] lg:rounded-[2vw] lg:pb-[3.4vh] lg:pl-[5.27vw] lg:pr-[4.7vw] lg:pt-[3.4vh]">
           <nav className="flex rounded-[10px] bg-slate-100 p-1 lg:p-[0.52vh]" aria-label="Pilih Masuk atau Daftar">
-            <NavLink to="/masuk" className={tabClass}>Masuk</NavLink>
-            <NavLink to="/daftar" className={tabClass}>Daftar</NavLink>
+            <NavLink to="/masuk" state={returnState} className={tabClass}>Masuk</NavLink>
+            <NavLink to="/daftar" state={returnState} className={tabClass}>Daftar</NavLink>
           </nav>
           <h1 className="mt-[2.6vh] text-[28px] font-extrabold leading-tight tracking-tight text-navy-800 lg:mt-[2.6vh] lg:text-[3.9vh]">
             {title.form}

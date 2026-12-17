@@ -4,6 +4,7 @@ import prisma from "../../lib/prisma.js";
 import { buildCheckoutSnapshot, checkoutReads } from "../checkout/checkout.service.js";
 import { buildShippingQuote } from "../checkout/shipping-quote.service.js";
 import { checkoutSlot } from "../../config/batch-policy.js";
+import { checkDestinationDistrict } from "../../config/destination-districts.js";
 import { byProductId, canonicalQuote, creationNote, currentQuote, INTENT_NOTE_PREFIX } from "./order-intent.js";
 
 export class OrderError extends Error {
@@ -88,6 +89,15 @@ async function createInside(tx, customerId, request, note, { env, makeOrderCode 
         "Kunci ini sudah digunakan untuk pesanan lain atau data awalnya tidak dapat diverifikasi. Periksa status pesanan asli.");
     }
     return { order: publicOrder(persisted), replayed: true };
+  }
+
+  const district = checkDestinationDistrict(input, env);
+  if (district.unavailable) {
+    throw new OrderError(503, "DESTINATION_DISTRICTS_UNAVAILABLE", "Daftar kecamatan belum tersedia.");
+  }
+  if (district.fields) {
+    throw new RolledBackOrderConflict("DESTINATION_DISTRICT_INVALID",
+      "Kecamatan tujuan berubah. Pilih kecamatan dari daftar dan tinjau kuotasi baru.", { fields: district.fields });
   }
 
   const now = new Date();

@@ -40,23 +40,23 @@ export function AdminPanelHeader({ eyebrow, title, description, action }) {
   );
 }
 
-export function AdminDataTable({ columns, children, className = "", label = "Tabel data", busy = false, describedBy }) {
+export function AdminDataTable({ columns, children, className = "", label = "Tabel data", busy = false, describedBy, stacked = false }) {
   return (
     <div className={`admin-table-scroll ${className}`.trim()} role="region" aria-label={label}
       aria-describedby={describedBy} tabIndex={0} aria-busy={busy}>
-      <table className="admin-table">
+      <table className="admin-table" role={stacked ? "table" : undefined}>
         {columns.some((column) => typeof column !== "string" && column.width) && <colgroup>
           {columns.map((column) => typeof column === "string" ? <col key={column} />
             : <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}
         </colgroup>}
-        <thead>
-          <tr>
+        <thead role={stacked ? "rowgroup" : undefined}>
+          <tr role={stacked ? "row" : undefined}>
             {columns.map((column) => typeof column === "string"
-              ? <th scope="col" key={column}>{column}</th>
-              : <th scope="col" key={column.key} className={column.className}>{column.content}</th>)}
+              ? <th scope="col" role={stacked ? "columnheader" : undefined} key={column}>{column}</th>
+              : <th scope="col" role={stacked ? "columnheader" : undefined} key={column.key} className={column.className}>{column.content}</th>)}
           </tr>
         </thead>
-        <tbody>{children}</tbody>
+        <tbody role={stacked ? "rowgroup" : undefined}>{children}</tbody>
       </table>
     </div>
   );

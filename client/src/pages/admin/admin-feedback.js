@@ -32,9 +32,18 @@ export function normalizeAdminError(error, { resource, input, stage = "save" } =
   }
   if (code === "CATEGORY_UNAVAILABLE") return info("Kategori Tidak Tersedia", "Kategori yang dipilih tidak dapat digunakan untuk menyimpan produk.",
     "Pilih kategori yang masih tersedia, lalu simpan kembali.", { field: "categoryId", action: "Pilih Kategori" });
-  if (code === "RESOURCE_IN_USE") return resource === "categories"
-    ? info("Kategori Masih Digunakan", "Produk aktif atau nonaktif masih merujuk kategori ini.", "Pindahkan produk yang merujuknya ke kategori lain sebelum menghapus.")
-    : info("Cabang Masih Digunakan", "Cabang memiliki stok, pesanan, atau batch yang tersimpan.", "Pertimbangkan penonaktifan jika cabang tidak memiliki pekerjaan terbuka.");
+  if (code === "CATEGORY_DELETE_CHANGED") return info("Data Kategori Berubah",
+    "Penghapusan dibatalkan karena data kategori atau produk terdampak berubah.",
+    "Muat ulang dan tinjau kembali daftar produk terdampak.", review);
+  if (code === "SYSTEM_CATEGORY_PROTECTED") return info("Kategori Sistem Dilindungi",
+    "Belum Dikategorikan menampung produk yang perlu dikelompokkan kembali.", "Kelola kategorinya dari Manajemen Produk.", review);
+  if (code === "SYSTEM_CATEGORY_NAME_RESERVED") return info("Nama Kategori Dikhususkan",
+    "Belum Dikategorikan digunakan oleh sistem.", "Pilih nama lain untuk kategori reguler.", { action: "Ganti Nama" });
+  if (code === "SYSTEM_CATEGORY_CONFLICT") return info("Kategori Sistem Tidak Tersedia",
+    "Nama atau identitas kategori sistem berbenturan dengan data yang sudah ada.",
+    "Jika nama tersebut dipakai kategori toko, ubah nama kategori toko lalu tinjau ulang penghapusan. Untuk benturan identitas, hubungi pengelola.", review);
+  if (code === "RESOURCE_IN_USE") return info("Cabang Masih Digunakan",
+    "Cabang memiliki stok, pesanan, atau batch yang tersimpan.", "Pertimbangkan penonaktifan jika cabang tidak memiliki pekerjaan terbuka.");
   if (code === "BRANCH_HAS_OPEN_WORK") return info("Cabang Masih Beroperasi", "Masih ada pesanan atau batch yang belum berstatus terminal.",
     "Tunggu hingga pesanan dan batch tersebut selesai atau mencapai status terminal sebelum menonaktifkan cabang.");
   if (status === 404 && resource !== "stock") return info(resource === "products" ? "Produk Tidak Ditemukan" :

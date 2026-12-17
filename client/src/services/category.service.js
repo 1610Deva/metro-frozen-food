@@ -5,5 +5,5 @@ export async function getCategories({ signal } = {}) {
     signal,
   });
 
-  return response.data;
+  return response.data.filter((category) => !category.isSystem);
 }

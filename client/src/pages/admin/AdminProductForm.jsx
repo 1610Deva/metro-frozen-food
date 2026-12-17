@@ -113,6 +113,8 @@ function ProductEditor({ item }) {
           })}
           <AdminCategoryPicker value={category.id} selectedName={category.name} error={fields.categoryId}
             onChange={(id, name) => setCategory({ id, name })} />
+          {item?.isUncategorized && category.id === item.categoryId &&
+            <p className="admin-form-wide">Produk ini belum dikategorikan. Pilih kategori reguler untuk mengelompokkannya kembali.</p>}
         </section>
         <section><h2>Informasi Tambahan</h2>
           {integer("weightGram", "Berat (gram)")}

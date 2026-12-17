@@ -23,7 +23,8 @@ test("duplicate feedback requires the backend code and correct resource field", 
 
 test("safe feedback distinguishes dependency, validation, session and uncertain outcome", () => {
   const normalize = (status, code, resource, fields) => normalizeAdminError({ status, errors: { code, fields } }, { resource });
-  assert.equal(normalize(409, "RESOURCE_IN_USE", "categories").title, "Kategori Masih Digunakan");
+  assert.equal(normalize(409, "CATEGORY_DELETE_CHANGED", "categories").review, true);
+  assert.equal(normalize(409, "SYSTEM_CATEGORY_PROTECTED", "categories").title, "Kategori Sistem Dilindungi");
   assert.equal(normalize(409, "RESOURCE_IN_USE", "branches").title, "Cabang Masih Digunakan");
   assert.equal(normalize(409, "BRANCH_HAS_OPEN_WORK", "branches").title, "Cabang Masih Beroperasi");
   assert.equal(normalize(400, "INVALID_INPUT", "branches", { longitude: "x" }).field, "longitude");

@@ -39,14 +39,14 @@ Batch Delivery merupakan fitur utama untuk meningkatkan efisiensi distribusi dal
 
 Perbandingan biaya tersebut merupakan estimasi pendukung pengambilan keputusan, bukan klaim penghematan aktual. Biaya pengiriman yang dibebankan kepada pelanggan tetap mengikuti kebijakan tarif yang berlaku.
 
-Platform ini juga menyediakan rekomendasi cabang dan asisten belanja berbasis kecerdasan buatan untuk membantu pelanggan mengambil keputusan pembelian.
+Platform ini juga menyediakan rekomendasi cabang dan asisten belanja berbasis kecerdasan buatan untuk membantu pelanggan mengambil keputusan pembelian. Pendaftaran akun dilanjutkan dengan login secara eksplisit. Saat checkout, pilihan kecamatan berasal dari konfigurasi server; izin lokasi perangkat dan pemilihan titik pada peta dilakukan atas tindakan pelanggan. Rekomendasi cabang membedakan hasil berbasis jarak dari cakupan batch, serta memeriksa status cabang dan kecocokan stok. Kelayakan pemenuhan, jadwal, dan biaya akhir tetap ditentukan saat checkout.
 
 > **📊 Dataset dan Keterbatasan Data:** Dataset historis bersumber dari catatan primer UMKM Metro Frozen Food. Catatan tersebut belum mencakup ID pelanggan maupun koordinat alamat pengiriman historis yang sebenarnya. Lingkungan pengembangan juga menggunakan data demonstrasi yang diberi penanda jelas, termasuk stok simulasi. Estimasi biaya dan penghematan pengiriman bukan merupakan hasil pengukuran operasional aktual.
 
 ### ✨ Fitur Utama
 
 - **Halaman Pelanggan:** Penelusuran katalog produk, pemilihan cabang, keranjang belanja, checkout, serta riwayat pesanan.
-- **Dashboard Admin:** Pengelolaan inventaris terpusat, manajemen pesanan, dan verifikasi pembayaran manual. Analitik bisnis masih dalam pengembangan.
+- **Dashboard Admin:** Pengelolaan inventaris terpusat, manajemen pesanan, verifikasi pembayaran manual, dan analitik berbasis API. Verifikasi regresi dan kesiapan produksi masih terbuka.
 - **Batch Delivery dan Estimasi Biaya:** Pengelompokan pesanan yang kompatibel berdasarkan data serta perbandingan estimasi biaya pengiriman. Cakupan dan jadwal pengiriman masih menggunakan konfigurasi demonstrasi; optimasi rute masih dalam pengembangan.
 - **Integrasi Kecerdasan Buatan (AI):** Rekomendasi cabang, asisten belanja berbasis AI, dan penyimpanan riwayat percakapan pelanggan yang masih dalam tahap verifikasi.
 
@@ -140,6 +140,8 @@ Backend menerapkan kontrol akses berdasarkan peran (*Role-Based Access Control* 
 | `POST` | `/api/auth/logout` | Mengakhiri sesi atau membatalkan token | Terautentikasi |
 | `GET` | `/api/auth/me` | Mengambil profil pengguna yang sedang masuk | Terautentikasi |
 
+Registrasi tidak membuat sesi login. Setelah `POST /api/auth/register` berhasil, pelanggan diarahkan ke halaman login. Kontrak API terkini dan status verifikasi terdapat pada [API_CONTRACT_CURRENT.md](docs/API_CONTRACT_CURRENT.md) dan [PROGRESS.md](docs/PROGRESS.md).
+
 ---
 
 ## 📌 Status Proyek
@@ -153,7 +155,7 @@ Backend menerapkan kontrol akses berdasarkan peran (*Role-Based Access Control* 
 - [x] Integrasi rekomendasi cabang dan asisten belanja berbasis AI
 - [x] Penyimpanan riwayat percakapan AI (telah diimplementasikan; hasil verifikasi dicatat terpisah)
 - [ ] Optimasi rute pengiriman
-- [ ] Analitik dan wawasan bisnis
+- [x] Analitik dan wawasan bisnis (diimplementasikan; verifikasi lanjutan tercatat di PROGRESS.md)
 - [ ] Pengujian regresi menyeluruh dan deployment production
 
 ---

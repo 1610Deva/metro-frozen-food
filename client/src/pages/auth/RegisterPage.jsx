@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { FormField, inputClass, PasswordInput, SubmitButton } from "../../components/FormField";
 import { useAuth } from "../../context/useAuth";
+import { postLoginDestination } from "../../lib/roles";
 import AuthLayout from "./AuthLayout";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -22,6 +23,8 @@ function validate(f) {
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnState = { from: { pathname: postLoginDestination("CUSTOMER", location.state?.from) } };
 
   const [form, setForm] = useState({
     name: "", email: "", password: "", confirmPassword: "", agree: false,
@@ -50,7 +53,7 @@ export default function RegisterPage() {
         password: form.password,
         confirmPassword: form.confirmPassword,
       });
-      navigate("/", { replace: true });
+      navigate("/masuk", { replace: true, state: { ...returnState, registered: true } });
     } catch (err) {
       setErrors(err.errors ?? {});
       setMessage(err.message);
@@ -106,7 +109,7 @@ export default function RegisterPage() {
         <SubmitButton loading={loading} className="mt-4 lg:mt-[2.4vh]">Buat Akun →</SubmitButton>
 
         <p className="mt-6 text-center text-xs font-bold text-navy-800 lg:mt-[3.25vh] lg:text-[0.95vw]">
-          Sudah punya akun? <Link to="/masuk" className="underline">Masuk</Link>
+          Sudah punya akun? <Link to="/masuk" state={returnState} className="underline">Masuk</Link>
         </p>
       </form>
     </AuthLayout>

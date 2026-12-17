@@ -1,5 +1,6 @@
 
 import prisma from "../../lib/prisma.js";
+import { UNCATEGORIZED_ID } from "./system-category.js";
 
 export async function getAllCategories() {
   const categories = await prisma.category.findMany({
@@ -12,5 +13,5 @@ export async function getAllCategories() {
     },
   });
 
-  return categories;
+  return categories.map((category) => category.id === UNCATEGORIZED_ID ? { ...category, isSystem: true } : category);
 }

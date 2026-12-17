@@ -1,6 +1,13 @@
 import { checkoutSchema, formatCheckoutErrors } from "./checkout.validation.js";
 import { validateCheckout } from "./checkout.service.js";
 import { buildShippingQuote } from "./shipping-quote.service.js";
+import { checkDestinationDistrict, destinationDistricts } from "../../config/destination-districts.js";
+
+export function districtListRequest(req, res) {
+  const { districts } = destinationDistricts();
+  if (!districts) return res.status(503).json({ success: false, message: "Daftar kecamatan belum tersedia." });
+  return res.json({ success: true, data: { districts } });
+}
 
 async function checkoutRequest(req, res, includeQuote) {
   if (req.is("application/json") === false) {
@@ -13,6 +20,14 @@ async function checkoutRequest(req, res, includeQuote) {
       message: "Periksa data pesanan.",
       errors: { fields: formatCheckoutErrors(result.error) },
     });
+  }
+
+  const district = checkDestinationDistrict(result.data);
+  if (district.unavailable) {
+    return res.status(503).json({ success: false, message: "Daftar kecamatan belum tersedia." });
+  }
+  if (district.fields) {
+    return res.status(400).json({ success: false, message: "Periksa data pesanan.", errors: { fields: district.fields } });
   }
 
   const validated = await validateCheckout(result.data);

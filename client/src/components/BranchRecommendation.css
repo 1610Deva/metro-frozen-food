@@ -70,7 +70,33 @@
   border-radius: 10px;
 }
 
+.branch-search-result--success {
+  border-left-color: #298252;
+  background: #f0faf3;
+}
+
+.branch-search-success-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #246c47;
+}
+
 .branch-search-actions { margin-top: 6px; }
+
+.branch-search-warning {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #e7cf78;
+  border-radius: 10px;
+  background: #fff8df;
+  color: var(--navy);
+}
+
+.branch-search-warning > strong { display: flex; align-items: center; gap: 8px; }
+.branch-search-warning p, .branch-search-warning ul { margin: 4px 0 0; }
+.branch-search-warning ul { padding-left: 20px; }
 
 @media (max-width: 540px) {
   .branch-search .button { width: 100%; }

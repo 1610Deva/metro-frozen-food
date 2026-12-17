@@ -1,10 +1,6 @@
-export function referencePoint(selected, geolocation) {
-  if (selected) return Promise.resolve(selected);
-  return new Promise((resolve, reject) => {
-    const failed = () => reject(new Error("Lokasi perangkat tidak tersedia. Pilih area atau cabang secara manual."));
-    if (!geolocation) return failed();
-    geolocation.getCurrentPosition(({ coords }) => resolve(coords), failed, { timeout: 10000 });
-  });
+export function referencePoint(selected) {
+  if (!selected) throw new Error("Pilih area atau cabang secara manual.");
+  return selected;
 }
 
 export function recommendationRequest(cartItems, method, { latitude, longitude }) {

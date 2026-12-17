@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authenticate, authorize } from "../../middleware/auth.js";
-import { listAreas, recommendBranch } from "./branch-recommendation.js";
+import { listAreas, recommendBatchCoverage, recommendBranch } from "./branch-recommendation.js";
 import { chat, chatExchange, chatHandler, chatSession, chatSessions } from "./chat.js";
 import { orderWriteOrigin } from "../orders/order.routes.js";
 
@@ -35,6 +35,7 @@ function preventCaching(req, res, next) {
 const customer = [preventCaching, authenticate, authorize("CUSTOMER"), limitRequests];
 router.get("/areas", ...customer, listAreas);
 router.post("/branches/recommend", ...customer, recommendBranch);
+router.post("/branches/coverage", ...customer, recommendBatchCoverage);
 function bindAccount(req, res, next) {
   if (req.get("X-Checkout-Account") !== req.user.id) {
     return res.status(403).json({ success: false, message: "Akun aktif berubah. Buka kembali Asisten Metro." });

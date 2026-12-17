@@ -6,13 +6,10 @@ import { checkoutQuoteKey } from "./checkout-quote-state.js";
 const items = [{ productId: "p", quantity: 3, unitPrice: 12000 }];
 const branches = [{ id: "a" }, { id: "b" }];
 
-test("denying location still allows manual selection without another permission request", async () => {
-  let requests = 0;
-  const device = { getCurrentPosition(_resolve, reject) { requests++; reject(); } };
-  await assert.rejects(referencePoint(null, device), /manual/);
+test("branch recommendation requires an explicit area or a supplied delivery point", () => {
+  assert.throws(() => referencePoint(null), /manual/);
   const manual = { latitude: -7.32, longitude: 112.77 };
-  assert.equal(await referencePoint(manual, device), manual);
-  assert.equal(requests, 1);
+  assert.equal(referencePoint(manual), manual);
 });
 
 test("only coordinates, method, product IDs and quantities are sent to AI", () => {

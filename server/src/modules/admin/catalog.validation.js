@@ -59,15 +59,19 @@ const status = z.enum(["all", "active", "inactive"]).default("all");
 
 export const idSchema = z.strictObject({ id: uuid });
 export const emptyBody = z.strictObject({});
+export const categoryDeletion = z.strictObject({ version: z.string().regex(/^[a-f0-9]{64}$/) });
 export const catalogSchemas = {
   products: {
     create: product,
-    query: z.strictObject({ ...listFields, status, categoryId: uuid.optional(),
+    query: z.strictObject({ ...listFields, status, categoryId: z.union([uuid, z.literal("uncategorized")]).optional(),
       sort: z.enum(["name_asc", "name_desc", "price_asc", "price_desc", "newest"]).default("name_asc") }),
   },
   categories: {
     create: category,
-    query: z.strictObject(listFields),
+    query: z.strictObject({
+      ...listFields, scope: z.literal("regular").optional(), summary: z.literal("global").optional(),
+      sort: z.enum(["name_asc", "name_desc", "products_desc", "products_asc"]).optional(),
+    }),
   },
   branches: {
     create: branch,

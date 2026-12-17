@@ -23,6 +23,7 @@ const paths = {
   box: <><path d="m12 2 9 5-9 5-9-5 9-5ZM3 7v10l9 5 9-5V7M12 12v10" /></>,
   store: <><path d="M3 10V5h18v5M4 11v10h16V11M3 10l2-5h14l2 5v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0v-2Z" /><path d="M9 21v-6h6v6" /></>,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   close: <path d="M5 5l14 14M19 5 5 19" />,
   minus: <path d="M5 12h14" />,
   plus: <path d="M12 5v14M5 12h14" />,

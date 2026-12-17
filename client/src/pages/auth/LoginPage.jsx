@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { FormField, inputClass, PasswordInput, SubmitButton } from "../../components/FormField";
 import { useAuth } from "../../context/useAuth";
+import { postLoginDestination } from "../../lib/roles";
 import AuthLayout from "./AuthLayout";
 
 const ROLES = [
@@ -11,12 +12,20 @@ const ROLES = [
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const location = useLocation();
+  const returnState = { from: { pathname: postLoginDestination("CUSTOMER", location.state?.from) } };
+  const registered = location.state?.registered === true;
+  const registrationNotice = useRef(null);
 
   const [role, setRole] = useState("CUSTOMER");
   const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (registered) registrationNotice.current?.focus();
+  }, [registered]);
 
   const onChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
@@ -49,6 +58,12 @@ export default function LoginPage() {
       }}
     >
       <form onSubmit={onSubmit} noValidate>
+        {registered && (
+          <p ref={registrationNotice} tabIndex={-1} role="status"
+            className="mt-5 rounded-xl border border-navy-100 bg-navy-50 px-4 py-3 text-sm font-medium text-navy-800">
+            Akun berhasil dibuat. Masuk dengan email dan kata sandimu untuk melanjutkan.
+          </p>
+        )}
         <p className="mt-5 text-[10px] font-bold text-navy-800 lg:mt-[2.6vh] lg:text-[0.9vw]">Masuk sebagai</p>
         <div className="mt-1 grid grid-cols-2 gap-2.5 lg:mt-[0.4vh] lg:gap-[0.9vw]" role="radiogroup" aria-label="Masuk sebagai">
           {ROLES.map((r) => (
@@ -114,7 +129,7 @@ export default function LoginPage() {
 
         <p className="mt-6 text-center text-xs font-bold text-navy-800 lg:mt-[3.5vh] lg:text-[0.95vw]">
           Belum punya akun?{" "}
-          <Link to="/daftar" className="underline">Daftar sekarang</Link>
+          <Link to="/daftar" state={returnState} className="underline">Daftar sekarang</Link>
         </p>
       </form>
     </AuthLayout>

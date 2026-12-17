@@ -10,6 +10,16 @@ export async function recommendBranch(body, signal) {
   return response.data;
 }
 
+export async function recommendBatchCoverage(body, signal) {
+  const response = await api("/ai/branches/coverage", { method: "POST", body, signal });
+  if (response?.data?.source !== "BATCH_ZONE_COVERAGE" || !Array.isArray(response.data.branches) ||
+    !["ELIGIBLE", "NO_ZONE_COVERAGE", "NO_ACTIVE_BRANCHES", "NO_COMPATIBLE_STOCK"].includes(response.data.status) ||
+    !Array.isArray(response.data.rejectedBranches)) {
+    throw new Error("Hasil cakupan batch tidak dapat dibaca. Silakan coba lagi.");
+  }
+  return response.data;
+}
+
 export async function getBranches({ signal } = {}) {
   const response = await api("/branches", {
     signal,

@@ -393,7 +393,42 @@
           ]
         },
         {
-          "name": "Referenced QA category delete rejected",
+          "name": "Preview deletion of referenced QA category",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/categories/{{qaCategoryId}}/deletion-preview",
+            "header": [
+              { "key": "X-Checkout-Account", "value": "{{adminAccountId}}" }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('qaCategoryDeleteVersion');",
+                  "if (!/^[0-9a-f-]{36}$/i.test(pm.collectionVariables.get('qaCategoryId') || '')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data.productCount === 1 && data.name.startsWith(pm.collectionVariables.get('qaPrefix'))) pm.collectionVariables.set('qaCategoryDeleteVersion', data.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete referenced QA category and move its product",
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/api/admin/categories/{{qaCategoryId}}",
@@ -410,7 +445,11 @@
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ]
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"{{qaCategoryDeleteVersion}}\"\n}"
+            }
           },
           "event": [
             {
@@ -418,7 +457,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!/^[0-9a-f-]{36}$/i.test(pm.collectionVariables.get('qaCategoryId') || '')) pm.execution.skipRequest();"
+                  "if (!/^[0-9a-f-]{36}$/i.test(pm.collectionVariables.get('qaCategoryId') || '') || !/^[a-f0-9]{64}$/.test(pm.collectionVariables.get('qaCategoryDeleteVersion') || '')) pm.execution.skipRequest();",
+                  "pm.variables.set('qaCategoryDeleteVersion', pm.collectionVariables.get('qaCategoryDeleteVersion'));",
+                  "pm.collectionVariables.unset('qaCategoryDeleteVersion');"
                 ]
               }
             },
@@ -427,7 +468,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                  "pm.test('HTTP 200 and one product moved', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.reassignedProductCount).to.eql(1); });"
                 ]
               }
             }

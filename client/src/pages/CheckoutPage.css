@@ -263,7 +263,7 @@
   font-weight: 800;
 }
 
-.checkout-field :is(input, textarea) {
+.checkout-field :is(input, textarea, select) {
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
@@ -274,6 +274,10 @@
   font-size: 16px;
 }
 
+.checkout-field select {
+  font-family: inherit;
+}
+
 .checkout-field [aria-invalid="true"] {
   border-color: #9a3130;
 }
@@ -281,6 +285,32 @@
 .checkout-field-error {
   color: #8b3131;
   font-size: 13px;
+}
+
+.checkout-delivery-point {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #f5f8fb;
+}
+
+.checkout-delivery-point h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.checkout-delivery-point h3 span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--yellow-light);
+  font-size: 11px;
 }
 
 .checkout-location,

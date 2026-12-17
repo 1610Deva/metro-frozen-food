@@ -1,8 +1,8 @@
 import { raw, Router } from "express";
 import { authenticate, authorize } from "../../middleware/auth.js";
 import { isTemporaryDatabaseError } from "../../middleware/error.js";
-import { catalogSchemas, emptyBody, idSchema, patchSchema } from "./catalog.validation.js";
-import { CatalogError, getCatalogItem, listCatalog, writeCatalog } from "./catalog.service.js";
+import { catalogSchemas, categoryDeletion, emptyBody, idSchema, patchSchema } from "./catalog.validation.js";
+import { CatalogError, getCatalogItem, listCatalog, previewCategoryDeletion, writeCatalog } from "./catalog.service.js";
 import { imageError, imageLimit, normalizeProductImage, storeProductImage, supportsImageType } from "./product-image.js";
 
 const router = Router();
@@ -76,6 +76,12 @@ export const guard = [prepare, authenticate, authorize("ADMIN"), bindAccount];
 router.post("/products/image", ...guard, readImage, handle(async (req) =>
   storeProductImage(await normalizeProductImage(req.body, imageType(req)))));
 
+router.get("/categories/:id/deletion-preview", ...guard, handle((req) =>
+  previewCategoryDeletion(parse(idSchema, req.params).id)));
+router.delete("/categories/:id", ...guard, requireJson, handle((req) => writeCatalog("categories", {
+  method: "DELETE", id: parse(idSchema, req.params).id, input: parse(categoryDeletion, req.body),
+})));
+
 for (const [resource, schemas] of Object.entries(catalogSchemas)) {
   const path = "/" + resource;
   const update = patchSchema(schemas.create);
@@ -87,7 +93,7 @@ for (const [resource, schemas] of Object.entries(catalogSchemas)) {
   router.patch(path + "/:id", ...guard, requireJson, handle((req) => writeCatalog(resource, {
     method: "PATCH", id: parse(idSchema, req.params).id, input: parse(update, req.body), actor: req.user.id,
   })));
-  if (resource !== "products") router.delete(path + "/:id", ...guard, handle((req) => {
+  if (resource === "branches") router.delete(path + "/:id", ...guard, handle((req) => {
     if (req.body !== undefined) parse(emptyBody, req.body);
     return writeCatalog(resource, { method: "DELETE", id: parse(idSchema, req.params).id });
   }));

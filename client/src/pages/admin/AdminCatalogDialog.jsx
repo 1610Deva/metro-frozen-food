@@ -4,7 +4,7 @@ import { AdminButton, AdminModal } from "./AdminUi";
 import { focusAdminField, invalidAdminFields, normalizeAdminError } from "./admin-feedback";
 import { useCatalogWrite } from "./useAdminCatalog";
 
-export default function AdminCatalogDialog({ title, resource, item, method, fields, buildInput, actionLabel = "Simpan", onClose, onSaved, onRefresh, children }) {
+export default function AdminCatalogDialog({ title, resource, item, method, fields, buildInput, actionLabel = "Simpan", onClose, onSaved, onRefresh, children, submitDisabled = false }) {
   const { save, pending } = useCatalogWrite();
   const form = useRef(null);
   const [feedback, setFeedback] = useState(null);
@@ -15,7 +15,7 @@ export default function AdminCatalogDialog({ title, resource, item, method, fiel
 
   async function submit(event) {
     event.preventDefault();
-    if (pending || blocked) return;
+    if (pending || blocked || submitDisabled) return;
     const invalid = invalidAdminFields(event.currentTarget);
     if (Object.keys(invalid).length) {
       showError({ status: 400, errors: { fields: invalid } });
@@ -30,7 +30,7 @@ export default function AdminCatalogDialog({ title, resource, item, method, fiel
     setFieldErrors({});
     const result = await save(path, method, input);
     if (!result) return;
-    if (!result.error) onSaved();
+    if (!result.error) onSaved(result.data);
     else showError(result.error, input);
   }
 
@@ -60,7 +60,7 @@ export default function AdminCatalogDialog({ title, resource, item, method, fiel
         <div className="admin-catalog-inline">
           <AdminButton onClick={close}>Batal</AdminButton>
           {blocked ? <AdminButton variant="primary" onClick={onRefresh}>Periksa Data Terbaru</AdminButton> :
-            <AdminButton variant="primary" type="submit">{pending ? "Menyimpan…" : actionLabel}</AdminButton>}
+            <AdminButton variant="primary" type="submit" disabled={submitDisabled}>{pending ? "Menyimpan…" : actionLabel}</AdminButton>}
         </div>
       </fieldset>
     </form>

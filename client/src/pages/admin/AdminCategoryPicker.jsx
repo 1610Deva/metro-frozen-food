@@ -3,15 +3,22 @@ import Icon from "../../components/Icon";
 import { AdminButton } from "./AdminUi";
 import { useCatalogRead } from "./useAdminCatalog";
 
-function CategoryOptions({ id, value, allowAll, onSelect }) {
+function CategoryOptions({ id, value, allowAll, includeUncategorized, onSelect }) {
   const searchRef = useRef(null);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState({ search: "", page: 1, limit: 20 });
   const [active, setActive] = useState(-1);
-  const { data, error, loading, reload } = useCatalogRead("categories", query);
+  const { data, error, loading, reload } = useCatalogRead("categories", {
+    ...query, ...((!allowAll || includeUncategorized) && { scope: "regular" }),
+  });
   const searching = draft.trim() !== query.search;
   const results = searching ? [] : data?.items ?? [];
-  const options = allowAll ? [{ id: "", name: "Semua kategori" }, ...results] : results;
+  const uncategorized = { id: "uncategorized", name: "Belum Dikategorikan" };
+  const options = allowAll ? [
+    { id: "", name: "Semua kategori" },
+    ...(includeUncategorized && uncategorized.name.toLowerCase().includes(draft.trim().toLowerCase()) ? [uncategorized] : []),
+    ...results,
+  ] : results;
   const highlighted = options[active];
 
   useEffect(() => { searchRef.current?.focus(); }, []);
@@ -76,7 +83,7 @@ function CategoryOptions({ id, value, allowAll, onSelect }) {
   </div>;
 }
 
-export default function AdminCategoryPicker({ value, selectedName, error, onChange, allowAll = false }) {
+export default function AdminCategoryPicker({ value, selectedName, error, onChange, allowAll = false, includeUncategorized = false }) {
   const id = useId();
   const trigger = useRef(null);
   const [open, setOpen] = useState(false);
@@ -98,7 +105,7 @@ export default function AdminCategoryPicker({ value, selectedName, error, onChan
       <Icon name="chevron" size={16} />
     </button>
     {error && <small id={id + "-error"}>{error}</small>}
-    {open && <CategoryOptions id={id} value={value} allowAll={allowAll} onSelect={(option) => {
+    {open && <CategoryOptions id={id} value={value} allowAll={allowAll} includeUncategorized={includeUncategorized} onSelect={(option) => {
       onChange(option.id, option.name);
       close();
     }} />}

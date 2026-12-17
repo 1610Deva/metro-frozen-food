@@ -42,7 +42,6 @@ export async function register(req, res) {
     data: { name, email, passwordHash, role: "CUSTOMER" },
   });
 
-  res.cookie(COOKIE_NAME, signToken(user), cookieOptions);
   return res.status(201).json({ success: true, data: publicUser(user) });
 }
 

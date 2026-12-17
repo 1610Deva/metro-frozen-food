@@ -225,8 +225,7 @@
 }
 
 .admin-order-list-heading > span:not(.admin-order-badge),
-.admin-order-cell :is(small, time),
-.admin-order-card-status small {
+.admin-order-cell :is(small, time) {
   color: var(--order-secondary);
   font-size: .8125rem;
 }
@@ -291,32 +290,7 @@
 
 .admin-order-scroll-hint { display: none; }
 
-.admin-order-workspace .admin-order-table { display: none; overflow-x: auto; scroll-padding-inline-end: 148px; }
-.admin-order-cards {
-  display: grid;
-  gap: 12px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.admin-order-cards > li {
-  display: grid;
-  gap: 12px;
-  border: 1px solid var(--admin-line);
-  border-radius: 12px;
-  padding: 14px;
-  min-width: 0;
-}
-.admin-order-cards header,
-.admin-order-card-status {
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-.admin-order-card-status > div { display: grid; gap: 4px; }
-.admin-order-cards a { justify-self: stretch; }
+.admin-order-workspace .admin-order-table { min-width: 0; overflow-x: auto; }
 
 .admin-order-placeholder {
   display: block;
@@ -665,49 +639,28 @@
   .admin-order-columns { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
 }
 
-@container admin-orders (min-width: 48rem) {
-  .admin-order-workspace .admin-order-table { display: block; }
-  .admin-order-cards { display: none; }
-  .admin-order-table .admin-table { table-layout: fixed; min-width: 1196px; }
-  .admin-dashboard .admin-order-table .admin-table th {
-    color: #365472;
-    background: #edf3f9;
-    font-size: .8125rem;
-    font-weight: 650;
-    letter-spacing: 0;
-  }
-  .admin-dashboard .admin-order-table .admin-table td {
-    height: 74px;
-    vertical-align: middle;
-    border-bottom: 1px solid var(--admin-line);
-  }
-  .admin-dashboard .admin-order-table .admin-table :is(th, td) { padding-inline: 12px; }
-  .admin-order-table .admin-order-name {
-    display: block;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .admin-order-table .admin-order-cell { overflow-wrap: anywhere; }
-  .admin-order-table .admin-order-badge {
-    display: inline-flex;
-    width: max-content;
-    max-width: none;
-    white-space: nowrap;
-  }
-  .admin-order-table :is(th, td):last-child {
-    position: sticky;
-    right: 0;
-    background: var(--admin-surface);
-    border-inline-start: 1px solid var(--admin-line);
-  }
-  .admin-dashboard .admin-order-table .admin-table tr:hover td:last-child { background: #f9fbfd; }
-  .admin-order-table :is(.admin-number, .admin-button) { white-space: nowrap; }
-  .admin-dashboard .admin-order-table .admin-order-detail-link { padding-inline: 10px; min-height: 40px; gap: 6px; }
+.admin-order-table .admin-table { table-layout: fixed; min-width: 1232px; }
+.admin-dashboard .admin-order-table .admin-table th {
+  color: #365472;
+  background: #edf3f9;
+  font-size: .8125rem;
+  font-weight: 650;
+  letter-spacing: 0;
 }
+.admin-dashboard .admin-order-table .admin-table td {
+  height: 74px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--admin-line);
+}
+.admin-dashboard .admin-order-table .admin-table :is(th, td) { padding-inline: 12px; }
+.admin-order-table .admin-order-name { display: block; max-width: 100%; overflow-wrap: anywhere; }
+.admin-order-table .admin-order-cell { overflow-wrap: anywhere; }
+.admin-order-table .admin-order-badge { display: inline-flex; width: max-content; max-width: none; white-space: nowrap; }
+.admin-order-table .admin-number { overflow-wrap: anywhere; }
+.admin-order-table .admin-button { white-space: nowrap; }
+.admin-dashboard .admin-order-table .admin-order-detail-link { padding-inline: 10px; min-height: 44px; gap: 6px; }
 
-@container admin-orders (min-width: 48rem) and (max-width: 78rem) {
+@container admin-orders (max-width: 78rem) {
   .admin-order-scroll-hint { display: block; margin: 0 0 6px; font-size: .8125rem; color: var(--order-secondary); }
 }
 

@@ -119,7 +119,7 @@ export function BranchProvider({ children }) {
 
   return (
     <BranchCommitContext.Provider value={confirmBranch}>
-      <BranchLocationProvider
+      <BranchContext.Provider
         key={sessionKey}
         value={{
           branches,
@@ -132,22 +132,8 @@ export function BranchProvider({ children }) {
         }}
       >
         {children}
-      </BranchLocationProvider>
+      </BranchContext.Provider>
     </BranchCommitContext.Provider>
   );
 }
 
-function BranchLocationProvider({ value, children }) {
-  const [customerLocation, setCustomerLocation] = useState({ area: "", coordinates: null });
-  return (
-    <BranchContext.Provider
-      value={{
-        ...value,
-        customerLocation,
-        setCustomerLocation,
-      }}
-    >
-      {children}
-    </BranchContext.Provider>
-  );
-}

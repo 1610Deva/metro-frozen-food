@@ -1,20 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router";
 import BranchRecommendation from "../components/BranchRecommendation";
+import CheckoutDeliveryLocation from "../components/CheckoutDeliveryLocation";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Icon from "../components/Icon";
 import OrderConfirmationDialog from "../components/OrderConfirmationDialog";
 import OrderSuccessPanel from "../components/OrderSuccessPanel";
 import { useAuth } from "../context/useAuth";
-import { useBranch } from "../context/useBranch";
 import { useCart } from "../context/useCart";
 import { useCheckoutValidation } from "../context/useCheckoutValidation";
 import { useOrderSubmission } from "../context/useOrderSubmission";
+import { getCheckoutDistricts } from "../services/checkout.service";
 import { sameOrderCart } from "../utils/order-attempt";
 import { batchWindow } from "../utils/order-display";
 import { branchLabel } from "../utils/branch-display";
-import { checkoutBlockReason, checkoutRequest, METHODS, validCoordinates } from "../utils/checkout";
+import { checkoutBlockReason, checkoutRequest, METHODS } from "../utils/checkout";
 import { checkoutQuoteKey, reviewedQuoteChanged } from "../utils/checkout-quote-state";
 import { formatRupiah, priceMinorUnits } from "../utils/currency";
 import "./CheckoutPage.css";
@@ -49,17 +50,21 @@ function CheckoutSteps() {
   );
 }
 
-function CheckoutField({ name, label, error, multiline, ...props }) {
+function CheckoutField({ name, label, error, multiline, options, helper, ...props }) {
   const id = `checkout-${name}`;
   const control = {
     ...props, id, name,
     "aria-invalid": Boolean(error),
-    "aria-describedby": error ? `${id}-error` : undefined,
+    "aria-describedby": [helper && `${id}-help`, error && `${id}-error`].filter(Boolean).join(" ") || undefined,
   };
   return (
     <div className="checkout-field">
       <label htmlFor={id}>{label}</label>
-      {multiline ? <textarea {...control} rows={3} /> : <input {...control} />}
+      {options ? <select {...control}>
+        <option value="">Pilih kecamatan tujuan</option>
+        {options.map((option) => <option key={option} value={option}>{option}</option>)}
+      </select> : multiline ? <textarea {...control} rows={3} /> : <input {...control} />}
+      {helper && <p id={`${id}-help`} className="checkout-help">{helper}</p>}
       {error && <p id={`${id}-error`} className="checkout-field-error">{error}</p>}
     </div>
   );
@@ -241,8 +246,7 @@ function OrderStatus({ submission }) {
 }
 
 export default function CheckoutPage() {
-  const { user, sessionKey } = useAuth();
-  const { customerLocation } = useBranch();
+  const { user, sessionKey, isCurrentSession, verifySession } = useAuth();
   const cart = useCart();
   const [draft, setDraft] = useState(() => ({
     fulfillmentMethod: "",
@@ -254,6 +258,9 @@ export default function CheckoutPage() {
   }));
   const [revision, setRevision] = useState(0);
   const [confirmation, setConfirmation] = useState(null);
+  const [districtRevision, setDistrictRevision] = useState(0);
+  const [districtState, setDistrictState] = useState({ status: "loading", districts: [] });
+  const reviewed = useRef(null);
 
   const blocked = checkoutBlockReason(cart);
   // Keep the branch picker mounted during stock checks. The pending cart still invalidates the quote.
@@ -264,7 +271,22 @@ export default function CheckoutPage() {
   const fields = validation.fields ?? {};
   const method = METHODS.find(({ id }) => id === draft.fulfillmentMethod);
   const delivery = Boolean(method && method.id !== "SELF_PICKUP");
+  useEffect(() => {
+    const controller = new AbortController();
+    setDistrictState({ status: "loading", districts: [] });
+    getCheckoutDistricts(controller.signal).then((districts) => {
+      if (isCurrentSession(sessionKey) && !controller.signal.aborted) {
+        setDistrictState({ status: "ready", districts: [...districts].sort((a, b) => a.localeCompare(b, "id-ID")) });
+      }
+    }).catch((error) => {
+      if (!isCurrentSession(sessionKey) || controller.signal.aborted) return;
+      if (error.status === 401 || error.status === 403) void verifySession(sessionKey).catch(() => {});
+      setDistrictState({ status: "error", districts: [] });
+    });
+    return () => controller.abort();
+  }, [sessionKey, districtRevision, isCurrentSession, verifySession]);
   function resetQuote() {
+    reviewed.current = null;
     cancelValidation();
     setRevision((version) => version + 1);
   }
@@ -273,12 +295,16 @@ export default function CheckoutPage() {
     setDraft({ fulfillmentMethod: "", recipientName: "", recipientPhone: "", deliveryAddress: "", deliveryArea: "", coordinates: null });
   }, resetQuote);
   const currentInput = checkoutRequest(draft, cart);
+  if (delivery && draft.deliveryArea && districtState.status === "ready" &&
+    !districtState.districts.includes(draft.deliveryArea)) {
+    currentInput.fields.deliveryArea = "Pilih kecamatan tujuan dari daftar yang tersedia.";
+  }
   const retry = Boolean(submission.attempt);
   const eligibleRetry = retry && submission.checked && sameOrderCart(submission.attempt, currentInput.body);
   const orderEnabled = !blocked && !submission.busy && !submission.storageError &&
+    (!delivery || districtState.status === "ready") &&
     (!retry || eligibleRetry) && Boolean(snapshot && validation.acknowledged) &&
     !Object.keys(currentInput.fields).length && (method?.id !== "BATCH_DELIVERY" || Boolean(snapshot?.quote.batchSlot));
-  const reviewed = useRef(null);
   useLayoutEffect(() => {
     reviewed.current = validation.acknowledged ? snapshot : null;
   }, [validation.acknowledged, snapshot]);
@@ -292,7 +318,6 @@ export default function CheckoutPage() {
       setConfirmation((current) => current === accepted ? null : current);
     }
   }
-  const hasDeviceLocation = validCoordinates(customerLocation.coordinates);
   const estimates = new Map(cart.cartItems.map(({ productId, unitPrice }) => [productId, unitPrice]));
   const priceChanges = (snapshot?.items ?? []).flatMap((item) => {
     const previous = estimates.get(item.productId);
@@ -302,14 +327,13 @@ export default function CheckoutPage() {
   });
 
   function change(name, value) {
-    cancelValidation();
+    resetQuote();
     setDraft((current) => ({ ...current, [name]: value }));
-    setRevision((version) => version + 1);
   }
 
   function submit(event) {
     event.preventDefault();
-    if (blocked || submission.busy) return;
+    if (blocked || submission.busy || (delivery && districtState.status !== "ready")) return;
     void checkOrder(currentInput.body, currentInput.fields);
   }
 
@@ -413,36 +437,31 @@ export default function CheckoutPage() {
                       value={draft.deliveryAddress} error={fields.deliveryAddress}
                       onChange={(event) => change("deliveryAddress", event.target.value)} />
                     <CheckoutField name="deliveryArea"
-                      label={method.id === "BATCH_DELIVERY" ? "Kecamatan tujuan" : "Area pengiriman (opsional)"}
-                      required={method.id === "BATCH_DELIVERY"} maxLength={80}
+                      label={method.id === "BATCH_DELIVERY" ? "Kecamatan tujuan" : "Kecamatan tujuan (opsional)"}
+                      required={method.id === "BATCH_DELIVERY"} options={districtState.districts}
+                      disabled={districtState.status !== "ready"}
                       value={draft.deliveryArea} error={fields.deliveryArea}
+                      helper="Pilih kecamatan sesuai alamat pengiriman di Kota Surabaya."
                       onChange={(event) => change("deliveryArea", event.target.value)} />
-                    <p className="checkout-help">
-                      {method.id === "BATCH_DELIVERY" ? "Isi nama kecamatan sesuai alamat, misalnya Rungkut. Slot mengikuti cakupan demo cabang."
-                        : "Area yang Anda masukkan belum diverifikasi sebagai zona layanan."}
-                    </p>
-                    <div className="checkout-location">
-                      <button type="button" className="button button-secondary" disabled={!hasDeviceLocation}
-                        onClick={() => change("coordinates", { ...customerLocation.coordinates })}>
-                        <Icon name="pin" size={16} /> Gunakan lokasi saya
-                      </button>
-                      {draft.coordinates && (
-                        <button type="button" className="button button-secondary"
-                          onClick={() => change("coordinates", null)}>Hapus titik lokasi</button>
-                      )}
-                    </div>
-                    <p className="checkout-help" role="status">
-                      {draft.coordinates
-                        ? "Titik perangkat ditambahkan sebagai tujuan. Pastikan alamat lengkap tetap benar."
-                        : "Titik perangkat opsional. Atur lokasi di Header jika ingin menggunakannya sebagai tujuan."}
-                    </p>
-                    {fields.coordinates && <p className="checkout-field-error">{fields.coordinates}</p>}
+                    {districtState.status === "loading" && <p className="checkout-help" role="status">Memuat daftar kecamatan…</p>}
+                    {districtState.status === "error" && <div className="checkout-district-error" role="alert">
+                      <p>Daftar kecamatan belum tersedia.</p>
+                      <button type="button" className="button button-secondary"
+                        onClick={() => setDistrictRevision((value) => value + 1)}>Coba lagi</button>
+                    </div>}
+                    <CheckoutDeliveryLocation
+                      key={JSON.stringify([sessionKey, cart.branchId, draft.fulfillmentMethod,
+                        draft.deliveryAddress, draft.deliveryArea, submission.busy, switchingBranch])}
+                      coordinates={draft.coordinates} branch={cart.cartBranch}
+                      disabled={submission.busy || switchingBranch}
+                      error={fields.coordinates} onChange={(point) => change("coordinates", point)}
+                    />
                   </fieldset>
                 )}
 
                 <p className="checkout-help">Informasi penerima tidak tersimpan setelah halaman dimuat ulang.</p>
                 <div className="checkout-actions">
-                  <button type="submit" className="button button-primary" disabled={submission.busy || switchingBranch || validation.status === "pending"}>
+                  <button type="submit" className="button button-primary" disabled={submission.busy || switchingBranch || validation.status === "pending" || (delivery && districtState.status !== "ready")}>
                     {validation.status === "pending" ? "Menghitung kuotasi…" : "Periksa Pesanan"}
                   </button>
                   <Link to="/cart">Kembali ke Keranjang</Link>
