@@ -12,7 +12,8 @@ app = FastAPI(title="Metro AI Service", version="0.1.0",
 
 
 def auth(x_internal_key: str = Header(default="")):
-    if settings.internal_api_key and not secrets.compare_digest(x_internal_key.encode(), settings.internal_api_key.encode()):
+    key = settings.internal_api_key.strip()
+    if not key or not secrets.compare_digest(x_internal_key.encode(), key.encode()):
         raise HTTPException(401, "x-internal-key salah")
 
 

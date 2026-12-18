@@ -8,13 +8,14 @@ from app.assistant import planner, service, text as T
 from app.config import settings
 from app.main import app
 
-client = TestClient(app)
+TEST_INTERNAL_KEY = "synthetic-test-key"
+client = TestClient(app, headers={"x-internal-key": TEST_INTERNAL_KEY})
 
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
-    for k, v in dict(routing_provider="haversine", gemini_api_key="", internal_api_key="",
-                     backend_snapshot_url="", owner_whatsapp="081200000000",
+    for k, v in dict(routing_provider="haversine", gemini_api_key="", internal_api_key=TEST_INTERNAL_KEY,
+                     backend_snapshot_url="", web_api_url="", owner_whatsapp="081200000000",
                      catalog_dir=settings.data_dir, intent_mode="hybrid").items():
         monkeypatch.setattr(settings, k, v)
 
@@ -165,7 +166,7 @@ def test_maps_links_cover_all_points_within_limit(stops):
     assert len(seen) == stops
 
 
-def test_api_endpoints_and_validation(monkeypatch):
+def test_api_endpoints_and_validation():
     b = br("Rungkut")
     stops = repository._read("orders_sample.json")["stops"]
     r = client.post("/v1/routes/optimize", json={"branch_id": b["id"], "stops": stops, "slot_start": "15:00", "slot_end": "17:00"})
@@ -176,9 +177,27 @@ def test_api_endpoints_and_validation(monkeypatch):
     assert client.post("/v1/assistant/chat", json={"message": "halo", "context": {"budget": "abc"}}).status_code == 422
     assert client.get("/v1/products/search", params={"q": "sosis"}).status_code == 200
     assert client.get("/health").json()["data"] == "dummy"
-    monkeypatch.setattr(settings, "internal_api_key", "rahasia")
-    assert client.get("/v1/areas").status_code == 401
-    assert client.get("/v1/areas", headers={"x-internal-key": "rahasia"}).status_code == 200
+    assert client.get("/v1/areas").status_code == 200
+
+
+@pytest.mark.parametrize("method,path,body", [
+    ("GET", "/v1/areas", None),
+    ("GET", "/v1/products/search?q=sosis", None),
+    ("POST", "/v1/branches/recommend", {"latitude": -7.3, "longitude": 112.7}),
+    ("POST", "/v1/assistant/chat", {"message": "halo"}),
+    ("POST", "/v1/routes/optimize", {
+        "branch_id": "demo", "stops": [{"order_code": "demo", "latitude": -7.3, "longitude": 112.7}],
+    }),
+])
+def test_business_routes_require_internal_key(monkeypatch, method, path, body):
+    with TestClient(app) as unkeyed:
+        assert unkeyed.request(method, path, json=body).status_code == 401
+        assert unkeyed.request(method, path, json=body, headers={"x-internal-key": "wrong"}).status_code == 401
+        for missing in ("", "  "):
+            monkeypatch.setattr(settings, "internal_api_key", missing)
+            assert unkeyed.request(method, path, json=body).status_code == 401
+            assert client.request(method, path, json=body).status_code == 401
+        assert unkeyed.get("/health").status_code == 200
 
 
 def test_backend_down_returns_503_not_dummy(monkeypatch):

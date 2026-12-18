@@ -58,8 +58,13 @@ test("different provisional windows share a later DS slot without mutating the o
   const changed = await quoteBatch({ ...request, deliveryDate: later(2) }, db, zones, second);
   assert.notEqual(quote.costBreakdown.version, changed.costBreakdown.version);
   for (const invalid of [{ deliveryDate: "2099-01-06" }, { deliveryDate: later(1) }, { slot: "16:00" }]) {
-    await assert.rejects(quoteBatch({ ...request, ...invalid }, db, zones, second),
-      { errors: { code: "BATCH_SCHEDULE_UNAVAILABLE" } });
+    await assert.rejects(quoteBatch({ ...request, ...invalid }, db, zones, second), {
+      status: 409,
+      errors: {
+        code: "BATCH_SCHEDULE_UNAVAILABLE",
+        fields: { deliveryDate: "Periksa tanggal dan jam keberangkatan." },
+      },
+    });
   }
   assert.equal(orders[0].requestedSlotStart.toISOString(), slot.slotStart);
 });

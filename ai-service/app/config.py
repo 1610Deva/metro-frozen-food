@@ -13,7 +13,7 @@ class Settings:
     telegram_token = os.getenv("TELEGRAM_BOT_TOKEN", "")
     backend_snapshot_url = os.getenv("BACKEND_SNAPSHOT_URL", "")
     web_api_url = os.getenv("WEB_API_URL", "")  # mis. http://localhost:5000/api
-    internal_api_key = os.getenv("INTERNAL_API_KEY", "")
+    internal_api_key = os.getenv("INTERNAL_API_KEY", "").strip()
     gemini_api_key = os.getenv("GEMINI_API_KEY", "")
     gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     owner_whatsapp = os.getenv("OWNER_WHATSAPP", "")
