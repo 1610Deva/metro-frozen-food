@@ -31,6 +31,7 @@ export default function AddToCartSuccessModal({
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
+    const fallbackFocus = fallbackFocusRef?.current;
     dialog.showModal();
     // Focus the title first so the announcement does not pause the timer.
     titleRef.current.focus();
@@ -38,7 +39,7 @@ export default function AddToCartSuccessModal({
     return () => {
       dialog.close();
       if (trigger?.isConnected && !trigger.matches(":disabled")) trigger.focus({ preventScroll: true });
-      else fallbackFocusRef?.current?.focus({ preventScroll: true });
+      else if (fallbackFocus?.isConnected) fallbackFocus.focus({ preventScroll: true });
     };
   }, [trigger, fallbackFocusRef]);
 

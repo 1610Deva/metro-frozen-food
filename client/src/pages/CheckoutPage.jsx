@@ -268,7 +268,7 @@ export default function CheckoutPage() {
   const [revision, setRevision] = useState(0);
   const [confirmation, setConfirmation] = useState(null);
   const [districtRevision, setDistrictRevision] = useState(0);
-  const [districtState, setDistrictState] = useState({ status: "loading", districts: [] });
+  const [districtResult, setDistrictResult] = useState(null);
   const reviewed = useRef(null);
 
   const blocked = checkoutBlockReason(cart);
@@ -279,17 +279,22 @@ export default function CheckoutPage() {
   const fields = validation.fields ?? {};
   const method = METHODS.find(({ id }) => id === draft.fulfillmentMethod);
   const delivery = Boolean(method && method.id !== "SELF_PICKUP");
+  const districtState = districtResult?.sessionKey === sessionKey && districtResult.revision === districtRevision
+    ? districtResult
+    : { status: "loading", districts: [] };
   useEffect(() => {
     const controller = new AbortController();
-    setDistrictState({ status: "loading", districts: [] });
     getCheckoutDistricts(controller.signal).then((districts) => {
       if (isCurrentSession(sessionKey) && !controller.signal.aborted) {
-        setDistrictState({ status: "ready", districts: [...districts].sort((a, b) => a.localeCompare(b, "id-ID")) });
+        setDistrictResult({
+          sessionKey, revision: districtRevision, status: "ready",
+          districts: [...districts].sort((a, b) => a.localeCompare(b, "id-ID")),
+        });
       }
     }).catch((error) => {
       if (!isCurrentSession(sessionKey) || controller.signal.aborted) return;
       if (error.status === 401 || error.status === 403) void verifySession(sessionKey).catch(() => {});
-      setDistrictState({ status: "error", districts: [] });
+      setDistrictResult({ sessionKey, revision: districtRevision, status: "error", districts: [] });
     });
     return () => controller.abort();
   }, [sessionKey, districtRevision, isCurrentSession, verifySession]);

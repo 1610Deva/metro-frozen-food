@@ -26,6 +26,7 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, fallba
 
   useEffect(() => {
     const dialog = dialogRef.current;
+    const fallbackFocus = fallbackFocusRef?.current;
     dialog.showModal();
     closeRef.current.focus();
 
@@ -33,7 +34,7 @@ export default function BranchSelectionDialog({ initialBranchId, trigger, fallba
       submitRequest.current?.abort();
       dialog.close();
       if (trigger?.isConnected) trigger.focus();
-      else fallbackFocusRef?.current?.focus();
+      else if (fallbackFocus?.isConnected) fallbackFocus.focus();
     };
   }, [trigger, fallbackFocusRef]);
 
