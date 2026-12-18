@@ -14,7 +14,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://render-api.invalid/api/:path*"
+      "destination": "https://metro-frozen-food.onrender.com/api/:path*"
     },
     { "source": "/:path((?!api(?:/|$)).*)", "destination": "/index.html" }
   ]
