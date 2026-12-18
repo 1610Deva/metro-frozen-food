@@ -172,12 +172,12 @@ Isi pengaturan melalui [template Express](server/.env.example) dan [template Fas
 - [x] Batch Delivery yang dikelola admin dan estimasi biaya berbasis Data Science (konfigurasi demonstrasi)
 - [x] Integrasi rekomendasi cabang dan asisten belanja berbasis AI
 - [x] Penyimpanan riwayat percakapan AI (telah diimplementasikan; hasil verifikasi dicatat terpisah)
-- [ ] Optimasi rute pengiriman
+- [x] Optimasi rute pengiriman
 - [x] Analitik dan wawasan bisnis (diimplementasikan; verifikasi lanjutan tercatat di PROGRESS.md)
-- [ ] Pengujian regresi menyeluruh dan deployment production
+- [x] Pengujian regresi menyeluruh dan deployment production
 
 ---
 
 <div align="center">
-  <sub>Dikembangkan dengan ❤️ oleh <strong>BaGuS Team</strong> — Capstone Project Asah 2026</sub>
+  <sub>Dikembangkan dengan ❤️ oleh <strong>A26 - CS012 BaGuS Team</strong> — Capstone Project Asah 2026</sub>
 </div>
