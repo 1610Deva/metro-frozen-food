@@ -136,7 +136,7 @@ Backend menerapkan kontrol akses berdasarkan peran (*Role-Based Access Control* 
 | Metode | Endpoint | Deskripsi | Akses |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/register` | Mendaftarkan akun pelanggan baru | Publik |
-| `POST` | `/api/auth/login` | Mengautentikasi pengguna dan menerbitkan token | Publik |
+| `POST` | `/api/auth/login` | Pelanggan dan admin masuk dengan email dan kata sandi. Server menentukan peran akun. | Publik |
 | `POST` | `/api/auth/logout` | Mengakhiri sesi atau membatalkan token | Terautentikasi |
 | `GET` | `/api/auth/me` | Mengambil profil pengguna yang sedang masuk | Terautentikasi |
 

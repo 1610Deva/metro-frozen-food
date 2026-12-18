@@ -5,11 +5,6 @@ import { useAuth } from "../../context/useAuth";
 import { postLoginDestination } from "../../lib/roles";
 import AuthLayout from "./AuthLayout";
 
-const ROLES = [
-  { value: "CUSTOMER", label: "Customer" },
-  { value: "ADMIN", label: "Admin" },
-];
-
 export default function LoginPage() {
   const { login } = useAuth();
   const location = useLocation();
@@ -17,7 +12,6 @@ export default function LoginPage() {
   const registered = location.state?.registered === true;
   const registrationNotice = useRef(null);
 
-  const [role, setRole] = useState("CUSTOMER");
   const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
@@ -31,6 +25,7 @@ export default function LoginPage() {
 
   async function onSubmit(e) {
     e.preventDefault();
+    if (loading) return;
     const next = {};
     if (!form.email.trim()) next.email = "Email wajib diisi.";
     if (!form.password) next.password = "Kata sandi wajib diisi.";
@@ -40,7 +35,7 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      await login({ ...form, role });
+      await login({ email: form.email, password: form.password });
     } catch (err) {
       setErrors(err.errors ?? {});
       setMessage(err.message);
@@ -54,7 +49,7 @@ export default function LoginPage() {
       title={{ panel: "Selamat datang kembali.", form: "Masuk ke akunmu" }}
       subtitle={{
         panel: "Belanja lauk dan camilan favorit, dengan pilihan cabang dan cara kirim yang fleksibel.",
-        form: "Pilih jenis akun dan lanjutkan untuk masuk.",
+        form: "Gunakan email dan kata sandimu untuk masuk.",
       }}
     >
       <form onSubmit={onSubmit} noValidate>
@@ -64,26 +59,6 @@ export default function LoginPage() {
             Akun berhasil dibuat. Masuk dengan email dan kata sandimu untuk melanjutkan.
           </p>
         )}
-        <p className="mt-5 text-[10px] font-bold text-navy-800 lg:mt-[2.6vh] lg:text-[0.9vw]">Masuk sebagai</p>
-        <div className="mt-1 grid grid-cols-2 gap-2.5 lg:mt-[0.4vh] lg:gap-[0.9vw]" role="radiogroup" aria-label="Masuk sebagai">
-          {ROLES.map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              role="radio"
-              aria-checked={role === r.value}
-              onClick={() => setRole(r.value)}
-              className={`h-9 rounded-[9px] border text-[10px] font-bold transition lg:h-[4.4vh] lg:text-[0.9vw] ${
-                role === r.value
-                  ? "border-navy-700 bg-navy-50 text-navy-800"
-                  : "border-slate-200 text-slate-500 hover:border-slate-300"
-              }`}
-            >
-              {role === r.value && "✓ "}
-              {r.label}
-            </button>
-          ))}
-        </div>
 
         {message && (
           <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
@@ -91,13 +66,14 @@ export default function LoginPage() {
           </p>
         )}
 
-        <FormField label="Email" htmlFor="email" error={errors.email} className="mt-6 lg:mt-[3.4vh]">
+        <FormField label="Email" htmlFor="email" error={errors.email}>
           <input
             id="email"
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
             placeholder="Masukkan email"
+            required aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined}
             className={inputClass}
             value={form.email}
             onChange={onChange}
@@ -108,28 +84,23 @@ export default function LoginPage() {
           label="Kata sandi"
           htmlFor="password"
           error={errors.password}
-          className="mt-3 lg:mt-[1.8vh]"
-          extraLabel={
-            <span className="cursor-not-allowed text-xs font-bold text-navy-800 lg:text-[0.9vw]" title="Segera hadir">
-              Lupa kata sandi?
-            </span>
-          }
         >
           <PasswordInput
             id="password"
             name="password"
             autoComplete="current-password"
+            required aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined}
             placeholder="Masukkan kata sandi"
             value={form.password}
             onChange={onChange}
           />
         </FormField>
 
-        <SubmitButton loading={loading}>Masuk →</SubmitButton>
+        <SubmitButton loading={loading}>Masuk</SubmitButton>
 
-        <p className="mt-6 text-center text-xs font-bold text-navy-800 lg:mt-[3.5vh] lg:text-[0.95vw]">
+        <p className="mt-5 text-center text-sm text-slate-600">
           Belum punya akun?{" "}
-          <Link to="/daftar" state={returnState} className="underline">Daftar sekarang</Link>
+          <Link to="/daftar" state={returnState} className="font-bold text-[#1C385D] underline underline-offset-4">Daftar sekarang</Link>
         </p>
       </form>
     </AuthLayout>

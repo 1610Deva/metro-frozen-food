@@ -40,6 +40,7 @@ export default function RegisterPage() {
 
   async function onSubmit(e) {
     e.preventDefault();
+    if (loading) return;
     const next = validate(form);
     setErrors(next);
     setMessage("");
@@ -64,10 +65,10 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout
-      title={{ panel: "Isi freezer lebih mudah.", form: "Buat akun customer" }}
+      title={{ panel: "Isi freezer lebih mudah.", form: "Buat akun baru" }}
       subtitle={{
-        panel: "Buat akun untuk belanja frozen food dan pilih cara menerima pesanan yang cocok buatmu.",
-        form: "Isi data di bawah untuk mendaftar sebagai customer.",
+        panel: "Pilih produk favoritmu, lalu tentukan cabang dan cara pengirimannya.",
+        form: "Daftar untuk mulai berbelanja di Metro Frozen Food.",
       }}
     >
       <form onSubmit={onSubmit} noValidate>
@@ -77,39 +78,44 @@ export default function RegisterPage() {
           </p>
         )}
 
-        <FormField label="Nama lengkap" htmlFor="name" error={errors.name} className="mt-3 lg:mt-[1.5vh]">
+        <FormField label="Nama lengkap" htmlFor="name" error={errors.name}>
           <input id="name" name="name" autoComplete="name" placeholder="Masukkan nama lengkap"
+            required aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? "name-error" : undefined}
             className={inputClass} value={form.name} onChange={onChange} />
         </FormField>
 
-        <FormField label="Email" htmlFor="email" error={errors.email} className="mt-2 lg:mt-[1.45vh]">
+        <FormField label="Email" htmlFor="email" error={errors.email}>
           <input id="email" name="email" type="email" autoComplete="email" placeholder="contoh@email.com"
+            required aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined}
             className={inputClass} value={form.email} onChange={onChange} />
         </FormField>
 
-        <FormField label="Kata sandi" htmlFor="password" error={errors.password} className="mt-2 lg:mt-[1.3vh]">
+        <FormField label="Kata sandi" htmlFor="password" error={errors.password}>
           <PasswordInput id="password" name="password" autoComplete="new-password"
+            required aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined}
             placeholder="Minimal 8 karakter" value={form.password} onChange={onChange} />
         </FormField>
 
         <FormField label="Konfirmasi kata sandi" htmlFor="confirmPassword" error={errors.confirmPassword}>
           <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password"
+            required aria-invalid={Boolean(errors.confirmPassword)} aria-describedby={errors.confirmPassword ? "confirmPassword-error" : undefined}
             placeholder="Ulangi kata sandi" value={form.confirmPassword} onChange={onChange} />
         </FormField>
 
-        <label className="mt-4 flex items-center gap-2 text-[9px] leading-relaxed text-slate-600 lg:mt-[2.4vh] lg:text-[0.82vw]">
+        <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-slate-700">
           <input type="checkbox" name="agree" checked={form.agree} onChange={onChange}
-            className="h-3.5 w-3.5 shrink-0 rounded border-slate-300 lg:h-[1.25vw] lg:w-[1.25vw]" />
+            required aria-invalid={Boolean(errors.agree)} aria-describedby={errors.agree ? "agree-error" : undefined}
+            className="mt-0.5 size-5 shrink-0 accent-[#1C385D] focus-visible:outline-[#1C385D]" />
           Saya setuju dengan Syarat &amp; Ketentuan dan Kebijakan Privasi.
         </label>
         {errors.agree && (
-          <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">{errors.agree}</p>
+          <p id="agree-error" role="alert" className="mt-1.5 text-sm font-medium text-red-700">{errors.agree}</p>
         )}
 
-        <SubmitButton loading={loading} className="mt-4 lg:mt-[2.4vh]">Buat Akun →</SubmitButton>
+        <SubmitButton loading={loading}>Buat akun</SubmitButton>
 
-        <p className="mt-6 text-center text-xs font-bold text-navy-800 lg:mt-[3.25vh] lg:text-[0.95vw]">
-          Sudah punya akun? <Link to="/masuk" state={returnState} className="underline">Masuk</Link>
+        <p className="mt-5 text-center text-sm text-slate-600">
+          Sudah punya akun? <Link to="/masuk" state={returnState} className="font-bold text-[#1C385D] underline underline-offset-4">Masuk</Link>
         </p>
       </form>
     </AuthLayout>

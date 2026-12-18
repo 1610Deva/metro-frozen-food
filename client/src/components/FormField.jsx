@@ -2,27 +2,17 @@ import Loading from "./Loading";
 import { useState } from "react";
 
 export const inputClass =
-  "h-9 w-full rounded-[10px] border border-slate-200 bg-slate-50 px-3 text-xs outline-none transition placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:ring-2 focus:ring-navy-700/20 lg:h-[4.3vh] lg:px-[1vw] lg:text-[0.95vw]";
+  "h-12 w-full min-w-0 rounded-xl border border-slate-400 bg-white px-3.5 text-base text-[#1C385D] placeholder:text-slate-500 autofill:shadow-[inset_0_0_0_100px_white] autofill:[-webkit-text-fill-color:#1C385D] aria-invalid:border-red-700 focus:outline-2 focus:outline-offset-2 focus:outline-[#1C385D]";
 
-export function FormField({
-  label,
-  error,
-  extraLabel,
-  children,
-  htmlFor,
-  className = "mt-2 lg:mt-[1.2vh]",
-}) {
+export function FormField({ label, error, children, htmlFor }) {
   return (
-    <div className={className}>
-      <div className="mb-1.5 flex items-center justify-between lg:mb-[0.3vw]">
-        <label htmlFor={htmlFor} className="text-[10px] font-bold leading-[1.2] text-navy-800 lg:text-[0.9vw]">
-          {label}
-        </label>
-        {extraLabel}
-      </div>
+    <div className="mt-4">
+      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-bold">
+        {label}
+      </label>
       {children}
       {error && (
-        <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+        <p id={`${htmlFor}-error`} role="alert" className="mt-1.5 text-sm font-medium text-red-700">
           {error}
         </p>
       )}
@@ -37,18 +27,19 @@ export function PasswordInput({ id, ...props }) {
       <input
         id={id}
         type={show ? "text" : "password"}
-        className={`${inputClass} pr-12`}
+        className={`${inputClass} pr-14`}
         {...props}
       />
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        className="absolute inset-y-0 right-3 flex items-center text-slate-500 hover:text-navy-800 lg:right-[1vw]"
-        aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+        className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-[#1C385D] focus-visible:outline-offset-0"
+        aria-controls={id}
+        aria-label={`${show ? "Sembunyikan" : "Tampilkan"} ${id === "confirmPassword" ? "konfirmasi kata sandi" : "kata sandi"}`}
       >
         <svg
           viewBox="0 0 24 24"
-          className="h-4 w-4 lg:h-[1.4vw] lg:w-[1.4vw]"
+          className="size-5"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"
@@ -66,12 +57,12 @@ export function PasswordInput({ id, ...props }) {
   );
 }
 
-export function SubmitButton({ loading, children, className = "mt-8 lg:mt-[4.15vh]" }) {
+export function SubmitButton({ loading, children }) {
   return (
     <button
       type="submit"
       disabled={loading}
-      className={`${className} h-[42px] w-full rounded-[11px] bg-gradient-to-b from-gold-300 to-gold-400 text-xs font-extrabold text-navy-900 shadow-[0_5px_12px_rgba(191,147,19,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 lg:h-[4.9vh] lg:text-[1vw]`}
+      className="mt-5 min-h-12 w-full rounded-xl bg-[#F3C523] px-4 py-3 text-base font-extrabold text-[#1C385D] transition-colors enabled:hover:bg-gold-300 focus-visible:outline-[#1C385D] disabled:cursor-wait disabled:bg-slate-200"
     >
       {loading ? <Loading variant="inline" message="Memproses…" /> : children}
     </button>
