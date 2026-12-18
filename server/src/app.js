@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import authRoutes from "./modules/auth/auth.routes.js";
 import { authenticate, authorize } from "./middleware/auth.js";
+import { clientOrigin } from "./middleware/auth-request.js";
 import categoryRoutes from "./modules/categories/category.routes.js";
 import productRoutes from "./modules/products/product.routes.js";
 import branchRoutes from "./modules/branches/branch.routes.js";
@@ -15,19 +16,21 @@ import adminRoutes from "./modules/admin/admin.routes.js";
 import { errorHandler } from "./middleware/error.js";
 
 const app = express();
+app.disable("x-powered-by");
+
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  next();
+});
 
 // Middleware
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: clientOrigin(),
     credentials: true,
   }),
 );
 
-app.use(["/api/admin/products", "/api/admin/categories", "/api/admin/branches", "/api/admin/inventory", "/api/admin/orders"], (req, res, next) => {
-  res.set("Cache-Control", "no-store");
-  next();
-});
 const parseJson = express.json();
 app.use((req, res, next) => {
   if (req.method === "POST" && /^\/api\/admin\/products\/image\/?$/i.test(req.path)) return next();

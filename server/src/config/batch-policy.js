@@ -1,5 +1,8 @@
 import { demoBatchSlot } from "../../../data-science/src/batchDelivery.js";
+import { z } from "zod";
 import { bankInstructions } from "../modules/orders/payment-proof.js";
+import { destinationDistricts } from "./destination-districts.js";
+import { shippingPolicyFor } from "./shipping-policy.js";
 
 const calendar = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
 const day = 86_400_000;
@@ -58,11 +61,28 @@ export function scheduleOptions(order, now) {
 }
 
 // Explicit demo coverage only. Never infer a branch from a customer address.
+const hostedZoneMap = z.record(z.uuid(), z.array(z.string()).min(1));
+
+function validHostedZones(zones, env) {
+  if (env.METRO_HOSTED_DEMO_ENABLED !== "true" || !bankInstructions(env)?.demo ||
+      !shippingPolicyFor("BATCH_DELIVERY", env).policy) return false;
+  const { districts } = destinationDistricts(env);
+  if (!districts || !hostedZoneMap.safeParse(zones).success) return false;
+
+  const districtNames = new Set(districts);
+  const referenceDate = new Date("2026-09-01T00:00:00+07:00");
+  return Object.entries(zones).every(([id, areas]) =>
+    id === id.toLowerCase() && new Set(areas).size === areas.length &&
+    areas.every(area => districtNames.has(area) && demoBatchSlot(area, referenceDate)?.zoneCode === area));
+}
+
 export function demoZones(env = process.env) {
-  if (env.NODE_ENV === "production" || env.METRO_BATCH_DEMO_ENABLED !== "true") return null;
+  if (env.METRO_BATCH_DEMO_ENABLED !== "true") return null;
   try {
     const zones = JSON.parse(env.METRO_BATCH_DEMO_ZONES);
-    return zones && Object.values(zones).some(list => Array.isArray(list) && list.length) ? zones : null;
+    if (!zones || !Object.values(zones).some(list => Array.isArray(list) && list.length)) return null;
+    if (env.NODE_ENV === "production" && !validHostedZones(zones, env)) return null;
+    return zones;
   } catch {
     return null;
   }

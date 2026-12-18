@@ -119,8 +119,10 @@ cabang sebagai `id` atau `code`; response chat memuat `product_skus`.
 ## Deploy (contoh: Render, Web Service)
 - Root Directory: `ai-service`
 - Build: `pip install -r requirements.txt`
-- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers`
 - Environment: `PYTHON_VERSION=3.13.5`, `INTERNAL_API_KEY`, `GEMINI_API_KEY`, `OWNER_WHATSAPP`, `CATALOG_DIR=data/web`
+
+Endpoint `/v1` memerlukan header `x-internal-key` yang cocok dengan `INTERNAL_API_KEY`, termasuk saat lokal. Kosongkan kredensial pada template, lalu isi key bersama Express di lingkungan yang sebenarnya. `/health` tetap dapat diakses untuk pemeriksaan layanan. Untuk demo ter-host, gunakan `BACKEND_SNAPSHOT_URL=https://render-api.invalid/api/internal/catalog/snapshot` setelah mengganti host placeholder dengan origin Render milik Express.
 
 ## Telegram
 Buat bot di @BotFather, isi `TELEGRAM_BOT_TOKEN`, jalankan `python telegram_bot.py`. Sudah diuji dengan pesan tiruan, belum dengan server Telegram.

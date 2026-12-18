@@ -144,6 +144,24 @@ Registrasi tidak membuat sesi login. Setelah `POST /api/auth/register` berhasil,
 
 ---
 
+## Deployment demo capstone terisolasi
+
+Konfigurasi Objective 30-B disiapkan untuk demonstrasi nonkomersial. Verifikasi runtime **NOT RUN**. Aktifkan hanya setelah penanggung jawab proyek menyetujui target dan memverifikasi isolasi akun, data, serta bucket demo.
+
+| Layanan | Pengaturan |
+| --- | --- |
+| Vercel | Root `client/`, preset Vite, Node 22.x (minimal 22.13), instalasi `npm ci --include=dev`, build `npm run build`, output `dist/`. Pertahankan `VITE_API_BASE_URL=/api`. Ganti `https://render-api.invalid` di [vercel.json](client/vercel.json) dengan origin HTTPS Express yang telah dikonfirmasi. Rewrite API dijalankan sebelum fallback React Router. Proxy lokal Vite tetap tersedia. |
+| Render Express | Gunakan root repositori agar `server/` dan `data-science/` sama-sama tersedia. Sertakan keduanya dalam pemicu deployment. Pin Node 22 LTS yang lolos verifikasi. Build `npm --prefix server ci --include=dev && npm --prefix server run prisma:generate`, start `npm --prefix server start`, health `/api/health`. Gunakan `PORT` dari Render dan `NODE_ENV=production`. |
+| Render FastAPI | Root `ai-service/`. Pin versi patch Python 3.13 yang telah diuji. Build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers`, health `/health`. Gunakan snapshot Express melalui `BACKEND_SNAPSHOT_URL=https://render-api.invalid/api/internal/catalog/snapshot` dengan mengganti host placeholder. |
+
+Isi pengaturan melalui [template Express](server/.env.example) dan [template FastAPI](ai-service/.env.example). Atur `CLIENT_URL` ke origin HTTPS Vercel yang persis sama, tanpa path atau garis miring di akhir. Gunakan `AI_SERVICE_URL` untuk origin HTTPS FastAPI dan key acak yang sama pada kedua server. Simpan JWT secret, URL basis data, key Supabase, dan key Gemini di server terkait. Key dan kredensial lain tidak boleh masuk ke variabel `VITE_*`. Endpoint bisnis FastAPI selalu memerlukan `x-internal-key`. Gunakan key pengembangan bersama untuk Express dan FastAPI lokal.
+
+**Batch demo ter-host.** `METRO_HOSTED_DEMO_ENABLED` default nonaktif. Setelah persetujuan lead, opsi ini dapat diaktifkan bersama flag batch dan tarif demo, dua tarif yang valid, daftar teknis kecamatan, peta UUID cabang ke nama zona kanonis DS, serta konfigurasi bank simulasi `METRO_BANK_MODE=DEMO`. Konfigurasi juga memerlukan bucket bukti privat dan kredensial penyimpanan yang valid. Verifikasi status dan akses bucket secara terpisah. Flag menyatakan persetujuan operator atas isolasi data. Kode tidak dapat memastikan asal data hanya dari konfigurasi tersebut. Pakai alamat, rekening, bukti pembayaran, inventaris, dan pesanan sintetis. Jangan melakukan transfer uang.
+
+**Sesi dan pembatasan permintaan.** Gunakan satu origin publik tetap. Verifikasi bahwa rewrite meneruskan `Origin`, cookie, `X-Checkout-Account`, dan unggahan biner. Mutasi autentikasi pada mode produksi memerlukan origin yang persis sesuai, termasuk saat smoke test melalui klien API. Respons API tidak boleh disimpan oleh cache publik. Batas login adalah 12 per email dan 180 per proses per menit. Batas registrasi adalah 5 per email dan 60 per proses per menit. Batas disimpan dalam memori dan direset ketika proses dimulai ulang. Kontrol AI di Express tetap berbasis akun. Biarkan `trust proxy` pada default `false`. Jika kelak perlu IP klien untuk pembatasan di Express, izinkan hanya IP/CIDR ingress yang dikonfirmasi penyedia dan verifikasi bahwa proxy terakhir menimpa header forwarding pada semua jalur, termasuk jalur langsung ke Render. Hindari kepercayaan global atau jumlah hop tetap tanpa verifikasi jalur.
+
+**Akun demo.** Seed admin hanya dijalankan secara manual dengan persetujuan lead pada basis data demo yang telah diperiksa. Wajib isi `ADMIN_EMAIL` dan password acak unik minimal 16 karakter serta maksimal 72 byte, dengan huruf besar, huruf kecil, angka, dan simbol. Seed menolak akun yang sudah ada. Audit akun lama dengan kueri baca saja yang menampilkan ID, email, dan peran, termasuk email fallback lama `admin@metrofrozen.test` dan akun admin yang asalnya belum diketahui. Bandingkan dengan daftar operator yang disetujui. Jangan menampilkan hash, mencoba kredensial lama di layanan publik, atau mengubah akun selama audit. Tunda publikasi jika masih ada akun yang belum dapat diverifikasi, lalu minta persetujuan terpisah untuk remediasi.
+
 ## 📌 Status Proyek
 
 - [x] Inisialisasi repository dan arsitektur folder monorepo

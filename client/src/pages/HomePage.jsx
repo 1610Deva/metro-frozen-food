@@ -311,7 +311,7 @@ export default function HomePage() {
           <div className="section-heading">
             <div>
               <div className="eyebrow">04 / Pengalaman Belanja</div>
-              <h2 id="testimonials-title">Cara belanja di Metro</h2>
+              <h2 id="testimonials-title">Mereka Sudah Coba. Ini Yang Mereka Rasakan</h2>
               <p id="testimonials-disclosure">Cerita ini menggambarkan contoh pengalaman belanja. Tidak ada ulasan pelanggan terverifikasi di bagian ini.</p>
             </div>
           </div>
